@@ -8,6 +8,8 @@ muscle-up and pancake.
 
 - `web/` is the working web build: `index.html`, the compiled app bundle `app.js` (React / react-native-web
   with a custom WebGL renderer) and `atlas.js`, the 3D anatomy. Serve the folder with any static server.
+- `mobile/` is the phone app: an Expo (React Native) project that runs the web build in a
+  WebView and opens in Expo Go. See `mobile/README.md`.
 - `atlas-tools/` holds the scripts that build `atlas.js` from the Z-Anatomy models:
   `dump.mjs` reads the FBX files with three.js, `stage1.py` to `stage3.py` match meshes to the app's
   structures, simplify them, place the trigger points and pain zones and write the atlas, and
