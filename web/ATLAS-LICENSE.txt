@@ -1,0 +1,14 @@
+atlas.bin: 3D anatomy used by Calisthenics Anatomy
+
+Source models:
+- Z-Anatomy, the open source atlas of anatomy (https://www.z-anatomy.com), licensed CC BY-SA 4.0
+  https://creativecommons.org/licenses/by-sa/4.0/
+- BodyParts3D, (c) The Database Center for Life Science (DBCLS), licensed CC BY-SA 2.1 Japan
+  https://creativecommons.org/licenses/by-sa/2.1/jp/
+
+Changes made: muscle, bone and joint meshes taken from Z-Anatomy's muscular and skeletal systems,
+grouped into the app's structures, simplified to about 260,000 triangles, mirrored left to right,
+scaled to the app's body height, with baked shading and with the app's trigger points and pain zones
+placed on them.
+
+atlas.bin is shared under CC BY-SA 4.0.

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Calisthenics Anatomy</title>
+<meta name="claude:search" content="A working web version of the Calisthenics Anatomy mobile app: a dark 3D body you can spin and pinch, with myofascial trigger points, referred-pain maps and kinetic chains. Tap where it hurts to light up the muscles that refer pain there, or tap a muscle to see its trigger points, release protocol and what affects it. Every exercise has an animated demonstration, and any routine or skill prehab plan plays as a guided session, set by set, with timers and rests. Skill prehab for handstand, planche, front lever, muscle-up and pancake, a routine builder and search.">
+<meta name="theme-color" content="#05070B">
+<style>
+:root{color-scheme:dark}
+html,body{margin:0;height:100%;background:#05070B;overflow:hidden}
+body{font:14px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#E9EEF5;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#root{position:fixed;inset:0;display:flex;justify-content:center}
+.phone{position:relative;width:100%;max-width:480px;height:100%;overflow:hidden;background:#05070B;touch-action:manipulation}
+@media (min-width:520px){.phone{border-inline:1px solid #1B2230}}
+.layer{position:absolute;inset:0;display:flex;flex-direction:column}
+.screens{position:relative;flex:1;min-height:0}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;background:#05070B}
+.tabbar{flex:none;display:flex;background:#0B0F16;border-top:1px solid #1B2230;padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px 6px;background:none;border:0;font:600 11px/1.2 inherit;cursor:pointer}
+.tabbar button:focus-visible,.dialog button:focus-visible{outline:2px solid #22D3EE;outline-offset:-2px;border-radius:10px}
+.tabbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+input{-webkit-user-select:text;user-select:text}
+.scrim{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(2,4,8,.7)}
+.dialog{width:100%;max-width:320px;background:#111722;border:1px solid #232C3B;border-radius:18px;padding:20px}
+.dialog h2{margin:0 0 6px;font-size:17px;font-weight:700}
+.dialog p{margin:0 0 18px;color:#A3AFC0;font-size:14px}
+.actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.dialog button{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid #2A3444;background:#1A2230;color:#E9EEF5;font:600 15px/1 inherit;cursor:pointer}
+.dialog button.quiet{background:none}
+.dialog button.danger{background:#3B0D17;border-color:#7F1D2D;color:#FF6B81}
+.boot{margin:auto;display:flex;flex-direction:column;align-items:center;gap:14px;color:#7D8AA0;font-size:14px}
+.boot i{width:28px;height:28px;border-radius:50%;border:3px solid #1B2230;border-top-color:#22D3EE;animation:spin 0.9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="root"><div class="boot" role="status"><i></i>Loading the 3D body…</div></div>
+<script src="app.js"></script>
+</body>
+</html>
