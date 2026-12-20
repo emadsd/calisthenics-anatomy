@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Calisthenics Anatomy",
-    "slug": "calisthenics-anatomy",
+    "slug": "emad",
     "version": "1.0.0",
     "android": { "package": "com.calisthenicsanatomy.app" },
     "ios": { "bundleIdentifier": "com.calisthenicsanatomy.app" },
