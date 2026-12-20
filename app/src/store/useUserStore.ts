@@ -6,6 +6,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { migrateUserState } from './migrate';
 import type { Dosage, ExerciseId, SkillId, StructureId } from '@/domain/schema';
 
 export interface RoutineItem {
@@ -30,12 +31,37 @@ export interface SavedCheck {
   completedAt: number;
 }
 
+/** One work step as it was done. Every field but the IDs is optional: older logs have no sets at all. */
+export interface LoggedSet {
+  exerciseId: ExerciseId;
+  side?: 'right' | 'left';
+  /** Set / spot / level number within the exercise (1-based). */
+  n: number;
+  /** Reps done (rep steps), defaulting to the target's lower bound. */
+  reps?: number;
+  /** Seconds actually held (timer and hold-cycle steps). */
+  holdSec?: number;
+  /** Reps in reserve, 0–5 (stability sets, optional). */
+  rir?: number;
+  /** Skipped with "Skip" before it was done. */
+  skipped?: boolean;
+}
+
 /** A finished guided session — `sourceId` is a routine (rt_…), skill (sk_…), Strengthen (st_…) or check-plan (ck_…) ID. */
 export interface SessionLog {
   sourceId: string;
   completedAt: number;
   seconds: number;
+  /** 0–10, asked at the start and the end (both optional). */
+  painBefore?: number;
+  painAfter?: number;
+  /** Session effort, 1–10 (optional). */
+  rpe?: number;
+  sets?: LoggedSet[];
 }
+
+/** What `annotateSession` may fill in after a session is logged. */
+export type SessionNotes = Pick<SessionLog, 'painBefore' | 'painAfter' | 'rpe'>;
 
 interface UserState {
   hasHydrated: boolean;
@@ -46,6 +72,8 @@ interface UserState {
   sessions: SessionLog[];
   /** Latest finished check per subject (a structure or pain-zone ID). */
   checks: Record<string, SavedCheck>;
+  /** Earlier checks per subject, newest first (the latest stays in `checks`). */
+  checkHistory: Record<string, SavedCheck[]>;
 
   setHasHydrated: () => void;
   toggleFavorite: (id: StructureId) => void;
@@ -55,13 +83,19 @@ interface UserState {
   addToRoutine: (exerciseId: ExerciseId, opts?: Pick<RoutineItem, 'dosage' | 'source'>) => void;
   removeFromRoutine: (routineId: string, exerciseId: ExerciseId) => void;
   deleteRoutine: (routineId: string) => void;
-  logSession: (sourceId: string, seconds: number) => void;
+  /** Logs a finished session; returns its `completedAt` (the key for `annotateSession`). */
+  logSession: (sourceId: string, seconds: number, details?: Pick<SessionLog, 'painBefore' | 'sets'>) => number;
+  /** Adds notes (pain after, RPE…) to a logged session, found by its `completedAt`. */
+  annotateSession: (completedAt: number, notes: SessionNotes) => void;
   saveCheck: (subjectId: string, answers: Record<string, string>) => void;
   deleteCheck: (subjectId: string) => void;
 }
 
 const RECENT_LIMIT = 12;
 const SESSION_LIMIT = 60;
+const CHECK_HISTORY_LIMIT = 10;
+/** Persisted-state version: 1 = original · 2 = session details + check history. */
+export const STORE_VERSION = 2;
 const DEFAULT_ROUTINE_NAME = 'My Prehab';
 
 const newId = (): string => `rt_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
@@ -76,6 +110,7 @@ export const useUserStore = create<UserState>()(
       activeRoutineId: null,
       sessions: [],
       checks: {},
+      checkHistory: {},
 
       setHasHydrated: () => set({ hasHydrated: true }),
 
@@ -129,10 +164,49 @@ export const useUserStore = create<UserState>()(
           };
         }),
 
-      logSession: (sourceId, seconds) =>
-        set((s) => ({ sessions: [{ sourceId, completedAt: Date.now(), seconds: Math.round(seconds) }, ...s.sessions].slice(0, SESSION_LIMIT) })),
+      logSession: (sourceId, seconds, details) => {
+        // Unique key even for two sessions finished within the same millisecond.
+        const last = get().sessions[0]?.completedAt ?? 0;
+        const completedAt = Math.max(Date.now(), last + 1);
+        set((s) => ({
+          sessions: [
+            {
+              sourceId,
+              completedAt,
+              seconds: Math.round(seconds),
+              ...(details?.painBefore !== undefined ? { painBefore: clampScore(details.painBefore, 0, 10) } : {}),
+              ...(details?.sets?.length ? { sets: details.sets } : {}),
+            },
+            ...s.sessions,
+          ].slice(0, SESSION_LIMIT),
+        }));
+        return completedAt;
+      },
 
-      saveCheck: (subjectId, answers) => set((s) => ({ checks: { ...s.checks, [subjectId]: { answers: { ...answers }, completedAt: Date.now() } } })),
+      annotateSession: (completedAt, notes) =>
+        set((s) => ({
+          sessions: s.sessions.map((x) =>
+            x.completedAt !== completedAt
+              ? x
+              : {
+                  ...x,
+                  ...(notes.painBefore !== undefined ? { painBefore: clampScore(notes.painBefore, 0, 10) } : {}),
+                  ...(notes.painAfter !== undefined ? { painAfter: clampScore(notes.painAfter, 0, 10) } : {}),
+                  ...(notes.rpe !== undefined ? { rpe: clampScore(notes.rpe, 1, 10) } : {}),
+                },
+          ),
+        })),
+
+      saveCheck: (subjectId, answers) =>
+        set((s) => {
+          const previous = s.checks[subjectId];
+          return {
+            checks: { ...s.checks, [subjectId]: { answers: { ...answers }, completedAt: Date.now() } },
+            checkHistory: previous
+              ? { ...s.checkHistory, [subjectId]: [previous, ...(s.checkHistory[subjectId] ?? [])].slice(0, CHECK_HISTORY_LIMIT) }
+              : s.checkHistory,
+          };
+        }),
 
       deleteCheck: (subjectId) =>
         set((s) => {
@@ -143,15 +217,27 @@ export const useUserStore = create<UserState>()(
     }),
     {
       name: 'calisthenics-anatomy/user',
-      version: 1,
+      version: STORE_VERSION,
       storage: createJSONStorage(() => AsyncStorage),
-      // Still version 1: `checks` is new and optional, so older saved state loads as-is (checks = {}).
-      partialize: ({ favorites, recent, routines, activeRoutineId, sessions, checks }) => ({ favorites, recent, routines, activeRoutineId, sessions, checks }),
+      migrate: (persisted, version) => migrateUserState(persisted, version),
+      partialize: ({ favorites, recent, routines, activeRoutineId, sessions, checks, checkHistory }) => ({
+        favorites,
+        recent,
+        routines,
+        activeRoutineId,
+        sessions,
+        checks,
+        checkHistory,
+      }),
       // The callback receives the rehydrated state (actions included) — no self-reference to the store.
       onRehydrateStorage: () => (state) => state?.setHasHydrated(),
     },
   ),
 );
+
+function clampScore(v: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, Math.round(v)));
+}
 
 // ─── Stable selectors (primitives only → no re-render loops with Zustand v5) ────────────
 
@@ -166,3 +252,7 @@ export const useLastSession = (sourceId: string): number | undefined =>
 
 /** The latest saved check for a subject (structure or pain zone), or undefined. */
 export const useSavedCheck = (subjectId: string): SavedCheck | undefined => useUserStore((s) => s.checks[subjectId]);
+
+/** Earlier checks for a subject, newest first (empty array when none — a stable reference). */
+const NO_HISTORY: SavedCheck[] = [];
+export const useCheckHistory = (subjectId: string): SavedCheck[] => useUserStore((s) => s.checkHistory[subjectId] ?? NO_HISTORY);

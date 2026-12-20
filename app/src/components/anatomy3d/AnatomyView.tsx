@@ -37,7 +37,7 @@ import { loadAnatomyAsync } from '@/anatomy3d/runtime';
 import type { Vec3 } from '@/anatomy3d/vec';
 import { dataset } from '@/data';
 import { palette } from '@/theme/semantic';
-import { AnatomySurface, type FrameSource } from './AnatomySurface';
+import { AnatomySurface, type FrameSource, type SurfacePerf } from './AnatomySurface';
 
 export type ViewPreset = 'front' | 'back' | 'right' | 'left';
 const PRESET_YAW: Record<ViewPreset, number> = { front: 0, back: Math.PI, right: -Math.PI / 2, left: Math.PI / 2 };
@@ -74,6 +74,10 @@ interface Props {
   onTapMarker?: (trpId: string) => void;
   /** False while the hosting screen is hidden (stops drawing). */
   active?: boolean;
+  /** The 3D body can't run here (GL or scene failure) — the host can switch to a 2D/list view. */
+  onUnavailable?: (reason: string) => void;
+  /** Render timing, about every 2 s while drawing (see SurfacePerf). */
+  onPerf?: (perf: SurfacePerf) => void;
   /** Height (px) of UI covering the bottom of the view; focus targets are framed above it. */
   bottomInset?: number;
   accessibilityLabel: string;
@@ -353,7 +357,7 @@ export function AnatomyView(props: Props) {
       >
         {bundle && draw && size.w > 0 ? (
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
-            <AnatomySurface bundle={bundle} draw={draw} frames={frames} active={active} />
+            <AnatomySurface bundle={bundle} draw={draw} frames={frames} active={active} onFailure={props.onUnavailable} onPerf={props.onPerf} />
           </View>
         ) : (
           <View style={styles.loading} pointerEvents="none">

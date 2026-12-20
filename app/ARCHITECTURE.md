@@ -223,6 +223,15 @@ Key decisions (unchanged from milestone 1 unless marked **new**):
 
 ## 5. The 3D pipeline
 
+**On device (`AnatomySurface`).** The GL context arriving after the view unmounted builds nothing; a recreated
+context (Android after backgrounding) retires the old scene first; the draw loop stops while the screen is
+hidden and restarts on return; dispose never throws. A failure in setup or drawing is caught: the view shows the
+reason, `onUnavailable` fires, and the Body Map switches to its list with a "Try 3D again" button (which
+remounts the view). Render time is sampled every ~2 s (`onPerf`, and logged in development) — the numbers to
+collect on a real phone before any renderer change (scene splitting, MSAA, pixel ratio). Hermes lacks
+`FinalizationRegistry` / `WeakRef`, which three.js uses: `src/lib/polyfills.ts` provides inert stand-ins and is
+imported before three.
+
 ```
  anchors (data)  ──▶  body.ts + forms.ts + drape.ts  ──▶  meshes ──┐
  TrP anchors     ──▶  ray-cast inward onto the TrP's own muscle ───┼─▶ AnatomyBundle ──pack──▶ generated/scene.ts
@@ -385,6 +394,20 @@ Key decisions (unchanged from milestone 1 unless marked **new**):
   repaints), haptics mark 3-2-1 and each change, `expo-keep-awake` keeps the screen on, and leaving the app pauses
   the session. Finished sessions are logged (`sessions` in the store) and the routine card shows when you last did it.
 - `check:session` expands every drill and every skill routine and checks the counts, sides, rests and duration.
+- **Session log.** Each work step is logged as it ends (`LoggedSet`: exercise, side, set n, reps done or hold
+  seconds, optional RIR, skipped) — Done/auto-advance/Skip record it, Previous + redo overwrites it. The session
+  asks pain 0–10 at the start (optional, non-blocking) and pain + RPE at the end (`annotateSession`, keyed by the
+  `completedAt` that `logSession` returns), and compares pain before → after.
+- **Check rules** (`applyCheckRules`, pure, in `buildSession.ts`), applied to every session source from the
+  saved checks re-scored with today's content — findings older than 14 days are ignored:
+  1. a check that **stopped on a red flag** removes exercises whose target structures sit in that flag's
+     `regionIds`;
+  2. a likely source to **assess first** (`Condition.assessFirst`) swaps exercises aimed at its `structureIds`
+     for its own `exerciseIds` (each once), or skips them when it has none (e.g. a suspected frozen shoulder).
+  A check's own plan (`ck_…`) is never rewritten by its own result. Every change carries a reason, shown on the
+  first step ("Adjusted for your checks"); a session emptied by the rules says why.
+  `check:session` runs rule 1 for all 21 red flags, rule 2 for every assess-first condition plus a swap case,
+  stale findings, and the v1 → v2 migration.
 
 ### 7.1 Strengthen
 
@@ -435,7 +458,7 @@ Key decisions (unchanged from milestone 1 unless marked **new**):
 | Data | Where | Why |
 |---|---|---|
 | Content + 3D scene | Bundled TS modules → in-memory indexes; scene unpacked once per session | Instant, offline, type-checked. |
-| User data (favourites, recent, routines, finished sessions, check answers) | Zustand + `persist` → AsyncStorage | Persists **IDs only**, versioned; a check stores its answers and is re-scored on read. |
+| User data (favourites, recent, routines, finished sessions with their sets, pain and RPE, check answers + up to 10 earlier checks per subject) | Zustand + `persist` → AsyncStorage | Persists **IDs only**; a check stores its answers and is re-scored on read. **Version 2** — `src/store/migrate.ts` brings any earlier state up (never throws; malformed parts become empty defaults; v1 sessions keep their fields, `checkHistory` starts empty). |
 | UI state (mode, selection, x-ray, camera) | Component state; camera in refs (60 fps without React renders) | Screen-local. |
 
 **Scaling path:** when content outgrows the bundle, move the dataset into **expo-sqlite** behind the same

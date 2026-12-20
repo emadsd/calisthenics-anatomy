@@ -16,15 +16,19 @@ import { cx } from '@/lib/cx';
 import { formatAmount, formatDosage } from '@/lib/format';
 import { doneFeedback, tapFeedback, tickFeedback } from '@/lib/haptics';
 import { goBack } from '@/lib/navigation';
-import { useUserStore } from '@/store/useUserStore';
+import { useUserStore, type LoggedSet } from '@/store/useUserStore';
 import { categoryLabel, categoryTone, palette, toneClass, toneHex } from '@/theme/semantic';
 import {
+  applyCheckRules,
   buildSession,
   formatClock,
+  lo,
   formatMinutes,
   orderItems,
   sessionSeconds,
   stepSeconds,
+  type CheckFinding,
+  type SessionChange,
   type SessionItem,
   type SessionStep,
   type WorkStep,
@@ -33,6 +37,32 @@ import {
 interface Source {
   title: string;
   items: SessionItem[];
+  /** What the check rules changed (skipped / swapped exercises), shown at the start. */
+  changes: SessionChange[];
+}
+
+/** Every saved check, re-scored, as findings for the session rules (read once, when the session is built). */
+function savedFindings(): CheckFinding[] {
+  const out: CheckFinding[] = [];
+  for (const [subjectId, saved] of Object.entries(useUserStore.getState().checks)) {
+    if (!isCheckSubjectId(subjectId)) continue;
+    const r = check.result(subjectId, saved.answers);
+    if (!r || (!r.stoppedBy && !r.assessFirst)) continue;
+    const subjectName = anatomy.structure(subjectId as never)?.name ?? anatomy.painZone(subjectId as never)?.name ?? 'pain';
+    out.push({ subjectId, subjectName, completedAt: saved.completedAt, stoppedBy: r.stoppedBy, assessFirst: r.assessFirst });
+  }
+  return out;
+}
+
+/** Applies the check rules to a source's exercises. */
+function withRules(title: string, items: SessionItem[], planSubjectId?: string): Source {
+  const ruled = applyCheckRules(items, savedFindings(), {
+    now: Date.now(),
+    regionOf: (sid) => anatomy.structure(sid)?.regionId,
+    exercise: (eid) => anatomy.exercise(eid),
+    planSubjectId,
+  });
+  return { title, items: ruled.items, changes: ruled.changes };
 }
 
 function useSource(id: string): Source | null {
@@ -46,7 +76,7 @@ function useSource(id: string): Source | null {
       const result = check.result(subjectId, saved.answers);
       if (!result?.items.length) return null;
       const name = anatomy.structure(subjectId as never)?.name ?? anatomy.painZone(subjectId as never)?.name ?? '';
-      return { title: `Your plan · ${name}`, items: result.items };
+      return withRules(`Your plan · ${name}`, result.items, subjectId);
     }
     if (id.startsWith('sk_')) {
       const skill = anatomy.skill(id as never);
@@ -58,7 +88,7 @@ function useSource(id: string): Source | null {
           return exercise ? { exercise, dosage: e.dosage ?? exercise.dosage } : null;
         })
         .filter((x): x is SessionItem => x !== null);
-      return { title: `${skill.name} prehab`, items: orderItems(items) };
+      return withRules(`${skill.name} prehab`, orderItems(items));
     }
     if (id.startsWith('st_')) {
       // A muscle's Strengthen card: its strengthening drills (or the ones to train instead).
@@ -67,7 +97,7 @@ function useSource(id: string): Source | null {
       const plan = strengthPlan(structure.id);
       const drills = plan.drills.length ? plan.drills : plan.instead;
       if (!drills.length) return null;
-      return { title: `Strengthen · ${structure.name}`, items: orderItems(drills.map((exercise) => ({ exercise, dosage: exercise.dosage }))) };
+      return withRules(`Strengthen · ${structure.name}`, orderItems(drills.map((exercise) => ({ exercise, dosage: exercise.dosage }))));
     }
     if (!routine) return null;
     const items = routine.items
@@ -76,7 +106,7 @@ function useSource(id: string): Source | null {
         return exercise ? { exercise, dosage: i.dosage ?? exercise.dosage } : null;
       })
       .filter((x): x is SessionItem => x !== null);
-    return { title: routine.name, items: orderItems(items) };
+    return withRules(routine.name, orderItems(items));
     // Built once per session: editing the routine mid-session must not reshuffle the steps.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -104,13 +134,19 @@ export default function SessionScreen() {
   useKeepAwake();
 
   if (!source || !steps.length) {
+    const ruledOut = !!source?.changes.length;
     return (
       <View className="flex-1 bg-ink-950" style={{ paddingTop: insets.top + 12 }}>
         <View className="px-4">
           <CloseButton onPress={goBack} />
         </View>
-        <View className="p-4">
-          <EmptyState icon="list-outline" title="Nothing to run" body="This routine is empty or was deleted. Add exercises in My Routines first." />
+        <View className="gap-3 p-4">
+          <EmptyState
+            icon="list-outline"
+            title="Nothing to run"
+            body={ruledOut ? 'Every exercise here was left out because of your recent checks.' : 'This routine is empty or was deleted. Add exercises in My Routines first.'}
+          />
+          {ruledOut ? <ChangesCard changes={source.changes} /> : null}
         </View>
       </View>
     );
@@ -135,6 +171,7 @@ function CloseButton({ onPress }: { onPress: () => void }) {
 function Player({ id, source, steps }: { id: string; source: Source; steps: SessionStep[] }) {
   const insets = useSafeAreaInsets();
   const logSession = useUserStore((s) => s.logSession);
+  const annotateSession = useUserStore((s) => s.annotateSession);
   const [, force] = useState(0);
   const rerender = () => force((n) => n + 1);
   // Mutable session clock (read by the ticking interval without stale closures).
@@ -147,16 +184,45 @@ function Player({ id, source, steps }: { id: string; source: Source; steps: Sess
     lastBeep: -1,
     lastPhase: -1,
     finishedAt: null as number | null,
+    /** Logged work steps by step index (redoing a step after "Previous" overwrites it). */
+    logged: new Map<number, LoggedSet>(),
+    painBefore: undefined as number | undefined,
+    /** `completedAt` of the logged session — the key for the end-of-session notes. */
+    logKey: null as number | null,
   }).current;
+  const [notes, setNotes] = useState<{ painBefore?: number; painAfter?: number; rpe?: number }>({});
   const [showHow, setShowHow] = useState(false);
 
   const step = steps[st.index] as SessionStep;
   const finished = st.finishedAt !== null;
 
+  /** Records the current work step as done (or skipped) before moving on. */
+  const record = (how: 'auto' | 'done' | 'skip', done?: { reps?: number; rir?: number }) => {
+    const s = steps[st.index] as SessionStep;
+    if (s.kind !== 'work') return;
+    const now = st.pausedAt ?? Date.now();
+    const held = Math.round((now - st.stepStart) / 1000);
+    const entry: LoggedSet = { exerciseId: s.exerciseId, n: s.n, ...(s.side ? { side: s.side } : {}) };
+    if (s.mode === 'reps') {
+      if (how === 'skip') entry.skipped = true;
+      else entry.reps = done?.reps ?? lo(s.reps);
+      if (done?.rir !== undefined) entry.rir = done.rir;
+    } else if (s.mode === 'cycle') {
+      entry.reps = how === 'auto' ? s.reps : Math.min(s.reps, Math.floor(held / (s.hold + s.relax)));
+      entry.holdSec = s.hold;
+      if (how === 'skip') entry.skipped = true;
+    } else {
+      entry.holdSec = how === 'auto' ? s.seconds + st.extra : Math.min(held, s.seconds + st.extra);
+      if (how === 'skip') entry.skipped = true;
+    }
+    st.logged.set(st.index, entry);
+  };
+
   const goTo = (next: number, auto: boolean) => {
     if (next >= steps.length) {
       st.finishedAt = Date.now();
-      logSession(id, (st.finishedAt - st.startedAt) / 1000);
+      const sets = [...st.logged.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+      st.logKey = logSession(id, (st.finishedAt - st.startedAt) / 1000, { painBefore: st.painBefore, sets });
       doneFeedback();
       AccessibilityInfo.announceForAccessibility('Session complete');
       rerender();
@@ -213,6 +279,7 @@ function Player({ id, source, steps }: { id: string; source: Source; steps: Sess
           st.lastPhase = phase;
         }
         if (remaining <= 0) {
+          record('auto');
           goTo(st.index + 1, true);
           return;
         }
@@ -261,6 +328,32 @@ function Player({ id, source, steps }: { id: string; source: Source; steps: Sess
         <Text className="text-center text-xs leading-4 text-fg-faint">
           Re-test a stiff or sore spot now — the change right after release is the best sign you worked the right place.
         </Text>
+        <ScoreRow
+          label="Pain now (0–10)"
+          from={0}
+          to={10}
+          value={notes.painAfter}
+          onPick={(v) => {
+            setNotes((n) => ({ ...n, painAfter: v }));
+            if (st.logKey !== null) annotateSession(st.logKey, { painAfter: v });
+          }}
+        />
+        <ScoreRow
+          label="How hard was it? (RPE 1–10)"
+          from={1}
+          to={10}
+          value={notes.rpe}
+          onPick={(v) => {
+            setNotes((n) => ({ ...n, rpe: v }));
+            if (st.logKey !== null) annotateSession(st.logKey, { rpe: v });
+          }}
+        />
+        {st.painBefore !== undefined && notes.painAfter !== undefined ? (
+          <Text className="text-center text-xs text-fg-muted">
+            Pain {st.painBefore} → {notes.painAfter}
+            {notes.painAfter > st.painBefore ? ' · worse: ease off the dose next time, and redo the check if it keeps rising.' : notes.painAfter < st.painBefore ? ' · better.' : ' · no change.'}
+          </Text>
+        ) : null}
         <Pressable onPress={goBack} accessibilityRole="button" className="mt-2 rounded-full bg-stab px-8 py-3 active:opacity-80">
           <Text className="text-base font-bold text-ink-950">Done</Text>
         </Pressable>
@@ -299,6 +392,22 @@ function Player({ id, source, steps }: { id: string; source: Source; steps: Sess
           <View className="h-full rounded-full bg-stab" style={{ width: `${(st.index / steps.length) * 100}%` }} />
         </View>
 
+        {st.index === 0 && st.logged.size === 0 ? (
+          <>
+            {source.changes.length ? <ChangesCard changes={source.changes} /> : null}
+            <ScoreRow
+              label="Pain right now (0–10, optional)"
+              from={0}
+              to={10}
+              value={notes.painBefore}
+              onPick={(v) => {
+                st.painBefore = v;
+                setNotes((n) => ({ ...n, painBefore: v }));
+              }}
+            />
+          </>
+        ) : null}
+
         {/* What now */}
         {step.kind === 'rest' ? (
           <View className="gap-1">
@@ -328,7 +437,19 @@ function Player({ id, source, steps }: { id: string; source: Source; steps: Sess
         />
 
         {/* Timer / reps */}
-        <StepPanel step={step} elapsed={elapsed} remaining={remaining} total={total} tone={tone} onDone={() => goTo(st.index + 1, false)} />
+        <StepPanel
+          key={st.index}
+          step={step}
+          elapsed={elapsed}
+          remaining={remaining}
+          total={total}
+          tone={tone}
+          askRir={exercise.category === 'stability'}
+          onDone={(done) => {
+            record('done', done);
+            goTo(st.index + 1, false);
+          }}
+        />
 
         {/* Controls */}
         <View className="flex-row items-center justify-center gap-5">
@@ -341,7 +462,14 @@ function Player({ id, source, steps }: { id: string; source: Source; steps: Sess
           >
             <Icon name={paused ? 'play' : 'pause'} size={28} color={palette.ink['950']} />
           </Pressable>
-          <RoundButton icon="play-skip-forward" label={step.kind === 'rest' ? 'Skip the rest' : 'Skip this step'} onPress={() => goTo(st.index + 1, false)} />
+          <RoundButton
+            icon="play-skip-forward"
+            label={step.kind === 'rest' ? 'Skip the rest' : 'Skip this step'}
+            onPress={() => {
+              record('skip');
+              goTo(st.index + 1, false);
+            }}
+          />
         </View>
         {total !== null && step.kind === 'work' ? (
           <Pressable
@@ -409,6 +537,7 @@ function StepPanel({
   remaining,
   total,
   tone,
+  askRir,
   onDone,
 }: {
   step: SessionStep;
@@ -416,8 +545,13 @@ function StepPanel({
   remaining: number | null;
   total: number | null;
   tone: 'pain' | 'mob' | 'stab';
-  onDone: () => void;
+  /** Offer "reps in reserve" (stability sets). */
+  askRir: boolean;
+  onDone: (done?: { reps?: number; rir?: number }) => void;
 }) {
+  const target = step.kind === 'work' && step.mode === 'reps' ? lo(step.reps) : 0;
+  const [reps, setReps] = useState(target);
+  const [rir, setRir] = useState<number | undefined>(undefined);
   const bar = (fraction: number, color: string) => (
     <View className="h-2 w-full overflow-hidden rounded-full bg-ink-700">
       <View className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, fraction * 100))}%`, backgroundColor: color }} />
@@ -439,7 +573,22 @@ function StepPanel({
         <Text className="text-xs font-bold uppercase tracking-[1px] text-fg-faint">{step.unit === 'set' ? 'Reps' : 'Reps on this spot'}</Text>
         <Text className={cx('text-5xl font-bold tabular-nums', toneClass[tone].text)}>{formatAmount(step.reps)}</Text>
         {step.tempo ? <Text className="text-xs text-fg-muted">Tempo · {step.tempo}</Text> : null}
-        <Pressable onPress={onDone} accessibilityRole="button" accessibilityLabel="Done, next step" className="mt-1 flex-row items-center gap-2 rounded-full bg-stab px-7 py-3 active:opacity-80">
+        <View className="flex-row items-center gap-3">
+          <Text className="text-xs text-fg-faint">Done</Text>
+          <Pressable onPress={() => setReps((r) => Math.max(0, r - 1))} accessibilityRole="button" accessibilityLabel="One rep fewer" hitSlop={6} className="h-8 w-8 items-center justify-center rounded-full border border-ink-600 active:opacity-70">
+            <Icon name="remove" size={16} color={palette.fg.DEFAULT} />
+          </Pressable>
+          <Text accessibilityLabel={`${reps} reps done`} className="w-8 text-center text-lg font-bold tabular-nums text-fg">
+            {reps}
+          </Text>
+          <Pressable onPress={() => setReps((r) => r + 1)} accessibilityRole="button" accessibilityLabel="One rep more" hitSlop={6} className="h-8 w-8 items-center justify-center rounded-full border border-ink-600 active:opacity-70">
+            <Icon name="add" size={16} color={palette.fg.DEFAULT} />
+          </Pressable>
+        </View>
+        {askRir ? (
+          <ScoreRow label="Reps left in the tank (RIR)" from={0} to={5} value={rir} onPick={setRir} compact lastLabel="5+" />
+        ) : null}
+        <Pressable onPress={() => onDone({ reps, rir })} accessibilityRole="button" accessibilityLabel="Done, next step" className="mt-1 flex-row items-center gap-2 rounded-full bg-stab px-7 py-3 active:opacity-80">
           <Icon name="checkmark" size={18} color={palette.ink['950']} />
           <Text className="text-base font-bold text-ink-950">Done</Text>
         </Pressable>
@@ -473,4 +622,69 @@ function StepPanel({
     );
   }
   return null;
+}
+
+/** A row of number chips (pain 0–10, RPE 1–10, RIR 0–5). Tapping the chosen one again keeps it. */
+function ScoreRow({
+  label,
+  from,
+  to,
+  value,
+  onPick,
+  compact,
+  lastLabel,
+}: {
+  label: string;
+  from: number;
+  to: number;
+  value: number | undefined;
+  onPick: (v: number) => void;
+  compact?: boolean;
+  lastLabel?: string;
+}) {
+  const values = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  return (
+    <View className={cx('gap-1.5', !compact && 'self-stretch rounded-xl border border-ink-700 bg-ink-900 p-3')}>
+      <Text className="text-xs font-semibold text-fg-muted">{label}</Text>
+      <View className="flex-row flex-wrap gap-1">
+        {values.map((v) => {
+          const on = value === v;
+          return (
+            <Pressable
+              key={v}
+              onPress={() => {
+                tapFeedback();
+                onPick(v);
+              }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={`${label}: ${v === to && lastLabel ? lastLabel : v}`}
+              className={cx('h-8 min-w-[30px] items-center justify-center rounded-lg px-1.5', on ? 'bg-stab' : 'border border-ink-700 bg-ink-850')}
+            >
+              <Text className={cx('text-xs font-bold', on ? 'text-ink-950' : 'text-fg-muted')}>{v === to && lastLabel ? lastLabel : v}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** What the check rules changed, so the user knows why an exercise is missing or different. */
+function ChangesCard({ changes }: { changes: SessionChange[] }) {
+  return (
+    <View className="gap-2 rounded-xl border border-caution/40 bg-caution/10 p-3" accessibilityRole="summary">
+      <Text className="text-xs font-bold uppercase tracking-[1px] text-caution">Adjusted for your checks</Text>
+      {changes.map((c) => {
+        const from = anatomy.exercise(c.exerciseId)?.name ?? c.exerciseId;
+        const to = c.replacementId ? (anatomy.exercise(c.replacementId)?.name ?? c.replacementId) : null;
+        return (
+          <View key={`${c.kind}-${c.exerciseId}`} className="gap-0.5">
+            <Text className="text-sm font-semibold text-fg">{to ? `${from} → ${to}` : `Skipped: ${from}`}</Text>
+            <Text className="text-xs leading-4 text-fg-muted">{c.reason}</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
 }

@@ -19,31 +19,101 @@ export interface FrameSource {
   invalidate(): void;
 }
 
+/** Render-time sample, reported about every 2 s while drawing (measure before changing the renderer). */
+export interface SurfacePerf {
+  /** Mean / worst CPU time of `scene.render` + `endFrameEXP` over the window, in ms. */
+  avgMs: number;
+  maxMs: number;
+  /** Frames drawn in the window (idle frames are skipped and not counted). */
+  frames: number;
+}
+
 interface Props {
   bundle: AnatomyBundle;
   draw: DrawState;
   frames: FrameSource;
-  /** False while the screen is hidden: the loop keeps ticking but never draws. */
+  /** False while the screen is hidden: the loop stops (no frames, no battery) until it's true again. */
   active: boolean;
+  /** The GL context or the scene failed; called once with a short reason. */
+  onFailure?: (reason: string) => void;
+  onPerf?: (perf: SurfacePerf) => void;
 }
 
 /** Multisampling for smooth edges. */
 const MSAA_SAMPLES = 4;
+const PERF_WINDOW_MS = 2000;
 
-export function AnatomySurface({ bundle, draw, frames, active }: Props) {
+export function AnatomySurface({ bundle, draw, frames, active, onFailure, onPerf }: Props) {
   const sceneRef = useRef<AnatomyThreeScene | null>(null);
+  const glRef = useRef<ExpoWebGLRenderingContext | null>(null);
   const rafRef = useRef(0);
+  const mountedRef = useRef(true);
   const drawRef = useRef(draw);
   drawRef.current = draw;
   const activeRef = useRef(active);
   activeRef.current = active;
+  const cbRef = useRef({ onFailure, onPerf });
+  cbRef.current = { onFailure, onPerf };
+  const perf = useRef({ start: 0, sum: 0, max: 0, n: 0 });
   // A GL failure is shown in place of the body instead of escaping as an uncaught error (which closes
   // a release build): the rest of the app keeps working, and the message says what went wrong.
   const [failure, setFailure] = useState<string | null>(null);
-  const fail = (stage: string, e: unknown) => {
-    cancelAnimationFrame(rafRef.current);
+
+  const stopLoop = () => {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = 0;
+  };
+  const disposeScene = () => {
+    const scene = sceneRef.current;
     sceneRef.current = null;
-    setFailure(`${stage}: ${e instanceof Error ? e.message : String(e)}`);
+    try {
+      scene?.dispose();
+    } catch {
+      // The context is already gone; its GPU resources went with it.
+    }
+  };
+  const fail = (stage: string, e: unknown) => {
+    stopLoop();
+    disposeScene();
+    const reason = `${stage}: ${e instanceof Error ? e.message : String(e)}`;
+    if (!mountedRef.current) return;
+    setFailure(reason);
+    cbRef.current.onFailure?.(reason);
+  };
+
+  const loop = (now: number) => {
+    const scene = sceneRef.current;
+    const gl = glRef.current;
+    if (!scene || !gl || !activeRef.current || !mountedRef.current) {
+      rafRef.current = 0; // stopped; `active` turning true restarts it
+      return;
+    }
+    rafRef.current = requestAnimationFrame(loop);
+    const frame = frames.next(now);
+    if (!frame) return;
+    const t0 = Date.now();
+    try {
+      scene.render(frame.pose, frame.timeSec);
+      gl.endFrameEXP();
+    } catch (e) {
+      fail('3D drawing', e);
+      return;
+    }
+    const p = perf.current;
+    const ms = Date.now() - t0;
+    if (!p.start) p.start = t0;
+    p.sum += ms;
+    p.max = Math.max(p.max, ms);
+    p.n += 1;
+    if (t0 - p.start >= PERF_WINDOW_MS) {
+      const sample: SurfacePerf = { avgMs: p.sum / p.n, maxMs: p.max, frames: p.n };
+      cbRef.current.onPerf?.(sample);
+      if (typeof __DEV__ !== 'undefined' && __DEV__) console.log(`[anatomy3d] ${sample.frames} frames · avg ${sample.avgMs.toFixed(1)} ms · max ${sample.maxMs} ms`);
+      perf.current = { start: 0, sum: 0, max: 0, n: 0 };
+    }
+  };
+  const startLoop = () => {
+    if (!rafRef.current && sceneRef.current && activeRef.current) rafRef.current = requestAnimationFrame(loop);
   };
 
   useEffect(() => {
@@ -52,27 +122,31 @@ export function AnatomySurface({ bundle, draw, frames, active }: Props) {
   }, [draw, frames]);
 
   useEffect(() => {
-    if (active) frames.invalidate();
+    if (active) {
+      frames.invalidate();
+      startLoop();
+    } else stopLoop();
+    // startLoop/stopLoop only touch refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, frames]);
 
-  useEffect(
-    () => () => {
-      cancelAnimationFrame(rafRef.current);
-      sceneRef.current?.dispose();
-      sceneRef.current = null;
-    },
-    [],
-  );
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      stopLoop();
+      disposeScene();
+      glRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const onContextCreate = (gl: ExpoWebGLRenderingContext) => {
+    // The view may be gone by the time the context arrives: build nothing that no one would dispose.
+    if (!mountedRef.current) return;
     // A context can be recreated (e.g. Android after backgrounding): retire the old scene first.
-    if (sceneRef.current) {
-      try {
-        sceneRef.current.dispose();
-      } catch {
-        // The old context is already gone; its GPU resources went with it.
-      }
-    }
+    stopLoop();
+    disposeScene();
     let scene: AnatomyThreeScene;
     try {
       scene = new AnatomyThreeScene(gl, bundle);
@@ -81,22 +155,10 @@ export function AnatomySurface({ bundle, draw, frames, active }: Props) {
       fail('3D setup', e);
       return;
     }
+    glRef.current = gl;
     sceneRef.current = scene;
     frames.invalidate();
-    const loop = (now: number) => {
-      if (sceneRef.current !== scene) return; // unmounted or replaced
-      rafRef.current = requestAnimationFrame(loop);
-      if (!activeRef.current) return;
-      const frame = frames.next(now);
-      if (!frame) return;
-      try {
-        scene.render(frame.pose, frame.timeSec);
-        gl.endFrameEXP();
-      } catch (e) {
-        fail('3D drawing', e);
-      }
-    };
-    rafRef.current = requestAnimationFrame(loop);
+    startLoop();
   };
 
   if (failure)

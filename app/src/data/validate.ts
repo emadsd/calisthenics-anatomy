@@ -302,6 +302,8 @@ export function validateDataset(ds: Dataset): ValidationReport {
     c.redFlagIds.forEach((id) => ref(`${path}.redFlagIds`, 'redFlag', id));
     c.regionIds.forEach((id) => ref(`${path}.regionIds`, 'region', id));
     if (!c.advice.length) error(path, 'no advice');
+    // An assess-first condition with no exerciseIds makes sessions skip (not swap) the exercises for its
+    // structures — intended for e.g. a suspected frozen shoulder (see applyCheckRules).
     if (!pointedConditions.has(c.id)) warn(path, 'no movement question points to it');
   }
 

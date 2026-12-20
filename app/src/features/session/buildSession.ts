@@ -5,7 +5,7 @@
  * Ranges resolve to their lower bound (the minimum effective dose); the player shows the full
  * prescription and lets the user extend a timer.
  */
-import type { Amount, Dosage, Exercise, ExerciseCategory, ExerciseId } from '../../domain/schema';
+import type { Amount, Condition, Dosage, Exercise, ExerciseCategory, ExerciseId, RedFlag, RegionId, StructureId } from '../../domain/schema';
 
 export type Side = 'right' | 'left';
 
@@ -96,6 +96,89 @@ export function buildSession(items: SessionItem[]): SessionStep[] {
     }
   });
   return steps;
+}
+
+// ─── Check-aware substitution rules ─────────────────────────────────────────────────────
+
+/** What a saved guided check found that a session must respect (from `check.result`, see ResultView). */
+export interface CheckFinding {
+  subjectId: string;
+  subjectName: string;
+  completedAt: number;
+  /** The check stopped on this red flag (ResultView's "Stop here" card). */
+  stoppedBy: RedFlag | null;
+  /** A likely source to get assessed before self-treatment (ResultView's assess-first card). */
+  assessFirst: Condition | null;
+}
+
+export interface SessionChange {
+  kind: 'skipped' | 'replaced';
+  exerciseId: ExerciseId;
+  replacementId?: ExerciseId;
+  /** Plain-language reason shown in the session. */
+  reason: string;
+}
+
+export interface RuleContext {
+  now: number;
+  regionOf: (id: StructureId) => RegionId | undefined;
+  exercise: (id: ExerciseId) => Exercise | undefined;
+  /** A check-plan session (ck_<subject>) — that check's own assess-first result already shaped its plan. */
+  planSubjectId?: string;
+}
+
+/** Findings older than this no longer change sessions (redo the check to refresh them). */
+export const FINDING_MAX_AGE_DAYS = 14;
+
+const touches = (e: Exercise, ids: ReadonlySet<string>, ctx: RuleContext, byRegion: boolean): boolean =>
+  e.targets.structureIds.some((id) => (byRegion ? ids.has(ctx.regionOf(id) ?? '') : ids.has(id)));
+
+/**
+ * Rule 1 — red flag: a recent check that stopped on a red flag removes every exercise loading a
+ * structure in that flag's regions (the flag says stop aggravating training and get it seen).
+ * Rule 2 — assess first: exercises aimed at the structures of a condition to get assessed first are
+ * replaced by that condition's own exercises (once each), or skipped if none is left.
+ * Pure: the caller decides what to show. Order is re-applied (release → mobility → stability).
+ */
+export function applyCheckRules(items: SessionItem[], findings: CheckFinding[], ctx: RuleContext): { items: SessionItem[]; changes: SessionChange[] } {
+  const recent = findings.filter((f) => ctx.now - f.completedAt <= FINDING_MAX_AGE_DAYS * 86_400_000);
+  const changes: SessionChange[] = [];
+  const stopRegions = new Map<string, CheckFinding>();
+  for (const f of recent) if (f.stoppedBy) for (const r of f.stoppedBy.regionIds) stopRegions.set(r, f);
+  const blocked = (e: Exercise) => touches(e, new Set(stopRegions.keys()), ctx, true);
+
+  let out: SessionItem[] = [];
+  for (const it of items) {
+    if (!blocked(it.exercise)) {
+      out.push(it);
+      continue;
+    }
+    const f = stopRegions.get(it.exercise.targets.structureIds.map(ctx.regionOf).find((r) => r && stopRegions.has(r)) ?? '');
+    changes.push({ kind: 'skipped', exerciseId: it.exercise.id, reason: `Your ${f?.subjectName ?? ''} check stopped on “${f?.stoppedBy?.title ?? 'a warning sign'}” — skip loading that area until it's seen.` });
+  }
+
+  for (const f of recent) {
+    const cond = f.assessFirst;
+    if (!cond || f.subjectId === ctx.planSubjectId) continue;
+    const targets = new Set<string>(cond.structureIds);
+    const next: SessionItem[] = [];
+    for (const it of out) {
+      if (!touches(it.exercise, targets, ctx, false)) {
+        next.push(it);
+        continue;
+      }
+      const used = new Set([...out, ...next].map((x) => x.exercise.id));
+      const swap = cond.exerciseIds.map(ctx.exercise).find((e): e is Exercise => !!e && !used.has(e.id) && !blocked(e));
+      if (swap) {
+        next.push({ exercise: swap, dosage: swap.dosage });
+        changes.push({ kind: 'replaced', exerciseId: it.exercise.id, replacementId: swap.id, reason: `Swapped while “${cond.shortName}” needs assessing (your ${f.subjectName} check).` });
+      } else {
+        changes.push({ kind: 'skipped', exerciseId: it.exercise.id, reason: `Left out while “${cond.shortName}” needs assessing (your ${f.subjectName} check).` });
+      }
+    }
+    out = next;
+  }
+  return { items: orderItems(out), changes };
 }
 
 /** Seconds a step takes (estimated for rep steps). */

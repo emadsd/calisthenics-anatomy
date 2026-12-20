@@ -6,13 +6,13 @@
 import { Pressable, Text, View } from 'react-native';
 import { ExerciseCard } from '@/components/exercise/ExerciseCard';
 import { Badge, Card, Disclosure, Icon, SectionLabel } from '@/components/ui/primitives';
-import type { CheckResult, DriverResult, SourceScore } from '@/data';
+import { check, isCheckSubjectId, type CheckResult, type DriverResult, type SourceScore } from '@/data';
 import type { Condition } from '@/domain/schema';
 import { buildSession, formatMinutes, sessionSeconds } from '@/features/session/buildSession';
 import { cx } from '@/lib/cx';
 import { doneFeedback } from '@/lib/haptics';
 import { openStructure, startSession } from '@/lib/navigation';
-import { useUserStore } from '@/store/useUserStore';
+import { useCheckHistory, useUserStore, type SavedCheck } from '@/store/useUserStore';
 import { evidenceLabel, palette, stateLabel, toneClass, toneHex, type Tone } from '@/theme/semantic';
 import { DRIVER_VERDICT, TEST_RESULT_LABEL, VERDICT } from '../labels';
 
@@ -149,6 +149,7 @@ export function ResultView({
         <Icon name="refresh" size={16} color={palette.fg.DEFAULT} />
         <Text className="text-sm font-semibold text-fg">Redo the check</Text>
       </Pressable>
+      <CheckHistory subjectId={subjectId} />
       <Text className="text-center text-[11px] leading-4 text-fg-faint">
         A self-check from your answers — it ranks likely causes, it doesn’t diagnose. Pain that isn’t clearly better in 2–3
         weeks, or any red-flag sign, needs a clinician.
@@ -287,5 +288,32 @@ export function ResultView({
 
       {footer}
     </View>
+  );
+}
+
+/** Earlier checks of the same subject: date and what led each time (re-scored with today's content). */
+function CheckHistory({ subjectId }: { subjectId: string }) {
+  const history = useCheckHistory(subjectId);
+  if (!history.length || !isCheckSubjectId(subjectId)) return null;
+  const summary = (h: SavedCheck): string => {
+    const r = check.result(subjectId, h.answers);
+    if (!r) return 'no result';
+    if (r.stoppedBy) return `stopped: ${r.stoppedBy.title}`;
+    const lead = r.sources.find((x) => x.verdict !== 'unlikely' && x.supported);
+    return lead ? `${lead.name} · ${VERDICT[lead.verdict].label.toLowerCase()}` : 'no clear source';
+  };
+  return (
+    <Disclosure title={`Earlier checks (${history.length})`}>
+      <View className="gap-1.5">
+        {history.map((h) => (
+          <View key={h.completedAt} className="flex-row gap-2">
+            <Text className="w-16 text-xs tabular-nums text-fg-faint">
+              {new Date(h.completedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
+            </Text>
+            <Text className="flex-1 text-xs leading-4 text-fg-muted">{summary(h)}</Text>
+          </View>
+        ))}
+      </View>
+    </Disclosure>
   );
 }

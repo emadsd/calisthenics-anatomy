@@ -66,6 +66,9 @@ export default function BodyMapScreen() {
 
   const [mode, setMode] = useState<Mode>('hurt');
   const [listView, setListView] = useState(false);
+  /** Why the 3D body can't run on this device (null = fine). Switches to the list; "Try 3D again" remounts. */
+  const [glFailure, setGlFailure] = useState<string | null>(null);
+  const [glAttempt, setGlAttempt] = useState(0);
   const [zoneSel, setZoneSel] = useState<ZoneSelection | null>(null);
   const [structSel, setStructSel] = useState<StructureSelection | null>(null);
   const [trpSel, setTrpSel] = useState<TriggerPointId | null>(null);
@@ -263,8 +266,13 @@ export default function BodyMapScreen() {
           importantForAccessibility={listView ? 'no-hide-descendants' : 'auto'}
         >
           <AnatomyView
+            key={glAttempt}
             ref={viewer}
             variant="full"
+            onUnavailable={(reason) => {
+              setGlFailure(reason);
+              setListView(true);
+            }}
             request={request}
             focus={focus.target}
             focusKey={focus.key}
@@ -322,6 +330,25 @@ export default function BodyMapScreen() {
         {listView ? (
           <View className="absolute inset-0 bg-ink-950">
             <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}>
+              {glFailure ? (
+                <View className="mb-3 gap-2 rounded-xl border border-caution/40 bg-caution/10 p-3" accessibilityRole="alert">
+                  <Text className="text-sm font-semibold text-fg">The 3D body isn't available on this device, so here's the list.</Text>
+                  <Text selectable className="text-xs text-fg-faint">
+                    {glFailure}
+                  </Text>
+                  <Pressable
+                    onPress={() => {
+                      setGlFailure(null);
+                      setGlAttempt((n) => n + 1);
+                      setListView(false);
+                    }}
+                    accessibilityRole="button"
+                    className="self-start rounded-full border border-ink-600 px-3 py-1.5 active:opacity-70"
+                  >
+                    <Text className="text-xs font-semibold text-fg">Try 3D again</Text>
+                  </Pressable>
+                </View>
+              ) : null}
               <BodyMapList mode={mode} openZone={zoneSel?.zoneId ?? null} onToggleZone={onToggleListZone} />
             </ScrollView>
           </View>
