@@ -6,11 +6,17 @@
     "preview": {
       "distribution": "internal",
       "android": {
-        "buildType": "apk"
-      }
+        "buildType": "apk",
+        "image": "latest"
+      },
+      "node": "22.23.5"
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "node": "22.23.5",
+      "android": {
+        "image": "latest"
+      }
     }
   },
   "submit": {
