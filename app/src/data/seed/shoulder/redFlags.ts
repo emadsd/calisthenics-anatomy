@@ -1,0 +1,165 @@
+import type { RedFlag } from '../../../domain/schema';
+
+export const redFlags: RedFlag[] = [
+  {
+    id: 'rf_cardiac',
+    title: 'Chest pain with breathlessness, sweating or nausea',
+    urgency: 'emergency',
+    signs: [
+      'Chest pain, pressure or tightness — may spread to the left arm, jaw, neck or upper back',
+      'Shortness of breath, sweating, nausea or light-headedness',
+      'Especially during or after exertion',
+    ],
+    possibleCauses: 'Heart attack or another cardiac emergency. Chest-wall trigger points can mimic this — never assume.',
+    action: 'Stop training and call your local emergency number now.',
+    whyNotTrP:
+      'Trigger-point pain is reproduced by pressing the tender spot and doesn’t come with sweating, breathlessness or nausea.',
+    regionIds: ['rg_chest', 'rg_shoulder', 'rg_arm', 'rg_neck', 'rg_upper_back', 'rg_head', 'rg_abdomen'],
+  },
+  {
+    id: 'rf_cauda_equina',
+    title: 'Numb saddle area, bladder/bowel change or leg weakness',
+    urgency: 'emergency',
+    signs: [
+      'Numbness between the legs or around the back passage',
+      'New difficulty passing urine or controlling the bladder/bowel',
+      'Weakness or numbness in both legs',
+    ],
+    possibleCauses: 'Compression of the nerves at the base of the spine (cauda equina syndrome).',
+    action: 'Go to an emergency department now.',
+    whyNotTrP: 'Muscle trigger points never cause numbness or bladder/bowel changes.',
+    regionIds: ['rg_lower_back', 'rg_hip'],
+  },
+  {
+    id: 'rf_tendon_tear',
+    title: 'Sudden “pop” followed by weakness',
+    urgency: 'urgent',
+    signs: [
+      'A pop or tearing feeling during a fall, a failed muscle-up or a kipping rep',
+      'Immediate weakness: you can’t lift or hold the arm out to the side',
+      'Or at the elbow: bruising and a “balled-up” biceps',
+    ],
+    possibleCauses: 'Acute rotator-cuff or biceps tendon tear, dislocation or fracture.',
+    action:
+      'Stop loading the arm and get medical assessment within 24 h — early diagnosis matters for repair options. Go now if the shoulder looks deformed or the arm is numb.',
+    whyNotTrP: 'Trigger points cause aching and fatigue, not sudden loss of strength after a specific moment.',
+    regionIds: ['rg_shoulder', 'rg_arm'],
+  },
+  {
+    id: 'rf_vascular',
+    title: 'Arm swelling, colour change or coldness',
+    urgency: 'urgent',
+    signs: [
+      'Swelling or heaviness of the whole arm',
+      'Bluish or pale discolouration, coldness, or visible veins across the shoulder and chest',
+      'Often after heavy, repetitive overhead training',
+    ],
+    possibleCauses: 'Effort thrombosis (Paget–Schroetter syndrome) or vascular thoracic outlet syndrome.',
+    action:
+      'Get same-day medical care (emergency department). Don’t massage the arm or neck. Chest pain or breathlessness on top → call emergency services.',
+    whyNotTrP: 'Trigger points don’t change the colour, temperature or size of the arm.',
+    regionIds: ['rg_shoulder', 'rg_arm', 'rg_chest', 'rg_neck'],
+  },
+  {
+    id: 'rf_rib',
+    title: 'Sharp pain on breathing after impact or coughing',
+    urgency: 'urgent',
+    signs: [
+      'Sharp, catching pain on breathing in or coughing',
+      'Pinpoint tenderness over one rib after a fall, impact or a coughing fit',
+      'Or sudden sharp chest pain with breathlessness',
+    ],
+    possibleCauses: 'Rib fracture or stress fracture; sudden breathlessness can mean a collapsed lung (pneumothorax).',
+    action:
+      'Sudden breathlessness → emergency services. Otherwise see a doctor before any rib or serratus ball work.',
+    whyNotTrP: 'Serratus trigger points ache at the end of a deep breath; a fracture catches sharply and is tender on the bone.',
+    regionIds: ['rg_chest', 'rg_upper_back'],
+  },
+  {
+    id: 'rf_scaphoid',
+    title: 'Thumb-base wrist pain after a fall',
+    urgency: 'urgent',
+    signs: [
+      'Pain or tenderness in the hollow at the base of the thumb (“snuffbox”)',
+      'After falling onto an outstretched hand — e.g. bailing out of a handstand',
+    ],
+    possibleCauses: 'Scaphoid fracture — easily missed on early X-rays and slow to heal if not immobilised.',
+    action: 'Stop weight-bearing on that hand and get it imaged; keep it immobilised until cleared.',
+    whyNotTrP: 'Tenderness is on the bone and started with a fall, not a gradual muscular ache.',
+    regionIds: ['rg_wrist_hand'],
+  },
+  {
+    id: 'rf_neuro',
+    title: 'Numbness, tingling or arm weakness',
+    urgency: 'soon',
+    signs: [
+      'Numbness, pins and needles, burning or electric pain running down the arm',
+      'Weak grip or a clumsy hand',
+      'Symptoms that change with neck movement',
+    ],
+    possibleCauses: 'Cervical nerve-root irritation, thoracic outlet syndrome or a peripheral nerve entrapment.',
+    action:
+      'Don’t press on the neck, collarbone or armpit. Book a doctor or physio. Same day if weakness is getting worse, both arms are affected, or balance or bladder control changes.',
+    whyNotTrP: 'Trigger points refer a dull ache; they don’t cause numbness or real weakness.',
+    regionIds: ['rg_neck', 'rg_shoulder', 'rg_arm', 'rg_wrist_hand', 'rg_upper_back'],
+  },
+  {
+    id: 'rf_instability',
+    title: 'Shoulder slips, clunks or goes “dead”',
+    urgency: 'soon',
+    signs: [
+      'The shoulder feels like it slips out or gives way',
+      'A clunk plus apprehension in overhead or behind-the-back positions',
+      'A sudden “dead arm” sensation',
+    ],
+    possibleCauses: 'Glenohumeral instability or a labral tear.',
+    action:
+      'Avoid end-range loading (deep dips, skin-the-cat, German hang) and see a sports physio or orthopaedic specialist.',
+    whyNotTrP: 'Trigger points don’t make the joint feel unstable or clunk.',
+    regionIds: ['rg_shoulder'],
+  },
+  {
+    id: 'rf_tendinopathy',
+    title: 'Sharp, pinpoint tendon pain that keeps worsening',
+    urgency: 'soon',
+    signs: [
+      'Sharp pain on one small spot (front of the shoulder groove, elbow bone, below the kneecap, Achilles, side of the hip bone)',
+      'Worst at the start of loading or the next morning',
+      'Getting worse session to session despite rest days',
+    ],
+    possibleCauses:
+      'Tendinopathy — common in the long-head biceps (straight-arm volume), the elbow (grip volume), the patellar and Achilles tendons (jumping) and the gluteal tendons (side of the hip).',
+    action: 'Cut straight-arm volume, keep pain-free isometrics, and see a sports physio if it isn’t improving within 2 weeks.',
+    whyNotTrP: 'Trigger-point pain is a referred, diffuse ache; tendon pain sits exactly on the tendon and scales with load.',
+    regionIds: ['rg_shoulder', 'rg_arm', 'rg_wrist_hand', 'rg_hip', 'rg_knee', 'rg_leg', 'rg_ankle_foot'],
+  },
+  {
+    id: 'rf_systemic',
+    title: 'Constant or night pain, fever or weight loss',
+    urgency: 'soon',
+    signs: [
+      'Constant pain that doesn’t change with movement or position',
+      'Night pain that wakes you whatever position you’re in',
+      'Fever or chills, unexplained weight loss, or a history of cancer',
+    ],
+    possibleCauses: 'Infection, inflammatory disease or other non-musculoskeletal causes.',
+    action: 'See a doctor promptly. Same day if you have a fever with a hot, swollen joint.',
+    whyNotTrP: 'Trigger-point pain changes with load, position and pressure.',
+    regionIds: [
+      'rg_head',
+      'rg_neck',
+      'rg_shoulder',
+      'rg_arm',
+      'rg_wrist_hand',
+      'rg_chest',
+      'rg_upper_back',
+      'rg_abdomen',
+      'rg_lower_back',
+      'rg_hip',
+      'rg_thigh',
+      'rg_knee',
+      'rg_leg',
+      'rg_ankle_foot',
+    ],
+  },
+];

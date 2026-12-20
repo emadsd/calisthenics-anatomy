@@ -1,0 +1,465 @@
+/**
+ * Animated demonstration: the demo mannequin (src/demo) drawn with react-native-svg at ~30 fps —
+ * shaded limbs, a face, shoulder blades and spine on the back, gauges and push arrows.
+ *
+ * Controls (`controls`):
+ *   none    — tap to pause / play (small previews)
+ *   compact — + drag sideways to turn the figure, reset
+ *   full    — + Front / Side / Back / Top, freeze on any step, half speed and full screen
+ *
+ * Only one demo animates at a time (starting one pauses the others), nothing animates on an
+ * unfocused screen, and "Reduce motion" shows a still of the working position with a play button.
+ */
+import { useIsFocused } from 'expo-router';
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { AccessibilityInfo, Modal, PanResponder, Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
+import { demoFor } from '@/data/seed/demos';
+import { cueAt, drawFrame, frameAt, frameView, keyAt, keyTimes, prepareClip, type CamView, type Clip, type DrawItem, type Tone, type ViewBox } from '@/demo';
+import type { AssessmentId, ExerciseId, ProvocationId } from '@/domain/schema';
+import { cx } from '@/lib/cx';
+import { tapFeedback } from '@/lib/haptics';
+import { palette } from '@/theme/semantic';
+import { Icon, type IconName } from '../ui/primitives';
+
+// ─── One animation at a time ─────────────────────────────────────────────────────────────
+let activeToken: object | null = null;
+const listeners = new Set<() => void>();
+const setActive = (t: object | null) => {
+  activeToken = t;
+  listeners.forEach((l) => l());
+};
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
+const useActiveToken = () => useSyncExternalStore(subscribe, () => activeToken);
+
+/** Any demo id: an exercise (ex_…), a movement question (pv_…) or a self-test (as_…). */
+export type DemoId = ExerciseId | AssessmentId | ProvocationId;
+
+// ─── Caches (preparing a clip solves its first pose; framing projects cached samples) ─────
+const clips = new Map<string, Clip>();
+function clipFor(id: DemoId): Clip | null {
+  const spec = demoFor(id);
+  if (!spec) return null;
+  let c = clips.get(id);
+  if (!c) {
+    c = prepareClip(spec);
+    clips.set(id, c);
+  }
+  return c;
+}
+const views = new Map<string, ViewBox>();
+function viewFor(id: DemoId, clip: Clip, aspect: number, cam: CamView | null): ViewBox {
+  const k = `${id}@${aspect.toFixed(3)}@${cam ? `${Math.round(cam.yaw)}/${Math.round(cam.elev)}` : 'own'}`;
+  let v = views.get(k);
+  if (!v) {
+    if (views.size > 400) views.clear();
+    v = frameView(clip, aspect, cam ?? undefined);
+    views.set(k, v);
+  }
+  return v;
+}
+
+export const hasDemo = (id: DemoId): boolean => !!demoFor(id);
+
+/** The working position (the second key, else the first) — used for stills. */
+const stillTime = (clip: Clip): number => {
+  const t = keyTimes(clip);
+  return (t[1] ?? t[0] ?? 0) as number;
+};
+
+type Controls = 'none' | 'compact' | 'full';
+
+interface ExerciseDemoProps {
+  exerciseId: DemoId;
+  tone: Tone;
+  /** width / height of the drawing. */
+  aspect?: number;
+  /** Start animating on mount (otherwise a still with a play button). */
+  autoPlay?: boolean;
+  /** Show the left side (mirror image). */
+  mirror?: boolean;
+  /** Pause while false (e.g. the screen is not focused or the session is paused). */
+  active?: boolean;
+  controls?: Controls;
+  /** Shown at the top of the full-screen view. */
+  title?: string;
+  /** Already the full-screen view (no further expand button). */
+  inFullScreen?: boolean;
+  className?: string;
+}
+
+const PRESETS: { key: string; label: string; a11y: string; view: (own: CamView) => CamView }[] = [
+  { key: 'front', label: 'Front', a11y: 'Front view', view: () => ({ yaw: 0, elev: 8 }) },
+  { key: 'side', label: 'Side', a11y: 'Side view', view: () => ({ yaw: -90, elev: 8 }) },
+  { key: 'back', label: 'Back', a11y: 'Back view', view: () => ({ yaw: 180, elev: 10 }) },
+  { key: 'top', label: 'Top', a11y: 'View from above', view: (c) => ({ yaw: c.yaw, elev: 62 }) },
+];
+const DEG_PER_PX = 0.55;
+/** Volume shading (~50 gradients a frame). Set to false for flat fills if a low-end phone stutters. */
+const SHADE = true;
+/** Height of the cue line + controls under the drawing in the full-screen view (two-line cue). */
+const FULL_CONTROLS_H = 128;
+
+function SvgItems({ items, uid }: { items: DrawItem[]; uid: string }) {
+  const defs: ReactNode[] = [];
+  const paths = items.map((it, i) => {
+    let fill = it.fill;
+    if (it.grad) {
+      const id = `${uid}g${i}`;
+      const stops = it.grad.stops.map(([o, c]) => <Stop key={o} offset={o} stopColor={c} />);
+      defs.push(
+        it.grad.kind === 'linear' ? (
+          <LinearGradient key={id} id={id} gradientUnits="userSpaceOnUse" x1={it.grad.x1} y1={it.grad.y1} x2={it.grad.x2} y2={it.grad.y2}>
+            {stops}
+          </LinearGradient>
+        ) : (
+          <RadialGradient
+            key={id}
+            id={id}
+            gradientUnits="userSpaceOnUse"
+            cx={it.grad.cx}
+            cy={it.grad.cy}
+            r={it.grad.r}
+            fx={it.grad.fx}
+            fy={it.grad.fy}
+            {...(it.grad.transform ? { gradientTransform: it.grad.transform } : {})}
+          >
+            {stops}
+          </RadialGradient>
+        ),
+      );
+      fill = `url(#${id})`;
+    }
+    return (
+      <Path
+        key={i}
+        d={it.d}
+        fill={fill}
+        stroke={it.stroke}
+        strokeWidth={it.sw}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        {...(it.dash ? { strokeDasharray: it.dash } : {})}
+        opacity={it.op}
+      />
+    );
+  });
+  return (
+    <>
+      {defs.length ? <Defs>{defs}</Defs> : null}
+      {paths}
+    </>
+  );
+}
+
+function Pill({ label, a11y, on, onPress, icon }: { label?: string; a11y: string; on?: boolean; onPress: () => void; icon?: IconName }) {
+  return (
+    <Pressable
+      onPress={() => {
+        tapFeedback();
+        onPress();
+      }}
+      hitSlop={4}
+      accessibilityRole="button"
+      accessibilityState={{ selected: !!on }}
+      accessibilityLabel={a11y}
+      className={cx('flex-row items-center gap-1 rounded-lg px-2 py-1', on ? 'bg-focus/25' : 'active:bg-ink-800')}
+    >
+      {icon ? <Icon name={icon} size={13} color={on ? palette.focus.DEFAULT : palette.fg.muted} /> : null}
+      {label ? <Text className={cx('text-[11px] font-semibold', on ? 'text-focus' : 'text-fg-muted')}>{label}</Text> : null}
+    </Pressable>
+  );
+}
+
+export function ExerciseDemo({
+  exerciseId,
+  tone,
+  aspect = 1.6,
+  autoPlay = true,
+  mirror = false,
+  active = true,
+  controls = 'none',
+  title,
+  inFullScreen = false,
+  className,
+}: ExerciseDemoProps) {
+  const clip = useMemo(() => clipFor(exerciseId), [exerciseId]);
+  const token = useRef<object>({}).current;
+  const current = useActiveToken();
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const [reduceMotion, setReduceMotion] = useState(false);
+  const [time, setTime] = useState(() => (clip ? stillTime(clip) : 0));
+  const timeRef = useRef(time);
+  timeRef.current = time;
+  const [cam, setCam] = useState<CamView | null>(null);
+  const [speed, setSpeed] = useState(1);
+  const speedRef = useRef(speed);
+  speedRef.current = speed;
+  const [full, setFull] = useState(false);
+  const resumeAfterFull = useRef(false);
+  const own: CamView = { yaw: clip?.spec.view?.yaw ?? -90, elev: clip?.spec.view?.elev ?? 8 };
+  // When mirrored for the left side, the picture is flipped: turning right should still turn right.
+  const flip = mirror ? -1 : 1;
+
+  useEffect(() => {
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((v) => {
+        if (!alive) return;
+        setReduceMotion(v);
+        if (!v && autoPlay) setActive(token);
+      })
+      .catch(() => {
+        if (alive && autoPlay) setActive(token);
+      });
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
+    return () => {
+      alive = false;
+      sub.remove();
+      if (activeToken === token) setActive(null);
+    };
+    // Mount-only: autoPlay is read once, like a video's autoplay attribute.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (clip) setTime(stillTime(clip));
+  }, [clip]);
+
+  // Tabs stay mounted when hidden — only the focused screen animates.
+  const focused = useIsFocused();
+  const playing = !!clip && active && focused && current === token && !full;
+
+  useEffect(() => {
+    if (!playing || !clip) return;
+    let raf = 0;
+    let last = Date.now();
+    const tick = () => {
+      const now = Date.now();
+      const dt = (now - last) / 1000;
+      if (dt >= 0.033) {
+        last = now;
+        const t = (timeRef.current + Math.min(dt, 0.25) * speedRef.current) % clip.duration;
+        timeRef.current = t;
+        setTime(t);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, clip]);
+
+  // Drag sideways to turn the figure (vertical drags still scroll the page).
+  const dragged = useRef(0);
+  const yaw0 = useRef(0);
+  const camRef = useRef(cam);
+  camRef.current = cam;
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
+        onPanResponderGrant: () => {
+          yaw0.current = (camRef.current ?? own).yaw;
+        },
+        onPanResponderMove: (_e, g) => {
+          dragged.current = Date.now();
+          const base = camRef.current ?? own;
+          setCam({ yaw: yaw0.current - g.dx * DEG_PER_PX * flip, elev: base.elev });
+        },
+        onPanResponderRelease: () => {
+          dragged.current = Date.now();
+        },
+        onPanResponderTerminationRequest: () => false,
+        onShouldBlockNativeResponder: () => false,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [own.yaw, own.elev, flip],
+  );
+
+  const view = useMemo(() => (clip ? viewFor(exerciseId, clip, aspect, cam) : null), [clip, exerciseId, aspect, cam]);
+  const items = useMemo(
+    () => (clip && view ? drawFrame(clip, frameAt(clip, time), view, time, tone, { cam: cam ?? undefined, shade: SHADE }) : []),
+    [clip, view, time, tone, cam],
+  );
+  const cues = useMemo(() => (clip ? clip.keys.map((k) => k.cue).filter((c): c is string => !!c) : []), [clip]);
+  const times = useMemo(() => (clip ? keyTimes(clip) : []), [clip]);
+  if (!clip || !view) return null;
+  const cue = cueAt(clip, time);
+  const keyIndex = keyAt(clip, time).index;
+  const toggle = () => {
+    if (Date.now() - dragged.current < 350) return; // the click that ends a drag
+    setActive(playing ? null : token);
+  };
+  const freeze = (i: number) => {
+    setActive(null);
+    const t = times[i] ?? 0;
+    timeRef.current = t;
+    setTime(t);
+  };
+  const rotated = !!cam && (Math.abs(((cam.yaw - own.yaw + 540) % 360) - 180) > 1 || Math.abs(cam.elev - own.elev) > 1);
+  const showControls = controls !== 'none';
+
+  const drawing = (
+    <Pressable
+      onPress={toggle}
+      accessibilityRole="button"
+      accessibilityLabel={`${playing ? 'Pause' : 'Play'} the demonstration${cues.length ? `: ${cues.join(', then ')}` : ''}${mirror ? ' (left side)' : ''}`}
+      accessibilityHint={showControls ? 'Drag sideways to turn the figure' : undefined}
+      style={{ aspectRatio: aspect, width: '100%' }}
+    >
+      <View style={{ flex: 1, transform: mirror ? [{ scaleX: -1 }] : [] }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Svg width="100%" height="100%" viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}>
+          <SvgItems items={items} uid={uid} />
+        </Svg>
+      </View>
+      <View className="absolute right-2 top-2 h-7 w-7 items-center justify-center rounded-full bg-ink-950/70" pointerEvents="none">
+        <Icon name={playing ? 'pause' : 'play'} size={14} color={palette.fg.DEFAULT} />
+      </View>
+      {mirror ? (
+        <View className="absolute left-2 top-2 rounded-full bg-ink-950/70 px-2 py-0.5" pointerEvents="none">
+          <Text className="text-[10px] font-semibold text-fg-muted">Left side</Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+
+  return (
+    <View className={cx('overflow-hidden rounded-lg border border-ink-700 bg-ink-900', className)}>
+      {showControls ? (
+        <View {...pan.panHandlers}>
+          {drawing}
+          <View className="absolute bottom-2 left-2 flex-row items-center gap-1 rounded-full bg-ink-950/70 px-2 py-0.5" pointerEvents="none">
+            <Icon name="swap-horizontal" size={11} color={palette.fg.faint} />
+            <Text className="text-[10px] font-semibold text-fg-faint">Drag to turn</Text>
+          </View>
+          {controls === 'full' && !inFullScreen ? (
+            <Pressable
+              onPress={() => {
+                tapFeedback();
+                resumeAfterFull.current = playing;
+                setFull(true);
+              }}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="Show the demonstration full screen"
+              className="absolute right-11 top-2 h-7 w-7 items-center justify-center rounded-full bg-ink-950/70 active:opacity-70"
+            >
+              <Icon name="expand-outline" size={14} color={palette.fg.DEFAULT} />
+            </Pressable>
+          ) : null}
+        </View>
+      ) : (
+        drawing
+      )}
+
+      {cue ? (
+        <View className="flex-row items-center gap-1.5 border-t border-ink-700 px-2.5 py-1.5">
+          <Icon name={reduceMotion && !playing ? 'pause-circle-outline' : 'play-circle-outline'} size={13} color={palette.fg.faint} />
+          <Text numberOfLines={2} className="flex-1 text-xs leading-4 text-fg-muted">
+            {cue}
+          </Text>
+        </View>
+      ) : null}
+
+      {showControls ? (
+        <View className="gap-1.5 border-t border-ink-700 px-1.5 py-1.5">
+          <View className="flex-row flex-wrap items-center gap-0.5">
+            {controls === 'full'
+              ? PRESETS.map((p) => {
+                  const v = p.view(cam ?? own);
+                  const on = !!cam && Math.round(cam.yaw) === Math.round(v.yaw) && Math.round(cam.elev) === Math.round(v.elev);
+                  return <Pill key={p.key} label={p.label} a11y={p.a11y} on={on} onPress={() => setCam(v)} />;
+                })
+              : null}
+            {rotated ? <Pill icon="refresh" label="Reset" a11y="Reset the view" onPress={() => setCam(null)} /> : null}
+            <View className="flex-1" />
+            {controls === 'full' ? (
+              <Pill label="½×" a11y={speed === 1 ? 'Play at half speed' : 'Play at normal speed'} on={speed !== 1} onPress={() => setSpeed(speed === 1 ? 0.5 : 1)} />
+            ) : null}
+          </View>
+          {controls === 'full' && times.length > 1 ? (
+            <View className="flex-row flex-wrap items-center gap-1">
+              <Text className="ml-1 mr-0.5 text-[10px] font-semibold uppercase tracking-[0.6px] text-fg-faint">Step</Text>
+              {times.map((_, i) => (
+                <Pill
+                  key={i}
+                  label={String(i + 1)}
+                  a11y={`Freeze on step ${i + 1}${clip.keys[i]?.cue ? `: ${clip.keys[i]?.cue}` : ''}`}
+                  on={!playing && keyIndex === i}
+                  onPress={() => freeze(i)}
+                />
+              ))}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      {controls === 'full' && !inFullScreen ? (
+        <FullScreen
+          visible={full}
+          onClose={() => {
+            // Hand the animation back to the small view if it was playing (the full view stops on unmount).
+            if (resumeAfterFull.current) setActive(token);
+            setFull(false);
+          }}
+          title={title}
+          exerciseId={exerciseId}
+          tone={tone}
+          mirror={mirror}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+function FullScreen({
+  visible,
+  onClose,
+  title,
+  exerciseId,
+  tone,
+  mirror,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  title?: string;
+  exerciseId: DemoId;
+  tone: Tone;
+  mirror: boolean;
+}) {
+  const insets = useSafeAreaInsets();
+  // Fill the screen: the drawing takes whatever height the cue and the controls leave.
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+  const aspect = box ? Math.min(2.4, Math.max(0.45, (box.w - 16) / Math.max(220, box.h - FULL_CONTROLS_H))) : 0.78;
+  return (
+    <Modal visible={visible} animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
+      <View className="flex-1 bg-ink-950" style={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }}>
+        <View className="flex-row items-center gap-3 px-4 pb-3">
+          <Text numberOfLines={1} className="flex-1 text-base font-bold text-fg">
+            {title ?? 'Demonstration'}
+          </Text>
+          <Pressable
+            onPress={onClose}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Close full screen"
+            className="h-9 w-9 items-center justify-center rounded-full border border-ink-700 bg-ink-900 active:opacity-70"
+          >
+            <Icon name="close" size={18} color={palette.fg.DEFAULT} />
+          </Pressable>
+        </View>
+        <View className="flex-1 px-2" onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+          {visible && box ? (
+            <ExerciseDemo exerciseId={exerciseId} tone={tone} aspect={aspect} mirror={mirror} controls="full" inFullScreen title={title} />
+          ) : null}
+        </View>
+      </View>
+    </Modal>
+  );
+}

@@ -1,0 +1,31 @@
+/**
+ * Exercise demos, keyed by exercise ID — one looping animation of the mannequin per exercise
+ * (see src/demo) — plus the guided check's demos, keyed by movement-question (pv_…) and self-test
+ * (as_…) ID. Every exercise, movement question and self-test must have one (scripts/check-demos.ts).
+ */
+import type { DemoSpec } from '../../../demo/types';
+import type { ExerciseId } from '../../../domain/schema';
+import { checkDemos } from './checks';
+import { completeDemos } from './complete';
+import { lowerDemos } from './lower';
+import { shoulderDemos } from './shoulder';
+import { sportsDemos } from './sports';
+import { strengthDemos } from './strength';
+import { trunkDemos } from './trunk';
+import { upperDemos } from './upper';
+
+export const DEMOS: Partial<Record<ExerciseId, DemoSpec>> = {
+  ...shoulderDemos,
+  ...upperDemos,
+  ...trunkDemos,
+  ...lowerDemos,
+  ...completeDemos,
+  ...sportsDemos,
+  ...strengthDemos,
+};
+
+/** Demos of the guided check's movement questions and self-tests. */
+export const TEST_DEMOS: Readonly<Record<string, DemoSpec>> = checkDemos;
+
+/** The demo for an exercise, a movement question or a self-test. */
+export const demoFor = (id: string): DemoSpec | undefined => DEMOS[id as ExerciseId] ?? TEST_DEMOS[id];

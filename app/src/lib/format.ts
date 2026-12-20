@@ -1,0 +1,37 @@
+import type { Amount, Dosage, ReleaseTechnique } from '../domain/schema';
+
+export const formatAmount = (amount: Amount): string =>
+  typeof amount === 'number' ? String(amount) : amount.min === amount.max ? String(amount.min) : `${amount.min}–${amount.max}`;
+
+const isOne = (amount: Amount): boolean => amount === 1 || (typeof amount !== 'number' && amount.min === 1 && amount.max === 1);
+
+/** "2–3 spots × 60–90 s · each side", "3 × 12–15 · each side", "2–3 × 6–8 × 3–5 s holds" */
+export function formatDosage(dosage: Dosage, technique?: ReleaseTechnique): string {
+  const side = dosage.perSide ? ' · each side' : '';
+  switch (dosage.kind) {
+    case 'release': {
+      const noun = technique === 'segmental_mobilization' ? 'level' : 'spot';
+      const spots = `${formatAmount(dosage.spots)} ${noun}${isOne(dosage.spots) ? '' : 's'}`;
+      const per =
+        dosage.secondsPerSpot !== undefined
+          ? `${formatAmount(dosage.secondsPerSpot)} s`
+          : dosage.repsPerSpot !== undefined
+            ? `${formatAmount(dosage.repsPerSpot)} reps`
+            : '';
+      return `${spots}${per ? ` × ${per}` : ''}${side}`;
+    }
+    case 'reps':
+      return `${formatAmount(dosage.sets)} × ${formatAmount(dosage.reps)}${side}`;
+    case 'hold': {
+      const reps = dosage.reps !== undefined ? ` × ${formatAmount(dosage.reps)}` : '';
+      return `${formatAmount(dosage.sets)}${reps} × ${formatAmount(dosage.holdSec)} s hold${side}`;
+    }
+  }
+}
+
+export const formatTechnique: Record<ReleaseTechnique, string> = {
+  sustained_compression: 'Sustained compression',
+  pin_and_move: 'Pin & move',
+  rolling: 'Rolling',
+  segmental_mobilization: 'Segmental mobilisation',
+};

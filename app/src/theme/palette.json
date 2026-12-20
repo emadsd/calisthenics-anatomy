@@ -1,0 +1,18 @@
+{
+  "ink": {
+    "950": "#05070B",
+    "900": "#0A0E15",
+    "850": "#0F141D",
+    "800": "#141B26",
+    "700": "#1D2633",
+    "600": "#2A3546",
+    "500": "#3B4A5F"
+  },
+  "fg": { "DEFAULT": "#E9EEF5", "muted": "#A3AFC0", "faint": "#7D8AA0" },
+  "pain": { "DEFAULT": "#FF3B5C", "soft": "#FF7A90" },
+  "stab": { "DEFAULT": "#22D3EE" },
+  "mob": { "DEFAULT": "#34E0A1" },
+  "focus": { "DEFAULT": "#A5B4FC" },
+  "caution": { "DEFAULT": "#FBBF24" },
+  "emergency": { "DEFAULT": "#FF5A5F" }
+}

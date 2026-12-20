@@ -1,0 +1,540 @@
+# Calisthenics Anatomy — Architecture
+
+Expo (React Native) · TypeScript (strict) · Expo Router · NativeWind v4 · **three.js on expo-gl** · Zustand
+
+Milestone 2 turned the shoulder-only, 2D starter into a **3D, whole-body** app; milestone 3 made it something to
+train with; milestone 4 makes the anatomy look real and every muscle trainable:
+
+1. **3D body** — a parametric mannequin with 89 anatomical structures, jaw to sole, generated from data
+   (`src/anatomy3d/**`), drawn in a **realistic material with baked occlusion** (§5) — or, after
+   `npm run import:atlas`, the **Z-Anatomy atlas** (§5.1)
+2. **Whole-body content** — 89 structures · 110 trigger points · 58 pain zones · 42 kinetic links · 97 drills
+   (36 strengthening) · 12 self-tests · 5 skills · 21 red flags (`src/data/seed/**`)
+3. **3D Body Map** (Mode A + Mode B on the body) and a **3D referral card** on every muscle/joint page
+4. **Animated demo for every drill**: a jointed mannequin solved and drawn as SVG (`src/demo/**`, §6)
+5. **Guided session player**, set by set, for any routine, skill or muscle (`src/features/session/**`, §7)
+6. **New — Strengthen** on every muscle page: its best drills, or why it isn't a strength target (§7.1)
+
+---
+
+## 1. Principles
+
+| Principle | How it shows up |
+|---|---|
+| **Offline-first** | All content and the 3D scene ship inside the bundle; user data lives in AsyncStorage. No network call anywhere. |
+| **Relational content, stored once** | Every relation is stored on one side only. Reverse lookups are indexes built once in `createRepository()`. |
+| **Geometry is data** | Muscles, trigger-point X's and pain zones are *anchors on the body* (`{segment, s, deg, depth}`), not meshes. Edit an anchor, regenerate, done. |
+| **Framework-free core** | `src/domain`, `src/data`, `src/anatomy3d` and `src/demo` import nothing from React Native or three.js. Meshing, picking, heat, camera math and the demo solver run in Node for CI and power the preview renderers. |
+| **Muscles and joints are both "structures"** | A kinetic link can say *hip (hypomobile) → lumbar spine (compensating)* without special cases. |
+| **One colour, one meaning** | Red = referred pain · cyan = stability · green = mobility · indigo = the structure in focus — on the 3D body, the graph and every list. |
+| **Safety is part of the data model** | Red flags, “rule out first” lists, release notes for unsafe areas and evidence levels are content. |
+
+---
+
+## 2. Folder structure
+
+```
+calisthenics-anatomy/
+├─ eas.json (preview .apk · production) · babel.config.js · metro.config.js · tailwind.config.js · global.css · tsconfig.json
+├─ setup.sh                   one-shot bootstrap into a fresh Expo app
+├─ scripts/
+│  ├─ configure-app.mjs       setup.sh: name, scheme, dark UI, Expo Router, package / bundle id → app.json (static, so
+│  │                          EAS CLI can write the project id itself; APP_ID=… for your own id)
+│  ├─ validate-data.ts        CI gate: content integrity + 3D checks + stale-scene check + Mode A rankings
+│  ├─ build-anatomy-scene.ts  generates src/anatomy3d/generated/scene.ts (npm run build:scene)
+│  ├─ check-3d.ts             pack round-trip, picking, heat coverage, timings (npm run check:3d)
+│  ├─ check-demos.ts          every drill has a demo that solves cleanly over its loop (npm run check:demos)
+│  ├─ check-session.ts        every drill and skill routine expands into a sane session (npm run check:session)
+│  ├─ check-checks.ts         guided-check scenarios + every subject runs to a result (npm run check:checks)
+│  ├─ demo-sheets.ts          contact sheets of the demos' key poses (npm run demo:sheets)
+│  ├─ import-atlas.ts         Blender export → assets/anatomy/atlas.bin + generated/atlas.ts (npm run import:atlas)
+│  └─ check-atlas.ts          the atlas pipeline on a synthetic atlas (npm run check:atlas)
+├─ tools/atlas/               export_blend.py (Blender exporter) + README (step-by-step Z-Anatomy import)
+├─ docs/screenshots/          renders of the real components (see §11)
+└─ src/
+   ├─ app/                    ── Expo Router: routes only ──
+   │  ├─ _layout.tsx          root Stack, theme, dev-time content validation
+   │  ├─ (tabs)/index.tsx     → features/body-map   ★ 3D Body Map (Mode A + Mode B)
+   │  ├─ (tabs)/skills.tsx · routines.tsx · search.tsx
+   │  ├─ structure/[id].tsx   → features/structure-detail   ★ Detail & Kinetic Chain (3D referral card)
+   │  ├─ session/[id].tsx     → features/session   ★ guided player (routine rt_…, skill sk_…, st_…, check plan ck_…)
+│  └─ check/[id].tsx       → features/check   ★ "Find your cause" guided check (muscle/joint or pain zone)
+   ├─ domain/schema.ts        all entity types (incl. 3D: SurfaceAnchor, Form3D, Model3D, ZoneVolume)
+   ├─ anatomy3d/              ── pure-TS 3D engine (no RN, no three.js) ──
+   │  ├─ body.ts              parametric mannequin: 10 lofted segments, surfaceAt / projectToBody
+   │  ├─ forms.ts             strap · sheet · blob · column → closed meshes (surface-hugging or buried)
+   │  ├─ drape.ts             per-segment height field: superficial layers drape over deep ones
+   │  ├─ landmarks.ts         bony landmarks (clavicle, scapular spine, patella, olecranon, tibia)
+   │  ├─ model.ts             builds the scene (skin + one mesh per structure and side)
+   │  ├─ bundle.ts            scene + trigger-point marker poses (ray-cast onto their muscle) + zone volumes
+   │  ├─ pack.ts · base64.ts  compact shipped format (≈13 B/vertex, indices regenerated from loft topology)
+   │  ├─ runtime.ts           loadAnatomy(): unpack the shipped scene, or rebuild if content changed (dev)
+   │  ├─ generated/scene.ts   ⚙ generated — do not edit
+   │  ├─ drawState.ts         intent (highlights, heat, markers, x-ray) → per-mesh render state
+   │  ├─ heat.ts · picking.ts · raycast.ts · camera.ts · focus.ts · markerMesh.ts
+   │  ├─ shaders.ts           GLSL ES 1.00 shared by device and preview; material "looks"
+   │  ├─ validateScene.ts     every structure meshed, every X lands on its own muscle
+   │  ├─ bvh.ts · shading.ts  triangle BVH; baked ambient occlusion + tendon ends packed into uv.y
+   │  ├─ atlas/               ── realistic atlas import (Z-Anatomy) ──
+   │  │  ├─ names.ts          anatomical names → structures / bones / tissue (rules, side, region)
+   │  │  ├─ frames.ts         body segments rebuilt from the atlas skeleton; addresses carried over
+   │  │  ├─ importer.ts       objects → AnatomyBundle (orientation, matching, markers, zones, shading)
+   │  │  ├─ format.ts         atlas.bin encode / decode (Int16 positions, Int8 normals, packed shading)
+   │  │  └─ asset.ts          reads assets/anatomy/atlas.bin on device (expo-asset + expo-file-system)
+   │  └─ generated/atlas.ts   ⚙ written by import:atlas — null = use the built-in body
+   ├─ demo/                   ── pure-TS exercise-demo engine (no RN) ──
+   │  ├─ types.ts             DemoSpec: key poses (anatomical angles), props, focus, camera — conventions on top
+   │  ├─ rig.ts               180 cm jointed mannequin: forward kinematics, two-bone IK, primitives, surface points
+   │  ├─ solve.ts             clip timeline, balance / floor / pin / planted-limb IK / self-massage reaches, props
+   │  ├─ draw.ts              orthographic camera → painter-sorted SVG paths, floor, shadows, glow, angle gauges, framing
+   │  └─ poses.ts             base postures (stand, supine, quadruped, plank, hang…) and authoring helpers
+   ├─ data/
+   │  ├─ index.ts · dataset.ts (CONTENT_VERSION 0.6.0, mergePacks) · repository.ts · validate.ts · strength.ts
+│  ├─ check.ts             guided check: question walk, scoring with reasons, driver verdicts, plan (pure)
+   │  └─ seed/
+   │     ├─ anatomy3d/        muscles.ts (forms) · markers.ts (TrP anchors) · zones.ts (zone volumes)
+   │     ├─ shoulder/         shoulder complex + shared regions/equipment/red flags (milestone 1, now 3D)
+   │     ├─ upper/            head, neck, shoulder girdle, arm, forearm · Front Lever, Muscle-Up
+   │     ├─ trunk/            abdominals, back extensors, QL, iliopsoas
+   │     ├─ lower/            hip, thigh, lower leg, hip & ankle joints · Pancake & Middle Split
+   │     ├─ complete/         jaw & scalp, deep neck, breathing & deep core, hand, pelvic floor, deep hip, deep calf, foot
+   │     ├─ strength/         15 strengthening drills + notes for muscles that aren't a strength target
+│     ├─ checks/           guided check: 10 movement questions, 4 non-muscle sources, 11 self-tests
+   │     ├─ sports/           anconeus, plantaris, intercostals, serratus posterior sup./inf., splenius cervicis,
+   │     │                    thumb extensors (APL & EPB), subclavius, palmaris longus
+   │     └─ demos/            one DemoSpec per drill, by body area; checks.ts: one per movement question and self-test
+   ├─ features/
+   │  ├─ body-map/            BodyMapScreen (3D) · BodyMapList (accessible list twin)
+   │  ├─ structure-detail/    StructureDetailScreen, components (ReferralMap3DCard, KineticChainGraph, …)
+   │  ├─ session/             buildSession (pure: dosage → steps) · SessionScreen (player)
+│  ├─ check/               CheckScreen · QuestionCard · PressView (3D) · ResultView · FindCauseCard
+   │  └─ skills/ · routines/ · search/
+   ├─ components/
+   │  ├─ anatomy3d/           AnatomyView (gestures, camera, picking) · AnatomySurface (expo-gl)
+   │  │                       threeScene (three.js meshes/materials) · ViewerControls (x-ray, presets)
+   │  ├─ exercise/            ExerciseCard · ExerciseDemo (SVG player: one animation at a time, drag to turn,
+   │  │                        view presets, freeze on a step, ½×, full screen) · AssessmentCard
+   │  ├─ safety/ · ui/
+   ├─ store/useUserStore.ts   Zustand + AsyncStorage (favourites, history, routines, finished sessions, checks)
+   ├─ theme/                  palette.json (single source) + semantic.ts
+   └─ lib/                    format, navigation, haptics, cx
+```
+
+**Rules:** routes are one-line re-exports; features own their screens; `components/` never imports from
+`features/`; only `data/index.ts` is imported by UI; **only `components/anatomy3d/threeScene.ts` and
+`AnatomySurface.tsx` touch three.js / GL;** `src/demo` is drawn only by `ExerciseDemo.tsx`.
+
+---
+
+## 3. Navigation flow
+
+```mermaid
+flowchart TD
+  subgraph Tabs["Bottom tabs"]
+    MAP["3D Body Map  /"]
+    SK["Skills  /skills"]
+    RT["My Routines  /routines"]
+    SE["Search  /search"]
+  end
+  D["Muscle / Joint Detail<br/>/structure/[id]?trp="]
+
+  MAP -- "Mode A: tap the pain → glowing source / X" --> D
+  MAP -- "Mode B: tap a muscle → Open protocol" --> D
+  D -- "⤢ open in Body Map (/?structure=&trp=)" --> MAP
+  SK -- "stabiliser · blocker · complaint TrP" --> D
+  SE -- "muscle" --> D
+  SE -- "pain area  (/?zone=)" --> MAP
+  D -- "kinetic node · balance partner (chain hopping)" --> D
+  D -. "Add to routine (store)" .-> RT
+  P["Guided session<br/>/session/[id]"]
+  RT -- "Start" --> P
+  SK -- "Start routine" --> P
+  C["Find your cause<br/>/check/[id]?view="]
+  D -- "Is this your pain? · Chain tab" --> C
+  MAP -- "pain area: Find the source" --> C
+  C -- "Start your plan (ck_…)" --> P
+  C -- "Open a likely source" --> D
+```
+
+| Route | Params | Notes |
+|---|---|---|
+| `/` | `zone?` · `structure?` · `trp?` · `at?` | 3D Body Map; `zone` opens Mode A on that zone, `structure` opens Mode B. In-app links add a fresh `at`, so repeating a link re-selects |
+| `/skills` | `skill?` | expands that skill |
+| `/structure/[id]` | `id`, `trp?` | **root stack** route, pushable repeatedly |
+| `/session/[id]` | `id` = routine `rt_…`, skill `sk_…`, a muscle's Strengthen `st_<id>` or a check plan `ck_<subject>` | **root stack** route; swipe-back disabled so a stray edge swipe can't end a set |
+| `/check/[id]` | `id` = muscle/joint (`mus_…`/`jnt_…`) or pain zone (`pz_…`), `view=result` | **root stack** route; `view=result` reopens the saved result |
+
+---
+
+## 4. Data model
+
+```mermaid
+erDiagram
+  BodyRegion ||--o{ Structure : groups
+  BodyRegion ||--o{ PainZone : groups
+  Structure ||--|| Model3D : "3D forms (anchors)"
+  Structure ||--o{ TriggerPoint : "has (muscles only)"
+  TriggerPoint ||--|| SurfaceAnchor : "X on the body"
+  PainZone ||--o{ ZoneVolume : "3D extent"
+  TriggerPoint }o--o{ PainZone : "refers to (essential | spillover)"
+  Structure ||--o{ KineticLink : "cause / effect"
+  KineticLink }o--o{ Exercise : "fixed by"
+  KineticLink }o--o{ Assessment : "checked by"
+  Exercise }o--o{ TriggerPoint : "releases"
+  CalisthenicsSkill }o--o{ Structure : "stabilisers · restrictions · demands"
+  CalisthenicsSkill }o--o{ Exercise : "routine blocks"
+  RedFlag }o--o{ BodyRegion : "applies to"
+  ProvocationTest }o--o{ PainZone : "asked for"
+  ProvocationTest }o--o{ Structure : "points to / against"
+  ProvocationTest }o--o{ Condition : "points to"
+  ProvocationTest }o--o{ Assessment : "answers (same movement)"
+  Condition }o--o{ Exercise : "calm it down"
+```
+
+Key decisions (unchanged from milestone 1 unless marked **new**):
+
+- **Template-literal IDs** (`mus_…`, `trp_…`, `pz_…`) — passing a pain-zone ID where a structure ID is expected is a
+  compile error.
+- **`Structure = Muscle | Joint`**, **`KineticLink`** as a directed cause → effect edge with mechanism, strength,
+  evidence and references; **`FunctionalPartner`** for synergists/antagonists.
+- **New — spelling-tolerant search** (`repository.search`): exact, prefix, word-prefix and substring matches over names, aliases, Latin
+  names and pain-zone search terms. Only when none match does a spelling-tolerant pass run (edit distance with
+  transpositions, 1–3 typos by query length, also against the start of each word while typing); those hits are
+  flagged `fuzzy` and the screen labels them as closest matches.
+- **New — guided-check content** (`seed/checks/`): a `ProvocationTest` is a movement or resisted hold with answer
+  *options*; each option carries `points` (±1–3 toward a structure or a `Condition`), may `stop` the check on a red
+  flag, and may `answer` a self-test that is the same movement. A `Condition` is a non-muscle source (cuff tendon, AC
+  joint, lower neck, stiff shoulder) with advice, when to see a clinician and, if needed, `assessFirst`. Every kinetic
+  link lists its own most specific self-test **first** (the check uses the first; shared tests only break ties).
+- **Mode A ranking:** `score = 100·[any essential] + Σ(essential 10 | spillover 4) × (common 1 | occasional 0.6) + 1·[full coverage]`.
+- **New — 3D geometry is anchors, authored for the body's right side.** A `SurfaceAnchor` is
+  `{ seg, s, deg, depth? }`: segment of the mannequin, position along it (0 → 1), angle around it (0 front ·
+  90 lateral/right · 180 back · 270 medial) and an optional depth (negative = buried). A muscle is a list of
+  `Form3D`s:
+  - `strap` — a ribbon along a path (biceps, sartorius, hamstrings…) with width/thickness profiles
+  - `sheet` — a ruled sheet from an origin line to an insertion line (pec major, lats, deltoid, glutes…), with an
+    optional `bridge` where it leaves the body (armpit folds)
+  - `blob` — an ellipsoid (joints, suboccipitals); `column` — a row of blocks (vertebrae)
+  `stackOrder` decides who lies on top within a layer (trapezius over rhomboids, gastrocnemius over soleus).
+- **New — zones are volumes** (spheres/capsules on the surface). They drive the heat map and the tap → zone lookup.
+  Taps on the left side are mirrored, so every zone is authored once.
+
+---
+
+## 5. The 3D pipeline
+
+```
+ anchors (data)  ──▶  body.ts + forms.ts + drape.ts  ──▶  meshes ──┐
+ TrP anchors     ──▶  ray-cast inward onto the TrP's own muscle ───┼─▶ AnatomyBundle ──pack──▶ generated/scene.ts
+ zone volumes    ──▶  resolved capsules ───────────────────────────┘                          (shipped, ~820 KB)
+                                                                                                    │ unpack (~40 ms V8)
+ screen intent (highlights · heat · markers · x-ray) ──▶ drawState.ts ──▶ PartState per mesh ◀──────┘
+                                                                     │
+                                ┌────────────────────────────────────┴──────────────────────┐
+                        device: threeScene.ts (three.js RawShaderMaterial)       CI: verify/render3d (raw WebGL2)
+                                └──────────────── same GLSL (shaders.ts) ───────────────────┘
+```
+
+- **Why generated, not built on device:** building the scene takes ~0.2 s in V8 but seconds in Hermes. The
+  build script packs it (Int16 positions at 0.01 cm, Int8 normals, loft topology instead of indices) into a TS
+  module. `runtime.ts` checks a hash of everything the scene depends on; on mismatch (you edited content but
+  didn't regenerate) it rebuilds at runtime and warns in dev, and `validate:data` fails in CI.
+- **Layering:** deep forms are built first and stamp their height into a per-segment height field; superficial
+  forms drape over it. Buried forms (psoas, subscapularis) float inside the body and appear in x-ray.
+- **Rendering:** one mesh + `RawShaderMaterial` per structure and side (~200 draw calls, ~181k triangles), in a
+  realistic material: red-brown muscle with two-frequency fibre bundles across the fibres (faded with distance),
+  white glossy tendon ends, wrapped ("soft tissue") diffuse with a little warm scatter, a wet specular sheen, rim
+  and back light, ivory bone. **Baked shading:** at build time a BVH over every triangle casts 16 hemisphere rays
+  per vertex (`shading.ts`), so crevices between muscles darken; the occlusion and the tendon amount (where a form
+  thins near its ends) are packed as two bytes into uv.y and decoded in the vertex shader — no extra vertex
+  attribute, same shipped format. Referred pain is **emissive and pulsing** on top of the anatomy (essential =
+  solid glow, spillover = glowing stipple, Travell & Simons convention), so it never reads as muscle colour; the
+  selected structure keeps its colour with an indigo rim; everything else darkens and desaturates.
+- **Draw on demand:** the GL loop asks `AnatomyView` for a frame; idle scenes draw nothing, heat pulses at ~30 fps,
+  hidden screens don't draw.
+- **Picking** is pure TS: marker hit-test in screen space (24 px), then a ray against visible meshes
+  (AABB-sorted Möller–Trumbore). Mode A resolves the hit point to the nearest zone; Mode B to the structure,
+  and a Mode B tap that lands on skin between thin muscles takes the nearest muscle within a fingertip
+  (two rings of 8 rays at 10 and 20 px). The same ray then lists what lies **under the tap**
+  (`structuresBeneath`: structures of a deeper layer it enters within 8 cm, same side) — the Explore card offers
+  them as *Under it here* chips, so a tap on the trapezius leads to the supraspinatus without guessing the x-ray
+  depth. Same-layer neighbours that merely overlap at their borders are left out.
+- **Camera:** orbit (yaw, pitch, distance, target) with exponential easing. Focus targets (structure + its
+  referral zones, zone + its trigger points, single TrP) are framed above any bottom card (`bottomInset`).
+  A structure is viewed from the side its X's face, turned halfway toward its referral zones when they are
+  less than 100° round the limb (calf X's → arch of the foot); zones on the far side never hide the X's.
+  Surfaces facing the floor (the sole) are viewed from below and the crown from above. Any x-ray depth turns the
+  skin to glass, so muscles lying just under it show in Middle as well as Deep.
+- **GPU memory:** each GL view holds a 4× MSAA framebuffer (tens of MB). The Body Map keeps one view alive
+  (its list mode is an opaque layer on top, so switching back is instant); detail screens mount theirs only
+  while focused, so chain hopping (detail → detail → …) never stacks GL contexts.
+- **Gestures:** RN `PanResponder` (no extra native module): 1 finger orbits, 2 fingers pinch-zoom and slide along
+  the body, tap picks, double-tap re-frames. In the detail card only horizontal drags spin, so the page still
+  scrolls.
+
+### 5.1 Importing a realistic atlas (Z-Anatomy)
+
+```
+ Z-Anatomy .blend ──export_blend.py (Blender)──▶ objects.json + geometry.bin ──import-atlas.ts──▶ atlas.bin
+   muscles, tendons, bones, joints               cm · Y up · decimated            names → structures      │
+                                                                                  skeleton → segments      │
+ generated/atlas.ts (require(atlas.bin)) ◀─────────────────────────────────────── markers, zones, shading ─┘
+        │ runtime.loadAnatomyAsync(): expo-asset + expo-file-system → decodeAtlas() → same AnatomyBundle
+```
+
+- **Matching by name** (`atlas/names.ts`): names are split into words, side markers (".r", "Left …") and filler
+  dropped, and each structure lists word sets that must all appear ("teres + minor"; "extensor + carpi +
+  radialis*"); hand and foot muscles with the same name are told apart by position. A single trapezius object is
+  split into upper / middle / lower by height along the torso; a paired muscle modelled as one object is cut at the
+  midline; joints map to their bones or capsule (talus → ankle, vertebrae → spine). Nerves, vessels, organs and
+  skin are skipped; unmatched muscles, tendons, ligaments and all bones stay as non-interactive **context** that
+  still peels away with the x-ray depth.
+- **Orientation:** Z-up/Y-up, units (m/dm/mm → cm) and facing are detected (front muscles must be at +z; named
+  right-side objects must sit at −x) and fixed; feet to y = 0, trunk centred.
+- **Segments from the skeleton** (`atlas/frames.ts`): joint centres from the ends of the long bones (humerus,
+  radius + ulna, femur, tibia + fibula), the hand to the fingertips, the foot from the back of the calcaneus to the
+  toes, the trunk from C7 to the iliac crest through the middle of the body, the head from the skull and mandible.
+  A segment whose bones are missing uses the built-in axis scaled to the atlas height.
+- **Trigger points and pain zones carry over unchanged:** each (segment, s, deg) address is evaluated on the
+  built-in body, re-expressed in that segment's front / side / along coordinates and placed in the atlas frame;
+  trigger points are then cast onto **their own muscle's** mesh (along the carried normal, then toward the axis,
+  then the closest point), and zone ends snap to the nearest atlas surface.
+- **File:** `atlas.bin` — ASCII JSON header (meshes, markers, zones, credit, content hash) + 4-byte aligned
+  sections: Int16 positions (0.01 cm), Int8 normals, Int16 fibre coordinate, Uint16 packed shading, Uint16/32
+  indices (~13 B per vertex). Fibre direction comes from each muscle's principal axis. The credit line is shown
+  under the Body Map title (CC BY-SA attribution).
+- **Safety nets:** `validate:data` fails when the content changed after the import; the app falls back to the
+  built-in body if the file can't be read; `check:atlas` runs the whole pipeline on a synthetic atlas (the built-in
+  body exported in Blender axes with Z-Anatomy-style names and a stand-in skeleton).
+
+---
+
+## 6. Exercise demos
+
+```
+ DemoSpec (data)          prepareClip()                        frameAt(t)                         drawFrame()
+ key poses · props ──▶ flatten poses, solve key 0 ──▶ interpolate (eased) · balance ──▶ primitives → SVG paths
+ focus · camera        (pin target, planted limbs,     floor/hang · pin · IK locks     painter order · floor ·
+                        fixed props: walls, benches)    · self-massage reaches · props  shadows · glow · framing
+```
+
+- **A pose is anatomy, not coordinates:** hip/shoulder flexion-abduction-rotation (plus the shoulder's plane of
+  elevation and scapular protraction/elevation), elbow, forearm rotation, wrist, knee, ankle, toes, spine and neck
+  segments, jaw, breath, grip, finger spread and thumb. Sign conventions are documented at the top of
+  `src/demo/types.ts`; base postures (`stand`, `supine`, `quadruped`, `plank`, `hang`, `sideLyingL`…) live in
+  `poses.ts`, so most demos are 2–5 short keys.
+- **The solver places the body:** `balance` tilts the root until two contact groups touch (plank: hands + toes;
+  lying on a roller: forearms + roller; Copenhagen: forearm on the floor, knee on the bench 44 cm up), with an
+  Illinois root-finder (a handful of evaluations). `support`/`supportY` puts chosen parts on the floor or a bench,
+  `hang` holds the hands on a bar, `pin` keeps a point where the first key put it (the ball against the wall, the
+  roller under the thigh while the body rolls over it), `lock` keeps hands/feet planted with two-bone IK, and
+  `reachR/L` sends a hand to a point on the body for self-massage.
+- **Drawing is plain SVG:** spheres, tapered capsules (two circles + outer tangents) and ellipsoids project
+  exactly under an orthographic camera, so each body part is one `<Path>`; near limbs are lighter than far ones,
+  parts are painter-sorted (props pressed into a part go just behind or in front of it; a table top hides what is
+  under it), and the target area glows in the drill's colour (red release · green mobility · cyan stability).
+  Close-ups get jointed fingers and an opening mouth; the floor, a 30 cm grid and contact shadows ground the figure.
+- **Volume:** one light from above-left. A capsule gets a linear gradient across its axis (a cylinder profile:
+  shadowed edge, lit band, rim); spheres and ellipsoids a radial one (an ellipsoid's is stretched along its projected
+  axes with a gradient transform). Each `DrawItem` carries its `grad`; `ExerciseDemo` and `svgItems()` (sheets, tests)
+  turn them into `<Defs>` with ids unique per player. `drawFrame(…, { shade: false })` gives flat fills.
+- **Head:** hair, ears and eyes on the skull ellipsoid and a tucked jaw, so a turn or tilt of the head reads at once.
+- **Back:** the shoulder blades are drawn as plates on the ribcage, placed in the thorax's cylindrical frame
+  (height along the trunk × angle around it) and moved with the arm — upward rotation ≈ 0.4 × (elevation − 25°), up to
+  58° (scapulohumeral rhythm), plus the pose's protraction and elevation. `wing` (cm, drawing only) lifts the medial
+  border and turns the plate amber: the failing result of the serratus and blade-control tests. A dotted line marks
+  the spine.
+- **Arrows:** `arrows` on a DemoSpec — at a surface point or a joint, a direction in the world, thorax, pelvis or head
+  frame, `push` (arrow into the point) or `pull` (out of it), a tone, and the keys during which they show (faded in and
+  out). An arrow pointing at the camera gets a ring so it never vanishes.
+- **Ghost:** `ghost: k` draws key *k*'s pose as a faint outline under the moving figure — the start of a range test.
+- **Camera:** `drawFrame(…, { cam })` and `frameView(clip, aspect, cam)` override the demo's own yaw/elevation; the
+  view box is still sampled over the whole loop (cached per drill, aspect and angle), so turning never makes the
+  framing jump.
+- **Playback:** `ExerciseDemo` runs at ~30 fps (one solve + ~63 paths and ~53 gradients a frame; 0.76 ms in V8,
+  measured over all 130 demos). Only one demo animates at a time, nothing animates on unfocused screens, and *Reduce
+  motion* shows a still with a play button. Clips and view boxes are cached per drill.
+- **Controls** (`controls`): `none` (small previews: tap to play/pause), `compact` (the session player: + drag to
+  turn, Reset) and `full` (drill cards and the check: + *Front · Side · Back · Top*, **Step 1…n** — pauses and jumps to
+  that key — **½×**, and full screen in an RN `Modal` sized to fill the screen; closing it hands playback back). The
+  drag is a `PanResponder` on the drawing that only claims mostly-horizontal moves (> 8 px), never blocks the native
+  responder (vertical drags keep scrolling the page), and swallows the tap that ends a drag. Mirrored (left-side)
+  demos turn the same way the finger moves.
+- **If it stutters on a low-end Android:** the 53 gradients a frame are the likely cost — set `SHADE = false` at the
+  top of `ExerciseDemo.tsx` (flat fills, as before), or drop the loop to 20 fps.
+- **New — angle gauges:** `gauges` on a DemoSpec draw shaded bands of a limb's range behind the body, centred on the
+  shoulder or hip and turned with the trunk, using the same rotation the rig applies to the limb (checked: the arm and
+  the gauge agree exactly). The side raise shades the painful arc (60–120°, red) and the top of the lift (amber); the
+  straight-leg raise and wall flexion shade their pass zones in green.
+- **New — check demos:** `demos/checks.ts` holds one demo per movement question and self-test (`demoFor(id)` looks in
+  both maps); a test that is the same movement as a drill reuses the drill's demo with the test's own cues.
+- **QA:** `check:demos` solves 48 frames of every demo (drills and check demos) and fails on NaNs, anything more than 4 cm through the floor,
+  planted limbs drifting more than 2.5 cm, missing focus, over-long cues, or arrows and ghosts that name a key the demo
+  doesn't have. `npm run demo:sheets` draws contact
+  sheets of the key poses for a visual pass.
+
+## 7. Guided session player
+
+- `buildSession(items)` (pure) turns routine items into steps: every spot or set, each side (right, then left,
+  with a 5 s switch), rests between sets (`restSec`, else 20 s mobility · 45 s stability), 6 s to move the ball
+  between release spots and 15 s to get ready between drills. Ranges resolve to their lower bound — the minimum
+  effective dose — and the player offers **+15 s**. Repeated short holds (e.g. 6 × 3 s lift-offs) become a
+  hold/relax cycle with a rep counter.
+- `SessionScreen` shows the demo (mirrored for left-side sets), a countdown or the rep target with **Done**, the
+  next drill during rests, and back / pause / skip. Timers run on wall-clock timestamps (a 200 ms tick only
+  repaints), haptics mark 3-2-1 and each change, `expo-keep-awake` keeps the screen on, and leaving the app pauses
+  the session. Finished sessions are logged (`sessions` in the store) and the routine card shows when you last did it.
+- `check:session` expands every drill and every skill routine and checks the counts, sides, rests and duration.
+
+### 7.1 Strengthen
+
+- `strengthPlan(muscle)` (`src/data/strength.ts`): the muscle's stability drills, those that list it as their
+  main target first, at most three; for the 14 muscles that aren't a strength target (jaw, scalp, pec minor, TFL,
+  suboccipitals, posterior serratus…) a note from `seed/strength/notes.ts` and the drills to do instead.
+  `validate:data` requires a drill or a note for every muscle.
+- The card sits between the 3D card and the sticky tabs (the tab index stays fixed): the first drill shows its demo
+  while collapsed (`ExerciseCard previewDemo`), **Start** opens `/session/st_<muscleId>`, and the Anatomy tab's
+  list ("More drills") leaves out what the card already shows.
+
+### 7.2 Find your cause (guided check)
+
+```
+ side ─▶ safety ─▶ where ─▶ movements (≤5) ─▶ press (≤4) ─▶ [source] ─▶ drivers (one test each) ─▶ result + plan
+          └─ a red flag (or nerve symptoms on a neck movement) ends here with that flag's action
+```
+
+- **One pure walk** (`walkCheck`, `src/data/check.ts`) rebuilds the question list from the answers every time, so
+  later questions depend on earlier ones and **Back** just drops the last answer (later answers go with it).
+- **Where** offers the zones under the muscle (trigger points within 3 cm of a zone, measured on the 3D body) and the
+  zones it refers to. **Movements** are picked by that zone (+2) and the page they were opened from (+1), best rank
+  first, asked in authoring order. **Press** tests the muscle the check came from first, then the best-scoring other
+  muscles — choosing each muscle's points that refer to, or sit under, the painful zone (so the lower trapezius point
+  that refers to the top of the shoulder blade gets pressed for pain there).
+- **Scoring with reasons:** a prior from the anatomy (opened from its page 2 · refers to the zone 1.5 · lies under it
+  1 · spillover 0.5), then every answer's points, and press tests +3 (*that's my pain*; a second point of the same
+  muscle +1), +0.5 (tender), −1 (nothing). ≥ 3 = likely, ≥ 1 = possible. Each point keeps its reason, and only sources
+  an answer spoke for are shown — where a muscle sits is not evidence.
+- **Drivers:** the likely source's upstream links, one self-test each (a link's own test; its next one only if that
+  was skipped; tests a movement already answered are not asked again). A clear winner (2+ points ahead) is checked
+  without asking; otherwise the user picks. Verdict per driver: own test failed → *likely*; passed → *ruled out*
+  (*possible* if a shared test failed); skipped → *possible/not tested*.
+- **Plan** (only what tested positive, capped at ~20 min): release for the points that reproduced the pain, one
+  calming drill per likely condition (both on the painful side only), one fix per positive driver (strongest first,
+  then their second drills, 3 at most), and a rebuild drill when no tendon care is needed. A likely *assess-first*
+  condition (stiff shoulder) gives advice and no plan.
+- **Saved** as answers per subject (`checks` in the store) and re-scored on read, so content updates apply. The plan
+  runs as `/session/ck_<subject>`; the Chain tab shows *Your check* and ✓ / ✕ on each driver it tested.
+- **Wording:** *likely / possible / ruled out*, never a diagnosis. Single shoulder tests have positive likelihood
+  ratios of about 2–4 (Michener 2009), so the check always combines several and says so.
+- `check:checks` walks scripted cases (the supraspinatus case, a neck-referred case, red-flag stops, a frozen-shoulder
+  pattern, a pain-zone start, skip fallbacks) and every structure and zone twice (all-neutral, all-positive): every
+  run finishes, nothing is asked twice, at most 16 questions, plans ≤ 25 min.
+
+## 8. State management & offline
+
+| Data | Where | Why |
+|---|---|---|
+| Content + 3D scene | Bundled TS modules → in-memory indexes; scene unpacked once per session | Instant, offline, type-checked. |
+| User data (favourites, recent, routines, finished sessions, check answers) | Zustand + `persist` → AsyncStorage | Persists **IDs only**, versioned; a check stores its answers and is re-scored on read. |
+| UI state (mode, selection, x-ray, camera) | Component state; camera in refs (60 fps without React renders) | Screen-local. |
+
+**Scaling path:** when content outgrows the bundle, move the dataset into **expo-sqlite** behind the same
+`AnatomyRepository` interface, and ship the packed scene as a binary asset loaded with `expo-asset`.
+
+---
+
+## 9. UI system
+
+- **Tokens:** `src/theme/palette.json` feeds Tailwind, SVG and the 3D accents (`shaders.ts` mirrors the same hexes).
+- **3D look:** realistic muscle, tendon and bone (§5); pain is an emissive glow, never a surface colour; the
+  selection keeps its colour with an indigo rim.
+- **Body Map:** mode switch, x-ray depth control (Surface · Middle · Deep, auto-set to the deepest highlighted
+  structure), view presets (Front · Back · Side · re-centre), floating selection card, list toggle. A zone
+  picked in the list is selected and framed in 3D too.
+- **Accessibility:** the 3D view has an `image` role and label; the **list mode is the screen-reader path** for
+  both modes and gives the same answers.
+
+### The Muscle Detail & Kinetic Chain screen
+
+```
+┌ ‹   LOWER LEG   🔖  ┐   header: back · region · save
+│ Gastrocnemius       │   title, latin name, badges (Muscle · Superficial · 2 TrPs), summary
+│ ┌Front Back Side ⤢┐ │   3D card, right side: drag spins, pinch zooms, ⤢ opens it in the Body Map
+│ │  muscle glows   │ │   X = trigger point (tap) · solid red = essential · stipple = spillover
+│ │  X ·· heat      │ │   deep structures switch the card to x-ray
+│ └─────────────────┘ │
+│ (All)(TrP1)(TrP2)   │   chips ↔ X's ↔ cards stay in sync; the camera re-frames on each point
+│ 🏋 Strengthen ▶Start│   its best drills (first one playing its demo) — or why it isn't a strength target
+├ TrPs | Chain·1 | …  ┤   sticky tabs: Trigger points | Chain | Anatomy (joints: Mobility | Chain | Anatomy)
+│ ⚠ Safety check      │   red flags inherited from the regions it refers into
+│ ▸ TrP1 Medial head  │   location · palpation · symptoms · release protocol · rule out first
+└─────────────────────┘
+Chain tab: [Find your cause] card → [Drivers] ──▶ (structure) ──▶ [Effects]; nothing is pre-selected —
+tap a driver for "Possible cause n of N" · mechanism · evidence · self-test · fix; after a check, ✓ / ✕ per driver
+```
+
+---
+
+## 10. Quality gates
+
+| Command | What it guarantees |
+|---|---|
+| `npm run typecheck` | strict TypeScript, `noUncheckedIndexedAccess` |
+| `npm run validate:data` | IDs, references, TrP/zone/skill/routine rules (as before) **+** every anchor is on a real segment and in range, every structure has a model, every zone has volumes, every structure meshes, every trigger-point X lands on its own muscle, the shipped scene and any imported atlas are not stale, every muscle has a strengthening drill or note, and the check's movement questions and conditions reference real zones, structures, flags and tests (weights −3…3) |
+| `npm run build:scene` | regenerates `src/anatomy3d/generated/scene.ts` (run after editing any 3D data) |
+| `npm run check:3d` | pack round-trip (≤ 0.006 cm, identical triangles), picking smoke test, every zone heats the body, timings |
+| `npm run check:demos` | every drill, self-test and movement question has a demo; 48 solved frames each: no NaNs, nothing through the floor, planted limbs stay put, cues ≤ 52 chars, arrows and ghosts on real keys |
+| `npm run check:session` | every drill alone, every skill routine and every muscle's Strengthen session: right step count per side/set/spot, rests only between work, sane timers and length |
+| `npm run check:checks` | the guided check lands where scripted answers should (source, drivers, plan, stops, assess-first); every structure and zone runs to a result, no question twice, ≤ 16 questions, plans ≤ 25 min |
+| `npm run check:atlas` | atlas pipeline on a synthetic atlas: every structure matched, segments from the skeleton, trigger points within 4 cm and zones within 6 cm of the built-in body, file round-trip, picking and heat; also a smaller body with "Right …" names and one with no skeleton |
+
+---
+
+## 11. How this build was verified
+
+Produced in an offline sandbox; **not yet run on a device or simulator.** What was checked:
+
+1. **Types:** `tsc --strict` against shims mirroring React Native, Expo Router, expo-gl, three.js (subset of
+   `@types/three` 0.187) and Zustand. Your first `npm run typecheck` uses the real type packages.
+2. **Content & 3D data:** `validate:data` → 0 errors, 0 warnings; all 110 trigger-point X's land on their muscle.
+3. **3D pipeline:** `check:3d` passes; the shipped scene unpacks to identical triangles.
+4. **Rendering:** the real screens were rendered in headless Chrome with the 3D surface swapped for a WebGL2
+   canvas running the **same shaders, draw state, picking and packed scene**; taps and drags were simulated
+   (tap on the abdomen in Explore → rectus abdominis selected). three.js itself could not be executed offline —
+   `threeScene.ts` is a thin layer (meshes, materials, camera) but test it first on device.
+5. **Icons:** all Ionicons names checked against the real glyph set.
+6. **Demos & sessions:** `check:demos` (97 drill demos + 33 check demos, ~6,200 solved frames) and `check:session`
+   (182 sessions) pass;
+   every demo's key poses were reviewed as contact sheets. A phone-size browser test (harness not shipped) opens a
+   drill card (the demo animates; tapping pauses it), runs a whole guided session (countdown, pause, Done, rests,
+   mirrored left side, completion; the session's demo turns with a drag and shows no view buttons) and starts a saved
+   routine. On the check's side raise it drags the figure sideways (it turns, keeps playing, *Reset* appears), picks
+   *Back*, freezes step 2 (paused, still) then step 3 (a different picture), toggles ½× and opens and closes full
+   screen (playing, titled, no nested full-screen button). Not yet measured: the demo frame rate in Hermes on a
+   low-end Android — if it stutters, set `SHADE = false` in `ExerciseDemo.tsx`, drop to 20 fps, or move the path
+   updates to Reanimated.
+7. **Guided check:** `check:checks` passes (26 assertions over about 540 walks). The browser test runs a whole check from the
+   supraspinatus' Chain tab — Back keeps the earlier answer marked, the side-raise demo with its gauge, the press test on
+   the 3D body, five driver tests, the result (supraspinatus likely, lower trapezius the one likely driver), the plan as
+   a session, then ✓ / ✕ on the Chain tab — and starts a check from a body-map pain area.
+8. **Atlas import:** `check:atlas` passes, and a synthetic atlas imported with the real CLI loaded in the app
+   (Body Map, picking, *Under it here*, the 3D referral card, credit line). The real Z-Anatomy file couldn't be
+   downloaded in the sandbox: the Blender exporter is syntax-checked only, and the first real import should be
+   read through its report (missing structures → `atlas/names.ts`). On device, check the atlas load time and frame
+   rate at the default 450k-triangle budget; lower `--budget` for older phones.
+
+**Before shipping content to users:** have a physiotherapist or physician review the trigger-point maps, release
+protocols and red flags. Everything is positioned as education, not diagnosis.
+
+---
+
+## 12. Next milestones
+
+0. **Movement questions beyond the shoulder and neck:** elbow (resisted wrist extension vs trigger points), wrist,
+   low back, hip, knee and ankle — other regions already run the check with press tests and driver self-tests.
+1. **Device pass:** profile unpack + first frame on a mid-range Android; tune `msaaSamples` and triangle density.
+2. **Atlas on device:** run the Z-Anatomy import (§5.1), tune the name rules from its report and the triangle
+   budget per device class; optionally ship both bodies behind a setting.
+3. **Labels in 3D:** tap-and-hold for a floating name tag; search → fly-to.
+4. **Sessions:** optional voice/sound cues, a history view, and progression suggestions from logged sessions.
+5. **Tests:** Jest for repository, validator and `src/anatomy3d` (pure TS); Maestro for the Body Map flows.

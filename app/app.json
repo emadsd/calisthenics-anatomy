@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "Calisthenics Anatomy",
+    "slug": "calisthenics-anatomy",
+    "version": "1.0.0",
+    "android": { "package": "com.calisthenicsanatomy.app" },
+    "ios": { "bundleIdentifier": "com.calisthenicsanatomy.app" },
+    "extra": { "eas": { "projectId": "b82406f6-4ad9-47eb-97e0-d5374d6a9d51" } }
+  }
+}

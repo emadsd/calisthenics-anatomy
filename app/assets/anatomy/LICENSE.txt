@@ -1,0 +1,4 @@
+atlas.bin — 3D anatomy from Z-Anatomy (https://www.z-anatomy.com), licensed CC BY-SA 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/), based on BodyParts3D (c) The Database Center for
+Life Science (DBCLS), licensed CC BY-SA 2.1 Japan. The meshes were simplified and matched to this app's
+structures. This file stays under CC BY-SA 4.0; the app shows the credit line on the Body Map.

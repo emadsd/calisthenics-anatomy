@@ -1,0 +1,48 @@
+/**
+ * Every cross-screen jump goes through here, so route shapes live in one place.
+ * Structure detail is a ROOT stack route: it can be opened from any tab and pushed repeatedly
+ * ("chain hopping" from one muscle's kinetic graph to the next) with full back history.
+ */
+import { router } from 'expo-router';
+import type { PainZoneId, SkillId, StructureId, TriggerPointId } from '../domain/schema';
+
+export function openStructure(id: StructureId, triggerPointId?: TriggerPointId): void {
+  router.push({ pathname: '/structure/[id]', params: triggerPointId ? { id, trp: triggerPointId } : { id } });
+}
+
+export function openSkill(id: SkillId): void {
+  router.navigate({ pathname: '/skills', params: { skill: id } });
+}
+
+/**
+ * Body Map deep links carry a fresh `at` stamp: navigating back to the (still mounted) Body Map with the
+ * same zone or structure as last time must still re-select it, and identical params wouldn't re-fire.
+ */
+const stamp = () => String(Date.now());
+
+export function openPainZone(id: PainZoneId): void {
+  router.navigate({ pathname: '/', params: { zone: id, at: stamp() } });
+}
+
+export function goBack(): void {
+  if (router.canGoBack()) router.back();
+  else router.replace('/');
+}
+
+/** Show a structure on the 3D Body Map (Explore mode), optionally with one trigger point selected. */
+export function openInBodyMap(id: StructureId, triggerPointId?: TriggerPointId): void {
+  router.navigate({
+    pathname: '/',
+    params: triggerPointId ? { structure: id, trp: triggerPointId, at: stamp() } : { structure: id, at: stamp() },
+  });
+}
+
+/** Start the guided set-by-set player for a routine (rt_…) or a skill's prehab routine (sk_…). */
+export function startSession(id: string): void {
+  router.push({ pathname: '/session/[id]', params: { id } });
+}
+
+/** The guided "Find your cause" check for a muscle/joint (mus_…/jnt_…) or a pain zone (pz_…). */
+export function openCheck(subjectId: string, opts: { result?: boolean } = {}): void {
+  router.push({ pathname: '/check/[id]', params: opts.result ? { id: subjectId, view: 'result' } : { id: subjectId } });
+}

@@ -1,0 +1,8 @@
+{
+  "name": "calisthenics-anatomy-app",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "eas-build-pre-install": "bash eas-setup.sh"
+  }
+}

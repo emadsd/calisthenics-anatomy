@@ -1,0 +1,5 @@
+node_modules/
+_gen/
+android/
+ios/
+.expo/

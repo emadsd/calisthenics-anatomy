@@ -1,0 +1,196 @@
+# Calisthenics Anatomy — milestone 5: “Find your cause”, a guided check
+
+Trigger points, referred pain, kinetic chains, strengthening and skill prehab for calisthenics athletes, on an
+interactive 3D body covering head to ankle. A guided check now works out **which** of the possible causes is yours —
+movements with demonstrations, pressing the trigger points, a self-test for every driver — and builds a plan from
+what tested positive. Every drill and test is animated, any plan plays set by set, and the 3D body can be swapped for
+the Z-Anatomy atlas.
+Expo · TypeScript · Expo Router · NativeWind v4 · three.js on expo-gl · react-native-svg · Zustand (offline-first).
+
+![Preview](docs/screenshots/preview-grid.png)
+
+## What's new in milestone 5
+
+| | Deliverable | Where |
+|---|---|---|
+| Check | **“Find your cause”** — a guided check from any muscle or joint page (*Is this your pain?*), the Chain tab, or a pain area on the body map (*Which one is it? Find the source*). Which side → a safety screen (the region's red flags stop it) → where it hurts → up to 5 movements that bring it on → pressing up to 4 likely trigger points on the 3D body → one self-test per driver of the likely source. About 3–5 minutes, never more than 16 questions; Back changes any answer | `src/data/check.ts`, `src/features/check/` |
+| Result | **Ranked and explained**: *Most likely / possible / ruled out*, every point traced to an answer (“Side raise — ‘around shoulder height’: a painful arc…”). Drivers marked *Likely yours · Ruled out · Not tested*. It can also land on what isn't a trigger point — a cuff tendon, the AC joint, the lower neck, a stiff (frozen) shoulder — with what to do and when to see a clinician | `src/features/check/components/ResultView.tsx`, `src/data/seed/checks/conditions.ts` |
+| Plan | **Built only from what tested positive**: release for the points that reproduced the pain (that side only), calming work for a tendon, one fix per positive driver, then rebuilding. **Start** runs it set by set (under 20 min); one tap adds it to My Routines. Saved, and shown on the Chain tab with ✓/✕ on each driver | `src/data/check.ts`, `src/features/session/SessionScreen.tsx` |
+| Tests | **10 movement questions** (side raise with the 60–120° painful arc drawn on, full-can hold, resisted turn-out, palm-up push, cross-body, hand up the back, turn-out range, three neck movements) and **11 new self-tests** so every common driver has a test of its own — e.g. serratus (resisted forward raise) vs lower trapezius (prone diagonal arm lift), which used to share one | `src/data/seed/checks/` |
+| Demos | **33 new animated demos** for every movement question and self-test, and an **angle gauge** in the demo engine that shades the range to watch (painful arc, pass zones) | `src/data/seed/demos/checks.ts`, `src/demo/draw.ts` |
+| Chain | No arrow is pre-selected any more (a highlighted one read like a diagnosis); a tapped one says *Possible cause 2 of 5 · not a diagnosis* | `src/features/structure-detail/components/` |
+
+### Sharper demos — see exactly what is done
+
+| | Deliverable | Where |
+|---|---|---|
+| Figure | **Shaded in 3D** (light from above-left, round limbs and joints), a **face and hair** so you can tell which way the head turns, the **shoulder blades and spine drawn on the back** — the blades rotate up and wrap forward with the arm, and **winging shows in amber** — and a floor grid for depth | `src/demo/draw.ts`, `src/demo/rig.ts` |
+| Tests | **Arrows** for resisted tests (where the partner pushes, which way you push or pull), the **failing result shown** in the serratus and blade-control tests (the blade's edge lifting off), and a faint outline of the start on range tests (turn-out, hand up the back, the three neck movements) | `src/data/seed/demos/checks.ts` |
+| Player | **Drag sideways to turn the figure**; *Front · Side · Back · Top*; **Step 1…n** freezes any position; **½×** slow motion; **full screen**. Sessions keep it simple: play/pause and drag | `src/components/exercise/ExerciseDemo.tsx` |
+
+Milestone 4 added the realistic look, the Strengthen card, 15 strengthening drills and the Z-Anatomy import; milestone
+3 the animated demos and the set-by-set player.
+
+Totals: **89 structures** (84 muscles + spine, hip, ankle, wrist), 110 trigger points, 58 pain zones, 42 kinetic
+links (40 with a self-test), 97 drills with demos (36 strengthening), 23 self-tests and 10 movement questions with
+demos, 4 non-muscle sources, 21 red flags, 5 skills.
+
+Architecture, the 3D pipeline, the demo engine, the guided check and the atlas import:
+[`ARCHITECTURE.md`](ARCHITECTURE.md). Importing Z-Anatomy step by step: [`tools/atlas/README.md`](tools/atlas/README.md).
+
+## Quick start
+
+Requires Node.js 22 LTS or 24 LTS, and Git (EAS Build uses it). On Windows, run the script from Git Bash or WSL.
+
+```bash
+# from the folder that contains this kit
+bash calisthenics-anatomy/setup.sh            # creates ./calisthenics-anatomy-app and installs everything
+cd calisthenics-anatomy-app
+npx expo start -c                              # press i / a, or scan with Expo Go (SDK 57)
+```
+
+`setup.sh` creates a `blank-typescript` Expo app **pinned to Expo SDK 57** (React Native 0.86 — what this kit was
+written and checked against; NativeWind 4.2.7, three 0.187), copies the kit in, installs dependencies with
+`npx expo install` (so native versions match the SDK), writes the app's name, scheme, dark UI, Expo Router plugin and
+package / bundle id into `app.json`, sets the expo-router entry and scripts, then runs every check. SDK 58 (October
+2026) changes Expo Router's navigation core: upgrade later with `npx expo install expo@^58 --fix` and its release
+notes, not by un-pinning the template.
+
+## The 3D body
+
+The kit ships the **Z-Anatomy** body (`assets/anatomy/atlas.bin`, 200 meshes, ~263k triangles, CC BY-SA 4.0 —
+see `assets/anatomy/LICENSE.txt`); `setup.sh` copies it into the app and the Body Map shows its credit line. Without
+that file the app falls back to its built-in parametric body.
+
+## Install it on your phone (EAS Build)
+
+Expo builds the app in its cloud; `eas.json` is included. From `calisthenics-anatomy-app`:
+
+```bash
+npx eas-cli@latest login                                   # a free Expo account (expo.dev/signup)
+npx eas-cli@latest build -p android --profile preview      # an .apk you install directly
+```
+
+The first build asks to create the EAS project and a new Android keystore — answer yes to both (the project id is
+written into `app.json`, the keystore is kept in your Expo account). The Free plan has up to 15 Android and 15 iOS
+builds a month in a low-priority queue. When it finishes, open the link (or scan the QR code) on the phone, allow
+the browser to install apps, and install. No Expo Go needed — the app is standalone and works offline.
+
+- **Google Play:** `npx eas-cli@latest build -p android --profile production` (an .aab), then
+  `npx eas-cli@latest submit -p android`.
+- **iPhone:** needs a paid Apple Developer account. `npx eas-cli@latest device:create` registers your iPhone, then
+  `build -p ios --profile preview` installs from a link; `--profile production` + `submit -p ios` goes to TestFlight.
+- **Expo Go instead of a build:** Expo Go from the store runs one SDK version at a time. If it won't open this
+  SDK 57 project, get Expo Go for SDK 57 from [expo.dev/go](https://expo.dev/go).
+- **Your own id:** the package / bundle id is `com.calisthenicsanatomy.app`. To use yours, run
+  `APP_ID=com.yourname.calisthenics bash calisthenics-anatomy/setup.sh` (or later
+  `APP_ID=… node scripts/configure-app.mjs`) before the first store upload — it can't change after that.
+
+Manual install:
+
+```bash
+npx expo install expo-router expo-linking expo-constants expo-status-bar expo-haptics \
+  react-native-screens react-native-safe-area-context react-native-svg \
+  react-native-reanimated react-native-worklets expo-gl expo-keep-awake expo-asset expo-file-system \
+  @react-native-async-storage/async-storage @expo/vector-icons
+npx expo install babel-preset-expo -- --save-dev
+npm install nativewind@^4.2.7 zustand three@^0.187.0
+npm install --save-dev tailwindcss@^3.4.17 prettier-plugin-tailwindcss@^0.5.11 tsx @types/three@^0.187.0 @types/node
+npm pkg set main=expo-router/entry
+```
+
+## Scripts
+
+| Script | Purpose |
+|---|---|
+| `npm run typecheck` | `tsc --noEmit` (strict, `noUncheckedIndexedAccess`) |
+| `npm run validate:data` | content integrity + 3D checks (anchors, every X on its muscle) + stale-scene / stale-atlas check + every muscle has a strengthening drill or note + Mode A rankings |
+| `npm run build:scene` | regenerate the shipped 3D scene after editing models, anchors or zone volumes |
+| `npm run check:3d` | pack round-trip, picking smoke test, zone heat coverage, timings |
+| `npm run check:demos` | every drill, self-test and movement question has a demo; every demo solves over its whole loop — nothing through the floor, planted hands and feet stay put, cues fit |
+| `npm run check:session` | every drill and every skill routine expands into a sane set-by-set session |
+| `npm run check:checks` | the guided check: scripted answer sets land where they should (source, drivers, plan, red-flag stops, assess-first), and every muscle, joint and pain zone runs to a result with no repeated question and a plan under 25 min |
+| `npm run demo:sheets` | contact sheets of the demos (key poses + cues) as SVG, PNG too if `rsvg-convert` is installed; `-- pv_,as_` for the check's |
+| `npm run import:atlas -- <dir>` | import a Blender export of Z-Anatomy (see `tools/atlas/README.md`); `-- --remove` goes back to the built-in body |
+| `npm run check:atlas` | the whole atlas pipeline on a synthetic atlas: names, orientation, skeleton → segments, trigger points, zones, file round-trip |
+
+## Try these flows
+
+- **Supraspinatus → *Is this your pain? Find your cause*:** Right → *None of these* → *Top of shoulder blade*. The
+  side raise shows the painful arc in red (60–120°) and the top of the lift in amber; pick *Around shoulder height*.
+  Then the full-can hold, cross-body hug and two neck movements, then press the X's on the 3D body — the supraspinatus
+  first, then the upper trapezius and the **lower trapezius, whose trigger point sends pain up to the top of the
+  shoulder blade**. Finish the five driver tests (fail only the prone diagonal arm lift): *Most likely:
+  Supraspinatus*, the lower trapezius *Likely yours*, the other four *Ruled out*, and an 11-minute plan.
+- **Same check, but *Look up over your shoulder* brings it on and no X does:** the result points at the lower neck,
+  with neck care instead of release.
+- **Tilt your ear away → *Tingling down the arm*:** the check stops and shows the nerve red flag.
+- **Back on the Chain tab:** *Your check* sums it up and the graph marks each driver ✓ / ✕.
+- **Body Map → tap the top of the shoulder blade → *Which one is it? Find the source*:** the same check from the
+  pain area (no “where” step).
+- **Search “supra” → Supraspinatus:** under the 3D card, *Strengthen* plays the full-can raise and lists the isometric
+  wall abduction; **Start** runs both set by set (about 11 minutes). On *Masseter* the card explains why the jaw
+  isn't trained for strength.
+- **Body Map → Explore:** the realistic body — fibred muscle, white tendons at the wrists and ankles, darker creases
+  between muscles. Select a muscle and its referral area glows and pulses on top.
+- **Skills → Handstand → Start routine:** the player runs the whole prehab block — 9 drills, ~25 min. Release
+  spots count down, rep sets wait for *Done*, rests show what is next, and left-side sets show the demo mirrored.
+- **Any drill card → tap to open:** the demo plays (tap it to pause). Drag it sideways to turn the figure, pick
+  *Back* to watch the shoulder blades, tap *Step 2* to freeze the working position, *½×* for slow motion, or the
+  expand button for full screen. In *Reduce motion* it shows a still of the working position until you press play.
+- **The check's *Resisted Forward Raise (Serratus Check)*:** the amber arrow shows where the partner presses; step 3
+  shows what failing looks like — the blade's inner edge lifting off the ribs, in amber.
+- **My Routines → Start:** the same player for your own routine, ordered release → mobility → stability. The card
+  then shows when you last finished it.
+- **Body Map → Explore → Back → tap the top of the shoulder blade:** the trapezius (or the back of the deltoid)
+  covers the supraspinatus there, so the card adds *Under it here: Supraspinatus*; tap it and the depth switches to
+  Deep to show it. The same works anywhere — on the calf it offers the soleus, plantaris and tibialis posterior.
+- **Search “suprasonatus”:** no exact match, so the closest spellings are shown — Supraspinatus first.
+- **Body Map → tap the outer elbow:** the zone glows red and the muscles that refer there light up with their X's —
+  wrist extensors, brachioradialis, supinator, triceps, supraspinatus and now the anconeus.
+- **Search “de quervain” or “thumb side of wrist”:** the new zone lights up the thumb extensors (APL & EPB).
+- **Search “behind the eye”:** splenius cervicis joins the forehead-and-eye sources.
+- **Gastrocnemius page → TrP1 (medial head):** the heat moves from the calf to the arch of the foot.
+- **Hip joint → Chain:** short adductors cap the straddle upstream; downstream, stiff hips push the low back into
+  rounding (Van Dillen 2008).
+
+## Editing
+
+**3D body.** Change a muscle's forms in `src/data/seed/anatomy3d/muscles.ts` (or a trigger-point anchor in
+`markers.ts`, a zone in `zones.ts`), run `npm run build:scene`, and keep `npm run validate:data` clean.
+
+**Demos.** Each drill's demo is a few key poses in `src/data/seed/demos/*.ts` — anatomical angles (hip flexion,
+shoulder abduction, knee bend…), props, the glowing target area and a cue per key. Base postures and helpers are in
+`src/demo/poses.ts`; the conventions are at the top of `src/demo/types.ts`. Run `npm run check:demos`; for a
+picture, `npm run demo:sheets -- <id-fragment>` writes contact sheets of the key poses to `demo-sheets/`.
+
+## Verification status
+
+Type-checks strictly; `validate:data`, `check:3d`, `check:demos`, `check:session`, `check:checks` and `check:atlas`
+pass with 0 errors. Screens were rendered from the real components in headless Chrome (the 3D views through a WebGL2
+stand-in that runs the app's own shaders, picking and packed scene), and a phone-size browser test played demos, ran a
+full guided session, a Strengthen session and a complete “Find your cause” check — Back, every stage, the result, its
+plan as a session, the marks on the Chain tab, and the check from a body-map pain area — and used the demo player:
+drag to turn, the view buttons, freezing on a step, half speed and full screen (that test harness is not part of this
+kit). The atlas pipeline was run end to end on
+a synthetic atlas, including loading it in the app; **the real Z-Anatomy file could not be downloaded in the build
+environment**, so the Blender exporter has only been syntax-checked — read the import report on your first run. Nothing
+has been run on a device yet: check the first launch on iOS and Android — especially the 3D view, the demo frame rate
+on older phones (shading adds ~50 gradients a frame; see ARCHITECTURE.md §6 if it stutters) and, after an import, loading the atlas file (ARCHITECTURE.md §11).
+
+## About the models
+
+The built-in body map is a **stylised, procedurally generated anatomical mannequin** (muscles from real
+origin/insertion landmarks, layered deep → superficial — simplified shapes, not a scan; ~820 KB, no assets), drawn in
+a realistic material. For scan-quality anatomy, import **Z-Anatomy** (BodyParts3D-based, CC BY-SA 4.0) with
+`tools/atlas/` — about 15 minutes, once; the licence requires attribution and share-alike for the model file (see
+`tools/atlas/README.md`). The demo figure is a separate, lighter jointed mannequin built for clear movement, not
+anatomy.
+
+## Medical note
+
+Educational, not diagnostic. Every muscle page leads with a red-flag safety check and every trigger point lists
+what to rule out first. The guided check starts with the region's red flags, stops on nerve or other warning signs,
+says when a result isn't a trigger point, and words every result as *likely / possible* — single shoulder tests are
+weak on their own (positive likelihood ratios of roughly 2–4), so it always combines several. Have a physiotherapist
+or physician review the content, including the check's tests and weights, before release.

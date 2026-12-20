@@ -1,0 +1,136 @@
+/**
+ * Where each trigger point's "X" sits on the 3D body (right side). The anchor is a surface address;
+ * the scene builder casts a ray inward from it and puts the marker on the trigger point's OWN
+ * muscle, so deep points (supraspinatus under the trapezius) land on the deep muscle.
+ * validateScene() fails if a ray misses its muscle.
+ */
+import type { SurfaceAnchor, TriggerPointId } from '../../../domain/schema';
+import { at } from './helpers';
+
+export const TRP_ANCHORS = {
+  // Shoulder complex
+  trp_supraspinatus_medial: at('torso', 0.135, 143),
+  trp_supraspinatus_lateral: at('torso', 0.105, 122),
+  trp_supraspinatus_tendon: at('upper_arm', -0.07, 101),
+  trp_infraspinatus_upper_lateral: at('torso', 0.28, 136),
+  trp_infraspinatus_upper_medial: at('torso', 0.28, 150),
+  trp_infraspinatus_medial_border: at('torso', 0.4, 147),
+  trp_serratus_midaxillary: at('torso', 0.42, 76),
+  trp_pec_minor: at('torso', 0.23, 50),
+  trp_scalenes: at('neck', 0.6, 78),
+  trp_lats_axillary: at('torso', 0.42, 110),
+  trp_deltoid_anterior: at('upper_arm', 0.15, 25),
+  trp_biceps_distal: at('upper_arm', 0.75, 0),
+  trp_upper_trap: at('torso', 0.035, 120),
+  trp_lower_trap: at('torso', 0.45, 167),
+  // Neck & head
+  trp_levator_scapulae: at('neck', 0.85, 133),
+  trp_scm_sternal: at('neck', 0.55, 60),
+  trp_scm_clavicular: at('neck', 0.8, 46),
+  trp_splenius_capitis: at('neck', 0.3, 150),
+  trp_suboccipitals: at('head', 0.74, 158),
+  // Upper back & shoulder
+  trp_middle_trap: at('torso', 0.12, 152),
+  trp_rhomboids: at('torso', 0.3, 162),
+  trp_teres_minor: at('torso', 0.37, 127),
+  trp_teres_major: at('torso', 0.47, 131),
+  trp_subscapularis: at('torso', 0.3, 126),
+  trp_pec_major_clavicular: at('torso', 0.09, 38),
+  trp_pec_major_sternal: at('torso', 0.32, 28),
+  // Arm & forearm
+  trp_brachialis: at('upper_arm', 0.78, 35),
+  trp_triceps_long_head: at('upper_arm', 0.35, 205),
+  trp_triceps_lateral: at('upper_arm', 0.55, 155),
+  trp_triceps_distal: at('upper_arm', 0.86, 200),
+  trp_brachioradialis: at('forearm', 0.15, 62),
+  trp_extensors_radial: at('forearm', 0.14, 125),
+  trp_extensors_digitorum: at('forearm', 0.3, 170),
+  trp_wrist_flexors: at('forearm', 0.25, 310),
+  trp_supinator: at('forearm', 0.12, 130),
+  // Trunk
+  trp_rectus_abdominis_upper: at('torso', 0.6, 9),
+  trp_rectus_abdominis_lower: at('pelvis', 0.4, 6),
+  trp_external_oblique: at('torso', 0.78, 62),
+  trp_erector_thoracic: at('torso', 0.45, 152),
+  trp_erector_lumbar: at('torso', 0.86, 152),
+  trp_multifidus: at('pelvis', 0.2, 174),
+  trp_ql_superficial: at('torso', 0.9, 122),
+  trp_ql_deep: at('torso', 0.92, 135),
+  trp_iliopsoas: at('pelvis', 0.6, 34),
+  // Hip
+  trp_gmax_sacral: at('pelvis', 0.3, 165),
+  trp_gmax_ischial: at('pelvis', 0.62, 160),
+  trp_gmed_posterior: at('pelvis', 0.12, 140),
+  trp_gmed_mid: at('pelvis', 0.2, 108),
+  trp_gmin_anterior: at('pelvis', 0.28, 88),
+  trp_gmin_posterior: at('pelvis', 0.25, 118),
+  trp_piriformis: at('pelvis', 0.44, 140),
+  trp_tfl: at('pelvis', 0.38, 58),
+  // Thigh
+  trp_rectus_femoris: at('thigh', 0.08, 8),
+  trp_vastus_medialis: at('thigh', 0.82, 318),
+  trp_vastus_lateralis: at('thigh', 0.55, 88),
+  trp_sartorius: at('thigh', 0.4, 322),
+  trp_adductor_longus: at('thigh', 0.15, 298),
+  trp_adductor_magnus: at('thigh', 0.45, 235),
+  trp_gracilis: at('thigh', 0.45, 268),
+  trp_biceps_femoris: at('thigh', 0.62, 156),
+  trp_medial_hamstrings: at('thigh', 0.5, 218),
+  // Lower leg
+  trp_gastroc_medial: at('shank', 0.22, 200),
+  trp_gastroc_lateral: at('shank', 0.22, 162),
+  trp_soleus_distal: at('shank', 0.72, 204),
+  trp_soleus_upper: at('shank', 0.38, 150),
+  trp_tibialis_anterior: at('shank', 0.3, 38),
+  trp_fibularis: at('shank', 0.25, 106),
+  // Completion pack — jaw & scalp
+  trp_masseter_superficial: at('head', 0.74, 76),
+  trp_masseter_deep: at('head', 0.61, 78),
+  trp_temporalis_anterior: at('head', 0.38, 62),
+  trp_temporalis_posterior: at('head', 0.36, 104),
+  trp_lateral_pterygoid: at('head', 0.64, 80),
+  trp_medial_pterygoid: at('head', 0.79, 88),
+  trp_frontalis: at('head', 0.28, 24),
+  trp_occipitalis: at('head', 0.44, 156),
+  // Deep neck
+  trp_semispinalis_upper: at('neck', 0.06, 172),
+  trp_semispinalis_mid: at('neck', 0.55, 173),
+  trp_longus_colli: at('neck', 0.5, 12),
+  // Breathing & deep core
+  trp_diaphragm: at('torso', 0.62, 30),
+  trp_transversus_abdominis: at('torso', 0.7, 50),
+  trp_internal_oblique: at('pelvis', 0.14, 40),
+  // Arm, forearm & hand
+  trp_coracobrachialis: at('upper_arm', 0.2, 305),
+  trp_pronator_teres: at('forearm', 0.14, 335),
+  trp_adductor_pollicis: at('hand', 0.24, 62),
+  trp_abductor_digiti_minimi: at('hand', 0.24, 304),
+  trp_first_dorsal_interosseous: at('hand', 0.24, 112),
+  // Pelvis, hip & thigh
+  trp_pelvic_floor: at('pelvis', 0.9, 180),
+  trp_deep_hip_rotators: at('pelvis', 0.57, 142),
+  trp_pectineus: at('thigh', 0.04, 334),
+  trp_vastus_intermedius: at('thigh', 0.45, 10),
+  // Knee, deep calf & foot
+  trp_popliteus: at('shank', 0.08, 190),
+  trp_tibialis_posterior: at('shank', 0.35, 200),
+  trp_fdl: at('shank', 0.45, 230),
+  trp_fhl: at('shank', 0.7, 186),
+  trp_edl: at('shank', 0.25, 72),
+  trp_ehl: at('shank', 0.72, 34),
+  trp_abductor_hallucis: at('foot', 0.25, 232),
+  trp_fdb: at('foot', 0.45, 182),
+  trp_quadratus_plantae: at('foot', 0.2, 180),
+  trp_edb: at('foot', 0.42, 56),
+  // Sports pack
+  trp_anconeus: at('forearm', 0.07, 150),
+  trp_plantaris: at('shank', 0.04, 172),
+  trp_intercostals: at('torso', 0.42, 68),
+  trp_serratus_post_sup: at('torso', 0.2, 158),
+  trp_serratus_post_inf: at('torso', 0.7, 150),
+  trp_splenius_cervicis_upper: at('neck', 0.4, 132),
+  trp_splenius_cervicis_lower: at('neck', 0.9, 154),
+  trp_apl: at('forearm', 0.52, 160),
+  trp_subclavius: at('torso', 0.06, 34),
+  trp_palmaris_longus: at('forearm', 0.2, 352),
+} satisfies Record<TriggerPointId, SurfaceAnchor>;
