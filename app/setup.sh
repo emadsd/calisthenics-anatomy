@@ -21,7 +21,8 @@ npx create-expo-app@latest "$APP" --template blank-typescript@sdk-57
 cd "$APP"
 
 # Sources + config from the kit (the template's App.tsx/index.ts are replaced by expo-router).
-cp -R "$KIT/src" "$KIT/scripts" "$KIT/docs" "$KIT/tools" .
+cp -R "$KIT/src" "$KIT/scripts" "$KIT/tools" .
+[ -d "$KIT/docs" ] && cp -R "$KIT/docs" .   # screenshots, optional
 cp "$KIT"/{eas.json,babel.config.js,metro.config.js,tailwind.config.js,global.css,nativewind-env.d.ts,tsconfig.json} .
 cp "$KIT"/{README.md,ARCHITECTURE.md} .
 # The Z-Anatomy body (assets/anatomy/atlas.bin, CC BY-SA 4.0) — src/anatomy3d/generated/atlas.ts loads it.
