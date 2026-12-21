@@ -35,7 +35,7 @@ rm -f App.tsx index.ts
 npx expo install react-dom expo-font expo-router expo-linking expo-constants expo-status-bar expo-haptics \
   react-native-screens react-native-safe-area-context react-native-svg \
   react-native-reanimated react-native-worklets expo-gl expo-keep-awake expo-asset expo-file-system \
-  @react-native-async-storage/async-storage @expo/vector-icons
+  @react-native-async-storage/async-storage @expo/vector-icons expo-observe
 npx expo install babel-preset-expo -- --save-dev
 npm install nativewind@^4.2.7 zustand three@^0.187.0
 npm install --save-dev tailwindcss@^3.4.17 prettier-plugin-tailwindcss@^0.5.11 tsx @types/three@^0.187.0 @types/node

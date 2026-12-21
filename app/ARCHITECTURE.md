@@ -126,7 +126,7 @@ calisthenics-anatomy/
    ├─ store/useUserStore.ts   Zustand + AsyncStorage (favourites, history, routines, finished sessions, checks,
    │                          Train levels) · migrate.ts (pure: any saved version → current)
    ├─ theme/                  palette.json (single source) + semantic.ts
-   └─ lib/                    format, navigation, haptics, cx
+   └─ lib/                    format, navigation, haptics, cx, report (crash/error reporting via expo-observe)
 ```
 
 **Rules:** routes are one-line re-exports; features own their screens; `components/` never imports from
@@ -540,6 +540,8 @@ tap a driver for "Possible cause n of N" · mechanism · evidence · self-test �
 
 | Command | What it guarantees |
 |---|---|
+| GitHub Actions (`.github/workflows/ci.yml` in the repo) | on every push to `app/`: builds the app from the kit with `setup.sh` (the same steps as the EAS build) and runs every check below |
+| Crash reporting | `expo-observe`: release builds send uncaught JS errors and native crashes to Expo Observe on their own; `src/lib/report.ts` adds handled ones (the root error screen, a 3D view that couldn't start). Off in Expo Go and the web preview |
 | `npm run typecheck` | strict TypeScript, `noUncheckedIndexedAccess` |
 | `npm run validate:data` | IDs, references, TrP/zone/skill/routine/Train-track rules (as before) **+** every anchor is on a real segment and in range, every structure has a model, every zone has volumes, every structure meshes, every trigger-point X lands on its own muscle, the shipped scene and any imported atlas are not stale, every muscle has a strengthening drill or note, and the check's movement questions and conditions reference real zones, structures, flags and tests (weights −3…3) |
 | `npm run build:scene` | regenerates `src/anatomy3d/generated/scene.ts` (run after editing any 3D data) |

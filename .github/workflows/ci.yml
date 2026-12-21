@@ -1,0 +1,26 @@
+# Builds the app from app/ exactly as the EAS build does (setup.sh) and runs every check:
+# type check, content, 3D, demos, sessions, guided check, atlas pipeline.
+name: App checks
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/ci.yml']
+  pull_request:
+    paths: ['app/**', '.github/workflows/ci.yml']
+  workflow_dispatch:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the app and run all checks
+        working-directory: app
+        env:
+          CI: '1'
+        run: bash setup.sh _ci

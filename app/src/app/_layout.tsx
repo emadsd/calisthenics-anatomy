@@ -2,10 +2,12 @@ import '../../global.css';
 
 import { DarkTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { Pressable, ScrollView, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { dataset, validateDataset } from '@/data';
 import { DEMOS, TEST_DEMOS } from '@/data/seed/demos';
+import { reportError } from '@/lib/report';
 import { palette } from '@/theme/semantic';
 
 const theme: Theme = {
@@ -54,6 +56,7 @@ export default function RootLayout() {
 
 /** Any error while drawing a screen shows here (with a retry) instead of closing the app. */
 export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
+  useEffect(() => reportError(error), [error]);
   return (
     <ScrollView style={{ flex: 1, backgroundColor: palette.ink['950'] }} contentContainerStyle={{ padding: 24, paddingTop: 64, gap: 12 }}>
       <Text style={{ color: palette.fg.DEFAULT, fontSize: 18, fontWeight: '700' }}>Something went wrong</Text>

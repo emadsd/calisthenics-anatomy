@@ -29,6 +29,7 @@ import {
 } from '@/domain/schema';
 import { tapFeedback } from '@/lib/haptics';
 import { openCheck, openStructure } from '@/lib/navigation';
+import { reportError } from '@/lib/report';
 import { palette, toneHex } from '@/theme/semantic';
 import { BodyMapList } from './BodyMapList';
 
@@ -270,6 +271,7 @@ export default function BodyMapScreen() {
             ref={viewer}
             variant="full"
             onUnavailable={(reason) => {
+              reportError(new Error(`3D view unavailable: ${reason}`));
               setGlFailure(reason);
               setListView(true);
             }}
