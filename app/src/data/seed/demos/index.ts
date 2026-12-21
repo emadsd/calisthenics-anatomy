@@ -11,6 +11,7 @@ import { lowerDemos } from './lower';
 import { shoulderDemos } from './shoulder';
 import { sportsDemos } from './sports';
 import { strengthDemos } from './strength';
+import { trainDemos } from './train';
 import { trunkDemos } from './trunk';
 import { upperDemos } from './upper';
 
@@ -22,6 +23,7 @@ export const DEMOS: Partial<Record<ExerciseId, DemoSpec>> = {
   ...completeDemos,
   ...sportsDemos,
   ...strengthDemos,
+  ...trainDemos,
 };
 
 /** Demos of the guided check's movement questions and self-tests. */

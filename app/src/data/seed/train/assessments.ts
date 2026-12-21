@@ -1,0 +1,90 @@
+import type { Assessment } from '../../../domain/schema';
+
+/** Level tests for the Train tab's tracks. Each answer maps to a track level (see tracks.ts). */
+export const assessments: Assessment[] = [
+  {
+    id: 'as_toe_touch',
+    name: 'Standing Toe-Touch Test',
+    purpose: 'How far can you fold with straight knees? Hamstring and calf length — the pike and pancake base.',
+    equipment: [],
+    steps: [
+      'Warm up for a few minutes, then stand with feet together and knees straight (not locked).',
+      'Fold slowly from the hips and let the arms hang toward the floor — no bouncing.',
+      'Note where your fingertips reach: above the knees / the shins or ankles / palms flat on the floor.',
+    ],
+    pass: 'Palms flat on the floor with straight knees — enough range for most calisthenics skills.',
+    ifFail:
+      'Fingertips stop above the ankles → short hamstrings and calves: train the pike flexibility track from level 1 and retest in 4 weeks. Tingling down the leg instead of a stretch → stop and see a clinician.',
+    structureIds: ['mus_biceps_femoris', 'mus_medial_hamstrings', 'mus_gastrocnemius'],
+  },
+  {
+    id: 'as_dead_hang',
+    name: 'Dead Hang Test',
+    purpose: 'How long can you hang from a bar? Grip endurance and shoulder tolerance for overhead loading.',
+    equipment: [{ equipmentId: 'eq_pullup_bar' }],
+    steps: [
+      'Grip the bar shoulder-width, palms forward, and hang with straight arms and feet off the floor.',
+      'Relax and breathe — time how long you hold before the grip gives.',
+      'Step down at the first sharp shoulder pain; that ends the test.',
+    ],
+    pass: '60 s or more with no shoulder pain.',
+    ifFail: 'Under 60 s → grip and shoulders need more hanging time: follow the hang track and retest in 3 weeks. Pain at the front or top of the shoulder → check the shoulder area of the body map first.',
+    structureIds: ['mus_latissimus_dorsi', 'mus_wrist_flexors'],
+  },
+  {
+    id: 'as_wall_sit',
+    name: 'Wall Sit Test',
+    purpose: 'How long can the thighs hold a squat? Leg endurance before single-leg work.',
+    equipment: [{ equipmentId: 'eq_wall' }],
+    steps: [
+      'Back flat against a wall, feet hip-width and about two foot-lengths out.',
+      'Slide down until the thighs are level with the floor and the knees are over the ankles.',
+      'Time the hold; stop when you can’t keep the thighs level.',
+    ],
+    pass: '90 s or more with the thighs level and no knee pain.',
+    ifFail: 'Under 90 s → build leg endurance with the leg-holds track and retest in 3 weeks. Pain in front of the knee → hold higher and check the knee area of the body map.',
+    structureIds: ['mus_vastus_lateralis', 'mus_vastus_medialis', 'mus_rectus_femoris', 'mus_gluteus_maximus'],
+  },
+  {
+    id: 'as_max_pushups',
+    name: 'Max Push-Up Test',
+    purpose: 'How many clean push-ups can you do? Pushing strength for dips, handstands and planche work.',
+    equipment: [],
+    steps: [
+      'Plank on your hands, a little wider than the shoulders, body straight.',
+      'Lower until the chest is about a fist from the floor and press back up to straight arms.',
+      'Count the reps until the form breaks (hips sag, or you can’t reach the bottom).',
+    ],
+    pass: '15 or more clean reps.',
+    ifFail: 'Fewer than 15 → follow the push track from your level and retest in 3 weeks. Shoulder or wrist pain during the test → stop and check that area of the body map.',
+    structureIds: ['mus_pectoralis_major', 'mus_triceps_brachii', 'mus_deltoid'],
+  },
+  {
+    id: 'as_max_pullups',
+    name: 'Max Pull-Up Test',
+    purpose: 'How many strict pull-ups can you do? The base of every pulling skill.',
+    equipment: [{ equipmentId: 'eq_pullup_bar' }],
+    steps: [
+      'Start in a dead hang, grip a little wider than the shoulders, palms away.',
+      'Pull until the chin is over the bar without kicking, then lower to straight arms.',
+      'Count the clean reps. Zero is a valid answer.',
+    ],
+    pass: '6 or more strict reps.',
+    ifFail: 'Fewer than 6 → follow the pull track (rows and slow negatives build the first rep fastest) and retest in 3 weeks.',
+    structureIds: ['mus_latissimus_dorsi', 'mus_biceps_brachii', 'mus_brachialis'],
+  },
+  {
+    id: 'as_sit_to_stand',
+    name: 'Single-Leg Sit-to-Stand',
+    purpose: 'Can one leg lower you to a chair and stand you back up? Single-leg strength and control — the pistol gate.',
+    equipment: [{ equipmentId: 'eq_bench' }],
+    steps: [
+      'Stand on one leg in front of a chair or bench (about knee height), the other foot just off the floor, arms forward.',
+      'Sit down slowly on that leg, then stand back up without rocking or pushing off the other foot.',
+      'Try both legs and note the weaker side.',
+    ],
+    pass: '5 controlled reps on each leg, the knee tracking over the toes.',
+    ifFail: 'You can’t stand up on one leg, or the knee caves in → follow the leg-strength track and retest in 4 weeks. Knee pain → check the knee area of the body map first.',
+    structureIds: ['mus_vastus_lateralis', 'mus_vastus_medialis', 'mus_gluteus_maximus', 'mus_gluteus_medius'],
+  },
+];

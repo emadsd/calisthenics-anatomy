@@ -1,10 +1,10 @@
 /**
- * Guided-session QA: every exercise (alone, inside each skill's prehab routine and in each muscle's
- * Strengthen session) expands into a
+ * Guided-session QA: every exercise (alone, inside each skill's prehab routine, in each muscle's
+ * Strengthen session and in every level of every Train track) expands into a
  * sane step list — every side, set and spot present, rests only between sets, positive timers,
  * and a plausible total time. Run: npm run check:session
  */
-import { dataset, strengthPlan } from '../src/data';
+import { TRACK_KINDS, dataset, retestDueAt, strengthPlan, train } from '../src/data';
 import {
   applyCheckRules,
   buildSession,
@@ -92,6 +92,47 @@ for (const s of dataset.structures) {
 }
 console.log(`  Strengthen: ${strengthSessions} muscles can start a session · longest ${longest.id} ~${Math.round(longest.minutes)} min`);
 
+// ── Train tab: every level of every track, and each kind's combined session ─────────────
+{
+  let levels = 0;
+  let longestLevel = { id: '', minutes: 0 };
+  for (const track of dataset.tracks) {
+    for (const lv of track.levels) {
+      const plan = train.plan(track.id, lv.level);
+      check(!!plan && plan.level.level === lv.level, `${track.id} L${lv.level}: no plan`);
+      if (!plan) continue;
+      check(plan.items.length === lv.exercises.length, `${track.id} L${lv.level}: references a missing exercise`);
+      const items = orderItems(plan.items.map(({ exercise, dosage }) => ({ exercise, dosage })));
+      const steps = buildSession(items);
+      verify(`${track.id} L${lv.level}`, items, steps);
+      const minutes = sessionSeconds(steps) / 60;
+      check(minutes > 2 && minutes < 30, `${track.id} L${lv.level}: session lasts ${minutes.toFixed(0)} min`);
+      if (minutes > longestLevel.minutes) longestLevel = { id: `${track.id} L${lv.level}`, minutes };
+      levels++;
+      sessions++;
+    }
+    // Every answer of the level test lands on a level the track has.
+    for (const o of track.test.options) check(track.levels.some((l) => l.level === o.level), `${track.id}: test answer "${o.label}" → missing level ${o.level}`);
+    const due = retestDueAt(track, 0);
+    check(due === track.retestWeeks * 7 * 24 * 3600 * 1000, `${track.id}: retest date`);
+  }
+  // Combined session per kind: nothing tested → empty; everything at level 2 → each exercise once.
+  for (const { kind } of TRACK_KINDS) {
+    check(train.kindPlan(kind, {}).items.length === 0, `tk_${kind}: untested tracks must not run`);
+    const all = Object.fromEntries(dataset.tracks.filter((t) => t.kind === kind).map((t) => [t.id, { level: 2 as const }]));
+    const { plans, items } = train.kindPlan(kind, all);
+    check(plans.length === Object.keys(all).length && plans.length > 0, `tk_${kind}: plans for every tested track`);
+    check(new Set(items.map((i) => i.exercise.id)).size === items.length, `tk_${kind}: an exercise appears twice`);
+    const steps = buildSession(orderItems(items.map(({ exercise, dosage }) => ({ exercise, dosage }))));
+    const minutes = sessionSeconds(steps) / 60;
+    check(minutes > 3 && minutes < 75, `tk_${kind}: session lasts ${minutes.toFixed(0)} min`);
+    console.log(`  Train · ${kind}: ${plans.length} tracks at level 2 → ${items.length} exercises · ~${Math.round(minutes)} min`);
+    sessions++;
+  }
+  check(train.plan('tr_missing', 1) === null, 'unknown track gives no plan');
+  console.log(`  Train: ${dataset.tracks.length} tracks · ${levels} level sessions · longest ${longestLevel.id} ~${Math.round(longestLevel.minutes)} min`);
+}
+
 // ── Check rules (applyCheckRules) on real red flags and conditions ──────────────────────
 {
   const now = Date.parse('2026-12-20T12:00:00Z');
@@ -150,7 +191,7 @@ console.log(`  Strengthen: ${strengthSessions} muscles can start a session · lo
   console.log(`  Check rules: ${flags} red flags · ${dataset.conditions.filter((c) => c.assessFirst).length} assess-first conditions · ${swaps} swaps`);
 }
 
-// ── Saved-state migration (v1 → v2) ──────────────────────────────────────────────────────
+// ── Saved-state migration (v1 → v2 → v3) ─────────────────────────────────────────────────
 {
   const v1 = {
     favorites: ['mus_supraspinatus'],
@@ -168,6 +209,11 @@ console.log(`  Strengthen: ${strengthSessions} muscles can start a session · lo
   check(empty.sessions.length === 0 && empty.activeRoutineId === null && Object.keys(empty.checkHistory).length === 0, 'migration of nothing gives defaults');
   const junk = migrateUserState({ sessions: 'x', checks: [], checkHistory: { a: 'y' } }, 1);
   check(junk.sessions.length === 0 && Object.keys(junk.checks).length === 0 && junk.checkHistory.a?.length === 0, 'migration survives malformed data');
+  check(JSON.stringify(m.trackLevels) === '{}' && JSON.stringify(empty.trackLevels) === '{}', 'migration starts empty track levels');
+  const v2 = { ...v1, checkHistory: {}, trackLevels: { tr_flex_pike: { level: 2, updatedAt: 9, testedAt: 9 }, tr_bad: { level: 7, updatedAt: 1 }, tr_worse: 'x' } };
+  const m3 = migrateUserState(v2, 2);
+  check(m3.trackLevels.tr_flex_pike?.level === 2 && m3.trackLevels.tr_flex_pike?.testedAt === 9, 'migration keeps valid track levels');
+  check(!('tr_bad' in m3.trackLevels) && !('tr_worse' in m3.trackLevels), 'migration drops malformed track levels');
 }
 
 for (const e of errors) console.error(`✖ ${e}`);

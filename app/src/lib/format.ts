@@ -35,3 +35,9 @@ export const formatTechnique: Record<ReleaseTechnique, string> = {
   rolling: 'Rolling',
   segmental_mobilization: 'Segmental mobilisation',
 };
+
+/** "today", "yesterday", "3 days ago" … */
+export function ago(ms: number): string {
+  const days = Math.floor((Date.now() - ms) / 86400000);
+  return days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
+}

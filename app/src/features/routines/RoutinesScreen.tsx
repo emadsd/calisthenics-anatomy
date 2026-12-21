@@ -10,6 +10,7 @@ import { anatomy } from '@/data';
 import type { ExerciseCategory } from '@/domain/schema';
 import { buildSession, formatMinutes, sessionSeconds } from '@/features/session/buildSession';
 import { cx } from '@/lib/cx';
+import { ago } from '@/lib/format';
 import { startSession } from '@/lib/navigation';
 import { useLastSession, useUserStore, type Routine } from '@/store/useUserStore';
 import { categoryLabel, categoryTone, palette, toneClass } from '@/theme/semantic';
@@ -42,12 +43,6 @@ export default function RoutinesScreen() {
       </ScrollView>
     </View>
   );
-}
-
-/** "today", "yesterday", "3 days ago" … */
-export function ago(ms: number): string {
-  const days = Math.floor((Date.now() - ms) / 86400000);
-  return days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
 }
 
 function RoutineCard({ routine }: { routine: Routine }) {

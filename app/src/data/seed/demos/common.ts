@@ -1,5 +1,5 @@
 /** Shared demo building blocks. */
-import { pose, sitChair, sp, standBent } from '../../../demo/poses';
+import { flatDorsi, pose, sitChair, sp, standBent } from '../../../demo/poses';
 import type { DemoSpec, PointRef, Pose, PropSpec } from '../../../demo/types';
 
 export const ball = (at: PointRef, id = 'ball'): PropSpec => ({ kind: 'ball', id, at });
@@ -17,6 +17,12 @@ export const UPPER = ['chest', 'head', 'neck', 'abdomen', 'pelvis', 'upperArmR',
 export const HEAD = ['head', 'neck', 'jaw'] as const;
 
 /** Seated, forearm forward on a table: palm up (pron 0) or palm down (pron 170). */
+/** Split stance, right foot forward, left heel up. */
+export const splitStance = (frontFlex: number, frontKn: number, backFlex: number, backKn: number, backDorsi: number): Pose => ({
+  legR: { flex: frontFlex, kn: frontKn, dorsi: flatDorsi(frontKn, frontFlex), abd: 4 },
+  legL: { flex: backFlex, kn: backKn, dorsi: backDorsi, toe: 55, abd: 4 },
+});
+
 export const seatedTable = (pron: number, ...o: Pose[]) =>
   sitChair({ armR: { flex: 32, abd: 8, el: 62, pron }, armL: { flex: 25, el: 50 } }, ...o);
 

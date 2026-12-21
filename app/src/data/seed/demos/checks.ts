@@ -3,13 +3,15 @@
  * Working side = right; the check mirrors them for a left-sided complaint. Where a self-test is the
  * same movement as a drill, the drill's demo is reused with the test's own cues.
  */
-import { arms, hooklying, key, legs, prone, quadruped, reach, sitChair, sitLong, sp, stand, supine } from '../../../demo/poses';
+import { arms, flatDorsi, hooklying, key, legs, plank, prone, quadruped, reach, sitChair, sitLong, sp, spine, stand, supine } from '../../../demo/poses';
 import type { DemoSpec, Pose, PropSpec } from '../../../demo/types';
 import type { AssessmentId, ProvocationId } from '../../../domain/schema';
 import { BENCH_SEAT, HEAD, UPPER, benchUnder } from './common';
 import { completeDemos } from './complete';
 import { lowerDemos } from './lower';
 import { shoulderDemos } from './shoulder';
+import { strengthDemos } from './strength';
+import { trainDemos } from './train';
 import { trunkDemos } from './trunk';
 
 /** A drill's demo with the test's cues (one per key; undefined keeps the drill's cue). */
@@ -17,6 +19,10 @@ function retell(spec: DemoSpec | undefined, cues: (string | undefined)[], over: 
   if (!spec) throw new Error('retell: missing base demo');
   return { ...spec, ...over, keys: spec.keys.map((k, i) => ({ ...k, cue: cues[i] ?? k.cue })) };
 }
+
+/** Standing forward fold, knees straight, arms hanging (`fold` at the hips, `round` through the spine). */
+const toeTouch = (fold: number, round: number) =>
+  stand({ pitch: fold }, legs({ flex: fold, kn: 0, dorsi: flatDorsi(0, fold, fold), abd: 1 }), spine({ flex: round }), { neck: { flex: 12 } }, arms({ flex: fold + round, abd: 5, el: 3, pron: 80 }));
 
 const SEAT: Pick<DemoSpec, 'support' | 'supportY' | 'props'> = { ...BENCH_SEAT, props: [benchUnder()] };
 const NECK_CROP = [...HEAD, 'chest', 'abdomen', 'upperArmR', 'upperArmL'] as const;
@@ -405,6 +411,31 @@ const assessmentDemos: Record<AssessmentId, DemoSpec> = {
     'Dome the arch · hold 10 s',
     'Then try it standing on one leg',
   ]),
+
+  // ── Train tab level tests ──
+  as_toe_touch: {
+    view: { yaw: -90, elev: 6 },
+    pin: ['feet'],
+    focus: [{ at: sp('thighR', 0.55, 180), len: 18, wid: 6 }, { at: sp('shankR', 0.3, 180), len: 10, wid: 5 }],
+    keys: [
+      key(stand(legs({ abd: 1 })), 1, 0.6, 'Feet together, knees straight'),
+      key(toeTouch(96, 24), 2.4, 0.8, 'Fold slowly — let the arms hang'),
+      key(toeTouch(104, 28), 0.8, 2, 'Where do the fingertips reach?'),
+      key(stand(legs({ abd: 1 })), 2, 0.4, 'Roll up slowly'),
+    ],
+  },
+  as_dead_hang: retell(trainDemos.ex_iso_dead_hang, ['Hang, feet off the floor', 'Relax and breathe — time it', 'Step down when the grip gives']),
+  as_wall_sit: retell(trainDemos.ex_iso_wall_sit, ['Back on the wall, feet out', 'Thighs level — start the timer', 'Knees over the ankles · breathe', 'Stop when the thighs drop']),
+  as_max_pushups: {
+    ...strengthDemos.ex_stab_tempo_pushup!,
+    keys: [
+      key(plank(arms({ flex: 72, el: 4, abd: 8 })), 1, 0.5, 'Hands a little wider than the shoulders'),
+      key(plank(arms({ flex: -10, abd: 35, el: 112, ext: 70 })), 1.2, 0.2, 'Chest a fist from the floor'),
+      key(plank(arms({ flex: 72, el: 4, abd: 8 })), 1, 0.4, 'Press up — count the clean reps'),
+    ],
+  },
+  as_max_pullups: retell(trainDemos.ex_str_pullup, ['Dead hang, palms away', 'Shoulders down first', 'Chin over the bar — no kicking', 'Lower to straight arms · count']),
+  as_sit_to_stand: retell(trainDemos.ex_str_box_pistol, ['Sit down slowly on one leg', 'Stand up without rocking · count']),
 };
 
 export const checkDemos: Record<string, DemoSpec> = { ...provocationDemos, ...assessmentDemos };

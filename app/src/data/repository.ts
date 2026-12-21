@@ -33,6 +33,9 @@ import type {
   ConditionId,
   ProvocationId,
   ProvocationTest,
+  TrackId,
+  TrackKind,
+  TrainingTrack,
   Urgency,
 } from '../domain/schema';
 
@@ -110,6 +113,11 @@ export interface AnatomyRepository {
   provocations(): readonly ProvocationTest[];
   provocation(id: ProvocationId): ProvocationTest | undefined;
   condition(id: ConditionId): Condition | undefined;
+  /** Training tracks (Train tab), authoring order; optionally one kind. */
+  tracks(kind?: TrackKind): readonly TrainingTrack[];
+  track(id: TrackId): TrainingTrack | undefined;
+  /** Tracks whose levels use this exercise. */
+  tracksUsing(exerciseId: ExerciseId): TrainingTrack[];
   /** Red flags for the structure's own region AND every region it refers pain into. */
   redFlagsFor(structureId: StructureId): RedFlag[];
   skills(): readonly CalisthenicsSkill[];
@@ -225,6 +233,8 @@ export function createRepository(ds: Dataset): AnatomyRepository {
   const skills = byId(ds.skills);
   const provocations = byId(ds.provocations);
   const conditions = byId(ds.conditions);
+  const tracks = byId(ds.tracks);
+  const tracksByExercise = groupBy(ds.tracks, (t) => [...new Set(t.levels.flatMap((l) => l.exercises.map((e) => e.exerciseId)))]);
 
   const trpsByStructure = groupBy(ds.triggerPoints, (t) => [t.structureId as StructureId]);
   const trpsByZone = groupBy(ds.triggerPoints, (t) => t.referrals.map((r) => r.painZoneId));
@@ -335,6 +345,9 @@ export function createRepository(ds: Dataset): AnatomyRepository {
     provocations: () => ds.provocations,
     provocation: (id) => provocations.get(id),
     condition: (id) => conditions.get(id),
+    tracks: (kind) => (kind ? ds.tracks.filter((t) => t.kind === kind) : ds.tracks),
+    track: (id) => tracks.get(id),
+    tracksUsing: (exerciseId) => tracksByExercise.get(exerciseId) ?? [],
     redFlagsFor(structureId) {
       const structure = structures.get(structureId);
       if (!structure) return [];

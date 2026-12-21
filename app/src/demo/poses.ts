@@ -93,8 +93,9 @@ export const hang = (...o: Pose[]) =>
 export const squat = (...o: Pose[]) =>
   pose(STAND, legs({ flex: 125, kn: 140, dorsi: 30, abd: 18, rot: 18 }), spine({ flex: 25 }), arms({ flex: 70, el: 30, pron: 60 }), ...o);
 
-/** Ankle dorsiflexion that keeps the foot flat on level ground (sagittal angles; pitch = root pitch). */
-export const flatDorsi = (kn: number, hipFlex: number, pitch = 0): number => kn - hipFlex - pitch;
+/** Ankle dorsiflexion that keeps the foot flat on level ground (sagittal angles; pitch = root pitch).
+ *  Root pitch tips the pelvis forward and swings the legs back with it, so it adds to the knee bend. */
+export const flatDorsi = (kn: number, hipFlex: number, pitch = 0): number => kn - hipFlex + pitch;
 
 /** Standing with soft knees, feet flat. */
 export const standBent = (kn: number, hipFlex = kn * 0.8, pitch = 0, ...o: Pose[]) =>

@@ -12,8 +12,8 @@ import { structures } from './structures';
 import { triggerPoints } from './triggerPoints';
 
 /** A content pack: every collection of the Dataset; the guided-check collections are optional. */
-export type ContentPack = Omit<Dataset, 'version' | 'provocations' | 'conditions'> &
-  Partial<Pick<Dataset, 'provocations' | 'conditions'>>;
+export type ContentPack = Omit<Dataset, 'version' | 'provocations' | 'conditions' | 'tracks'> &
+  Partial<Pick<Dataset, 'provocations' | 'conditions' | 'tracks'>>;
 
 export const shoulderPack: ContentPack = {
   regions,

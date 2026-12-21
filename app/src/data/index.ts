@@ -2,11 +2,12 @@
  * Content entry point. The dataset ships inside the bundle, so every screen works offline from
  * the first launch; `anatomy` is the single read-side repository the UI talks to.
  */
-import type { StructureId } from '../domain/schema';
+import type { StructureId, TrackKind, TrackLevelNo } from '../domain/schema';
 import { checkResult, driverVerdictsFor, walkCheck, type Answers, type CheckSubjectId } from './check';
 import { dataset } from './dataset';
 import { createRepository } from './repository';
 import { strengthPlanFor } from './strength';
+import { kindPlanFor, trackPlanFor } from './train';
 
 export { CONTENT_VERSION, dataset } from './dataset';
 export type { AnatomyRepository, ChainNode, KineticChain, ReferralSource, SearchHit, SkillInvolvement } from './repository';
@@ -17,6 +18,15 @@ export const anatomy = createRepository(dataset);
 export { validateStrength, type StrengthPlan } from './strength';
 /** Strengthening drills for a muscle, or why it isn't a strength target and what to train instead. */
 export const strengthPlan = (id: StructureId) => strengthPlanFor(anatomy, id);
+
+export { TRACK_KINDS, isTrackKind, retestDueAt, type TrackItem, type TrackPlan } from './train';
+/** Train tab over the bundled content — see src/data/train.ts. */
+export const train = {
+  /** One level of a track. */
+  plan: (trackId: string, level: TrackLevelNo) => trackPlanFor(anatomy, trackId, level),
+  /** All tracks of a kind at the trainee's levels, as one session. */
+  kindPlan: (kind: TrackKind, levels: Readonly<Record<string, { level: TrackLevelNo }>>) => kindPlanFor(anatomy, kind, levels),
+};
 
 export {
   CHECK_STAGES,

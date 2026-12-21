@@ -156,9 +156,9 @@ export const lowerDemos: Partial<Record<ExerciseId, DemoSpec>> = {
     focus: [{ at: sp('thighR', 0.4, 270), len: 13, wid: 6 }, { at: sp('pelvis', 0.4, 20), len: 8, wid: 5, tone: 'stab' }],
     keys: [
       key(pose(sitLong(), legs({ flex: 90, abd: 46, kn: 0, rot: 10, dorsi: -10 }), arms({ flex: 20, abd: 10, el: 0, ext: 80, pron: 90 })), 1.2, 0.6, 'Wide straddle · tilt the pelvis forward'),
-      key(pose(sitLong({ pitch: 32 }), legs({ flex: 58, abd: 46, kn: 0, rot: 10, dorsi: -10 }), { lumbar: { flex: 8 } }, arms({ flex: 75, abd: 10, el: 0, ext: 85, pron: 90 })), 1.8, 0.6, 'Walk the hands forward, long spine'),
-      key(pose(sitLong({ pitch: 32 }), legs({ flex: 58, abd: 46, kn: 0, rot: 10, dorsi: -10 }), { lumbar: { flex: 8 } }, arms({ flex: 120, abd: 10, el: 0, pron: 90 })), 1, 2.4, 'Lift the hands · hold the fold 3–5 s'),
-      key(pose(sitLong({ pitch: 36 }), legs({ flex: 54, abd: 46, kn: 0, rot: 10, dorsi: -10 }), { lumbar: { flex: 8 } }, arms({ flex: 78, abd: 10, el: 0, ext: 85, pron: 90 })), 1.2, 0.6, 'Hands down · sink 1–2 cm'),
+      key(pose(sitLong({ pitch: 32 }), legs({ flex: 122, abd: 46, kn: 0, rot: 10, dorsi: -10 }), { lumbar: { flex: 8 } }, arms({ flex: 75, abd: 10, el: 0, ext: 85, pron: 90 })), 1.8, 0.6, 'Walk the hands forward, long spine'),
+      key(pose(sitLong({ pitch: 32 }), legs({ flex: 122, abd: 46, kn: 0, rot: 10, dorsi: -10 }), { lumbar: { flex: 8 } }, arms({ flex: 120, abd: 10, el: 0, pron: 90 })), 1, 2.4, 'Lift the hands · hold the fold 3–5 s'),
+      key(pose(sitLong({ pitch: 36 }), legs({ flex: 126, abd: 46, kn: 0, rot: 10, dorsi: -10 }), { lumbar: { flex: 8 } }, arms({ flex: 84, abd: 10, el: 0, ext: 80, pron: 90 })), 1.2, 0.6, 'Hands down · sink 1–2 cm'),
     ],
   },
 
@@ -167,9 +167,9 @@ export const lowerDemos: Partial<Record<ExerciseId, DemoSpec>> = {
     support: ['butt', 'hands', 'shankR', 'shankL', 'footR', 'footL'],
     focus: [{ at: sp('thighR', 0.2, 0), len: 12, wid: 7, tone: 'stab' }, { at: sp('thighR', 0.55, 180), len: 12, wid: 6 }],
     keys: [
-      key(pose(sitLong({ pitch: 6 }), arms({ flex: 34, abd: 12, el: 0, ext: 80, pron: 90 }), legs({ flex: 84, kn: 0, dorsi: -8 })), 1.2, 0.6, 'Sit tall, pelvis tilted forward'),
-      key(pose(sitLong({ pitch: 6 }), arms({ flex: 34, abd: 12, el: 0, ext: 80, pron: 90 }), legs({ flex: 92, kn: 0, dorsi: -8 })), 1, 2.4, 'Lift both heels 2–5 cm · hold 3 s'),
-      key(pose(sitLong({ pitch: 6 }), arms({ flex: 34, abd: 12, el: 0, ext: 80, pron: 90 }), legs({ flex: 84, kn: 0, dorsi: -8 })), 1.4, 0.4, 'Lower slowly'),
+      key(pose(sitLong({ pitch: 6 }), arms({ flex: 34, abd: 12, el: 0, ext: 80, pron: 90 }), legs({ flex: 96, kn: 0, dorsi: -8 })), 1.2, 0.6, 'Sit tall, pelvis tilted forward'),
+      key(pose(sitLong({ pitch: 6 }), arms({ flex: 34, abd: 12, el: 0, ext: 80, pron: 90 }), legs({ flex: 100, kn: 0, dorsi: -8 })), 1, 2.4, 'Lift both heels 2–5 cm · hold 3 s'),
+      key(pose(sitLong({ pitch: 6 }), arms({ flex: 34, abd: 12, el: 0, ext: 80, pron: 90 }), legs({ flex: 96, kn: 0, dorsi: -8 })), 1.4, 0.4, 'Lower slowly'),
     ],
   },
 
@@ -182,7 +182,7 @@ export const lowerDemos: Partial<Record<ExerciseId, DemoSpec>> = {
     focus: [{ at: sp('shankR', 0.55, 180), len: 12, wid: 6 }],
     keys: [
       key(halfKneel({ legR: { flex: 92, kn: 92, dorsi: flatDorsi(92, 92) } }), 1.2, 0.5, 'Front foot a hand-width from the wall'),
-      key(halfKneel({ pitch: 4, legR: { flex: 72, kn: 116, dorsi: flatDorsi(116, 72, 4) }, legL: { flex: -24 } }), 1.6, 0.8, 'Knee to the wall, heel down'),
+      key(halfKneel({ pitch: 4, legR: { flex: 72, kn: 116, dorsi: flatDorsi(116, 72, 4) }, legL: { flex: -24, kn: 66 } }), 1.6, 0.8, 'Knee to the wall, heel down'),
       key(halfKneel({ legR: { flex: 92, kn: 92, dorsi: flatDorsi(92, 92) } }), 1.4, 0.3, 'and back'),
     ],
   },

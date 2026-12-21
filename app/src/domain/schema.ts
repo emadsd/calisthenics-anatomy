@@ -31,6 +31,7 @@ export type RedFlagId = `rf_${string}`;
 export type RegionId = `rg_${string}`;
 export type ProvocationId = `pv_${string}`;
 export type ConditionId = `cd_${string}`;
+export type TrackId = `tr_${string}`;
 
 export const isStructureId = (v: unknown): v is StructureId =>
   typeof v === 'string' && (v.startsWith('mus_') || v.startsWith('jnt_'));
@@ -536,6 +537,46 @@ export interface CalisthenicsSkill {
 
 // ─── Dataset ─────────────────────────────────────────────────────────────────────────────
 
+// ─── Training tracks (Train tab) ────────────────────────────────────────────────────────
+
+export type TrackKind = 'flexibility' | 'isometric' | 'strength';
+export type TrackLevelNo = 1 | 2 | 3;
+
+/** One answer of a track's level test: what you saw → which level you train at. */
+export interface TrackTestOption {
+  level: TrackLevelNo;
+  label: string;
+}
+
+export interface TrackLevel {
+  level: TrackLevelNo;
+  /** e.g. "Foundation". */
+  name: string;
+  /** What this level builds toward, in one line. */
+  goal: string;
+  /** In session order. Dosage overrides keep the level's dose (e.g. shorter holds at level 1). */
+  exercises: RoutineEntry[];
+  /** When to move up a level. */
+  nextStep: string;
+}
+
+/** A graded training path for one quality (e.g. hamstring flexibility · pike): a self-test that
+ *  places you at level 1–3, and the exercises for each level. */
+export interface TrainingTrack {
+  id: TrackId;
+  kind: TrackKind;
+  name: string;
+  summary: string;
+  structureIds: StructureId[];
+  /** The level test; its demo is the assessment's. */
+  test: { assessmentId: AssessmentId; question: string; options: TrackTestOption[] };
+  levels: TrackLevel[];
+  /** Calisthenics skills this track feeds. */
+  skillIds: SkillId[];
+  /** Retest after this many weeks. */
+  retestWeeks: number;
+}
+
 export interface Dataset {
   /** Content version (semver). Bump on any content change; persisted user data keeps IDs. */
   version: string;
@@ -551,4 +592,5 @@ export interface Dataset {
   redFlags: RedFlag[];
   provocations: ProvocationTest[];
   conditions: Condition[];
+  tracks: TrainingTrack[];
 }

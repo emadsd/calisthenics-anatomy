@@ -1,21 +1,24 @@
 /**
  * "Strengthen" — the first thing under the 3D card on every muscle page: the drills that load this
  * muscle (the first one playing its demo), a Start button that runs them set by set, or — for
- * muscles that aren't a strength target — why, and what to train instead.
+ * muscles that aren't a strength target — why, and what to train instead. Below: the Train-tab tracks
+ * that work this muscle, with your level on each.
  */
 import { Pressable, Text, View } from 'react-native';
 import { ExerciseCard } from '@/components/exercise/ExerciseCard';
 import { Card, Icon } from '@/components/ui/primitives';
-import { strengthPlan } from '@/data';
+import { anatomy, strengthPlan } from '@/data';
 import type { Muscle } from '@/domain/schema';
 import { buildSession, formatMinutes, sessionSeconds } from '@/features/session/buildSession';
+import { TrackLinks } from '@/features/train/trainUi';
 import { startSession } from '@/lib/navigation';
 import { palette, toneHex } from '@/theme/semantic';
 
 export function StrengthenCard({ muscle }: { muscle: Muscle }) {
   const plan = strengthPlan(muscle.id);
   const drills = plan.drills.length ? plan.drills : plan.instead;
-  if (!drills.length && !plan.note) return null;
+  const tracks = anatomy.tracks().filter((t) => t.structureIds.includes(muscle.id));
+  if (!drills.length && !plan.note && !tracks.length) return null;
   const minutes = drills.length
     ? formatMinutes(sessionSeconds(buildSession(drills.map((exercise) => ({ exercise, dosage: exercise.dosage })))))
     : null;
@@ -59,6 +62,13 @@ export function StrengthenCard({ muscle }: { muscle: Muscle }) {
       {drills.map((exercise, i) => (
         <ExerciseCard key={exercise.id} exercise={exercise} previewDemo={i === 0} source={{ structureId: muscle.id }} />
       ))}
+
+      {tracks.length ? (
+        <View className="gap-2">
+          <Text className="text-[11px] font-semibold uppercase tracking-[1.2px] text-fg-faint">Graded tracks · Train tab</Text>
+          <TrackLinks tracks={tracks} />
+        </View>
+      ) : null}
     </Card>
   );
 }

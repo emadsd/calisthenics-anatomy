@@ -17,6 +17,7 @@ import { buildSession, formatMinutes, sessionSeconds } from '@/features/session/
 import { cx } from '@/lib/cx';
 import { tapFeedback } from '@/lib/haptics';
 import { openStructure, startSession } from '@/lib/navigation';
+import { TrackLinks } from '@/features/train/trainUi';
 import { useUserStore } from '@/store/useUserStore';
 import { palette, toneClass, type Tone } from '@/theme/semantic';
 
@@ -61,6 +62,7 @@ export default function SkillsScreen() {
 
 function SkillCard({ skill, open, onToggle }: { skill: CalisthenicsSkill; open: boolean; onToggle: () => void }) {
   const redFlags = skill.redFlagIds.map((id) => anatomy.redFlag(id)).filter((f): f is RedFlag => f !== undefined);
+  const tracks = anatomy.tracks().filter((t) => t.skillIds.includes(skill.id));
   return (
     <Card className={cx('gap-3', open ? 'border-stab/40' : null)}>
       <Pressable
@@ -171,6 +173,12 @@ function SkillCard({ skill, open, onToggle }: { skill: CalisthenicsSkill; open: 
               ))}
             </View>
           </Disclosure>
+
+          {tracks.length ? (
+            <Disclosure title="Train for it" subtitle="Graded tracks — a 1-minute test picks your level" icon="trending-up-outline" tone="stab">
+              <TrackLinks tracks={tracks} />
+            </Disclosure>
+          ) : null}
 
           <RoutineBlocks skill={skill} />
           <View className="mt-2">

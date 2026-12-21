@@ -1,0 +1,477 @@
+import type { HoldDosage, TrainingTrack } from '../../../domain/schema';
+
+const hold = (sets: number, min: number, max: number, restSec: number, perSide = false, note?: string): HoldDosage => ({
+  kind: 'hold',
+  sets,
+  holdSec: { min, max },
+  perSide,
+  restSec,
+  ...(note ? { note } : {}),
+});
+
+/**
+ * The Train tab: graded paths for flexibility, isometric holds and strength. Each track has a self-test
+ * whose answer places the trainee at level 1–3; each level lists its exercises in session order.
+ */
+export const tracks: TrainingTrack[] = [
+  // ═══ FLEXIBILITY ═════════════════════════════════════════════════════════════════════
+  {
+    id: 'tr_flex_pike',
+    kind: 'flexibility',
+    name: 'Pike & Hamstrings',
+    summary: 'Fold with straight knees — for the L-sit, the V-sit and the press to handstand.',
+    structureIds: ['mus_biceps_femoris', 'mus_medial_hamstrings', 'mus_gastrocnemius', 'mus_iliopsoas'],
+    test: {
+      assessmentId: 'as_toe_touch',
+      question: 'Standing, knees straight: where do your fingertips reach?',
+      options: [
+        { level: 1, label: 'Above my ankles' },
+        { level: 2, label: 'My ankles or toes' },
+        { level: 3, label: 'Palms flat on the floor' },
+      ],
+    },
+    levels: [
+      {
+        level: 1,
+        name: 'Foundation',
+        goal: 'Fingertips to the toes with straight knees.',
+        exercises: [{ exerciseId: 'ex_flex_strap_hamstring' }, { exerciseId: 'ex_mob_active_pike_compression', note: 'Small lifts are fine — they count.' }],
+        nextStep: 'Move up when your fingertips reach your toes with straight knees.',
+      },
+      {
+        level: 2,
+        name: 'Fold',
+        goal: 'Palms flat on the floor.',
+        exercises: [{ exerciseId: 'ex_flex_seated_pike' }, { exerciseId: 'ex_mob_active_pike_compression' }],
+        nextStep: 'Move up when your palms rest flat on the floor with straight knees.',
+      },
+      {
+        level: 3,
+        name: 'Compression',
+        goal: 'Chest to thighs and a strong compression for the press to handstand.',
+        exercises: [{ exerciseId: 'ex_flex_elevated_pike' }, { exerciseId: 'ex_mob_active_pike_compression' }],
+        nextStep: 'Keep it up 2–3 times a week to hold the range; add it to a routine.',
+      },
+    ],
+    skillIds: ['sk_handstand'],
+    retestWeeks: 4,
+  },
+  {
+    id: 'tr_flex_straddle',
+    kind: 'flexibility',
+    name: 'Straddle & Pancake',
+    summary: 'Open the inner thighs for the straddle, the pancake and the middle split.',
+    structureIds: ['mus_adductor_magnus', 'mus_adductor_longus', 'mus_gracilis', 'mus_medial_hamstrings', 'jnt_hip'],
+    test: {
+      assessmentId: 'as_straddle_sit',
+      question: 'Sitting in a straddle with straight legs and a tall back: how wide?',
+      options: [
+        { level: 1, label: 'Under 90°, or I roll back' },
+        { level: 2, label: 'About 90°, sitting tall' },
+        { level: 3, label: 'Over 120° and I can lean forward' },
+      ],
+    },
+    levels: [
+      {
+        level: 1,
+        name: 'Foundation',
+        goal: 'A 90° straddle with the pelvis upright.',
+        exercises: [{ exerciseId: 'ex_mob_adductor_rockback' }, { exerciseId: 'ex_flex_frog_stretch' }],
+        nextStep: 'Move up when you sit tall in a 90° straddle without your hands.',
+      },
+      {
+        level: 2,
+        name: 'Open',
+        goal: 'A wide straddle with the chest moving forward.',
+        exercises: [{ exerciseId: 'ex_flex_frog_stretch' }, { exerciseId: 'ex_mob_pancake_active' }],
+        nextStep: 'Move up when you can lean your chest forward in a 120° straddle.',
+      },
+      {
+        level: 3,
+        name: 'Pancake',
+        goal: 'Chest toward the floor in a wide straddle.',
+        exercises: [{ exerciseId: 'ex_mob_pancake_active' }, { exerciseId: 'ex_flex_pancake_good_morning' }],
+        nextStep: 'Keep it up 2–3 times a week; pair it with the pike track for the press.',
+      },
+    ],
+    skillIds: ['sk_pancake'],
+    retestWeeks: 4,
+  },
+  {
+    id: 'tr_flex_split',
+    kind: 'flexibility',
+    name: 'Front Split & Hip Flexors',
+    summary: 'The front of the back hip and the hamstrings of the front leg — toward a front split.',
+    structureIds: ['mus_iliopsoas', 'mus_rectus_femoris', 'mus_biceps_femoris', 'mus_medial_hamstrings'],
+    test: {
+      assessmentId: 'as_thomas_test',
+      question: 'Lying back at the end of a bench, one knee hugged: where does the hanging thigh sit?',
+      options: [
+        { level: 1, label: 'Well above the bench' },
+        { level: 2, label: 'Level, but the knee straightens or drifts out' },
+        { level: 3, label: 'Level, knee bent 80° or more' },
+      ],
+    },
+    levels: [
+      {
+        level: 1,
+        name: 'Foundation',
+        goal: 'Hip flexors long enough for an upright lunge.',
+        exercises: [{ exerciseId: 'ex_flex_half_kneeling_hip_flexor' }, { exerciseId: 'ex_flex_strap_hamstring' }],
+        nextStep: 'Move up when the hanging thigh rests level with the bench.',
+      },
+      {
+        level: 2,
+        name: 'Lengthen',
+        goal: 'Rectus femoris length and active control at the end of the range.',
+        exercises: [{ exerciseId: 'ex_mob_couch_stretch_active' }, { exerciseId: 'ex_flex_seated_pike' }],
+        nextStep: 'Move up when the thigh is level and the knee bends to 80°.',
+      },
+      {
+        level: 3,
+        name: 'Split',
+        goal: 'Sliding toward the floor in a supported front split.',
+        exercises: [{ exerciseId: 'ex_mob_couch_stretch_active' }, { exerciseId: 'ex_flex_split_slides' }],
+        nextStep: 'Lower the blocks over the weeks; keep the hips square.',
+      },
+    ],
+    skillIds: [],
+    retestWeeks: 4,
+  },
+  {
+    id: 'tr_flex_shoulder',
+    kind: 'flexibility',
+    name: 'Overhead Shoulders',
+    summary: 'Arms straight overhead without arching — the handstand line.',
+    structureIds: ['mus_latissimus_dorsi', 'mus_teres_major', 'jnt_thoracic_spine', 'mus_serratus_anterior', 'mus_lower_trapezius'],
+    test: {
+      assessmentId: 'as_wall_flexion',
+      question: 'Back to the wall, lower back flat: can your thumbs touch the wall overhead?',
+      options: [
+        { level: 1, label: 'No — they stop well short' },
+        { level: 2, label: 'Only if my back arches or elbows bend' },
+        { level: 3, label: 'Yes, back flat and elbows straight' },
+      ],
+    },
+    levels: [
+      {
+        level: 1,
+        name: 'Foundation',
+        goal: 'Lats and upper back loose enough for a straight overhead reach.',
+        exercises: [{ exerciseId: 'ex_flex_puppy_stretch' }, { exerciseId: 'ex_mob_wall_slide_liftoff' }],
+        nextStep: 'Move up when your thumbs reach the wall, even with a small arch.',
+      },
+      {
+        level: 2,
+        name: 'Open',
+        goal: 'Thumbs to the wall with the ribs down.',
+        exercises: [{ exerciseId: 'ex_flex_bench_lat_stretch' }, { exerciseId: 'ex_mob_wall_facing_liftoff' }],
+        nextStep: 'Move up when your thumbs touch with the back flat and elbows straight.',
+      },
+      {
+        level: 3,
+        name: 'Overhead strength',
+        goal: 'Owning the end range under load — ready for handstand work.',
+        exercises: [
+          { exerciseId: 'ex_flex_bench_lat_stretch' },
+          { exerciseId: 'ex_mob_wall_facing_liftoff' },
+          { exerciseId: 'ex_iso_dead_hang', dosage: hold(3, 30, 45, 60) },
+        ],
+        nextStep: 'Keep it up 2–3 times a week alongside your handstand practice.',
+      },
+    ],
+    skillIds: ['sk_handstand'],
+    retestWeeks: 4,
+  },
+  {
+    id: 'tr_flex_ankle',
+    kind: 'flexibility',
+    name: 'Ankles & Deep Squat',
+    summary: 'Bent-knee ankle range for a deep squat and, later, the pistol.',
+    structureIds: ['jnt_ankle', 'mus_soleus', 'mus_gastrocnemius', 'mus_tibialis_anterior', 'jnt_hip'],
+    test: {
+      assessmentId: 'as_knee_to_wall',
+      question: 'Knee-to-wall, heel down: how far is your big toe from the wall?',
+      options: [
+        { level: 1, label: 'Under 5 cm' },
+        { level: 2, label: '5–10 cm' },
+        { level: 3, label: '10 cm or more' },
+      ],
+    },
+    levels: [
+      {
+        level: 1,
+        name: 'Foundation',
+        goal: 'Knee 5 cm past the toes with the heel down.',
+        exercises: [{ exerciseId: 'ex_mob_knee_to_wall' }],
+        nextStep: 'Move up at 5 cm on both sides.',
+      },
+      {
+        level: 2,
+        name: 'Squat',
+        goal: 'A relaxed deep squat with the heels down.',
+        exercises: [{ exerciseId: 'ex_mob_knee_to_wall' }, { exerciseId: 'ex_mob_deep_squat_breathing' }],
+        nextStep: 'Move up at 10 cm, within about 2 cm side to side.',
+      },
+      {
+        level: 3,
+        name: 'Strong range',
+        goal: 'Strength at the new range — the shins ready for pistols.',
+        exercises: [{ exerciseId: 'ex_mob_deep_squat_breathing' }, { exerciseId: 'ex_stab_tibialis_raise' }],
+        nextStep: 'Keep it up and start the leg strength track.',
+      },
+    ],
+    skillIds: [],
+    retestWeeks: 4,
+  },
+
+  // ═══ ISOMETRICS ══════════════════════════════════════════════════════════════════════
+  {
+    id: 'tr_iso_core',
+    kind: 'isometric',
+    name: 'Core Holds',
+    summary: 'Plank, hollow body and tuck L-sit — the rigid trunk every skill needs.',
+    structureIds: ['mus_rectus_abdominis', 'mus_transversus_abdominis', 'mus_external_oblique', 'mus_internal_oblique', 'mus_iliopsoas'],
+    test: {
+      assessmentId: 'as_hollow_hold',
+      question: 'Hollow body hold with the lower back down: how long?',
+      options: [
+        { level: 1, label: 'Under 15 s' },
+        { level: 2, label: '15–30 s' },
+        { level: 3, label: '30 s or more' },
+      ],
+    },
+    levels: [
+      {
+        level: 1,
+        name: 'Foundation',
+        goal: 'A 40 s plank and a controlled dead bug.',
+        exercises: [{ exerciseId: 'ex_iso_forearm_plank' }, { exerciseId: 'ex_stab_dead_bug' }],
+        nextStep: 'Move up when a 40 s plank stays straight and the dead bug back stays down.',
+      },
+      {
+        level: 2,
+        name: 'Hollow',
+        goal: 'A 30 s hollow hold, back flat.',
+        exercises: [{ exerciseId: 'ex_stab_hollow_body_hold' }, { exerciseId: 'ex_stab_side_plank' }],
+        nextStep: 'Move up at a 30 s hollow hold with the lower back down.',
+      },
+      {
+        level: 3,
+        name: 'Compression',
+        goal: 'Straight-arm support with the knees up — on the way to the L-sit.',
+        exercises: [{ exerciseId: 'ex_stab_hollow_body_hold' }, { exerciseId: 'ex_iso_tuck_l_sit' }],
+        nextStep: 'At 20 s tuck L-sits, extend one leg at a time.',
+      },
+    ],
+    skillIds: ['sk_planche', 'sk_front_lever', 'sk_handstand'],
+    retestWeeks: 3,
+  },
+  {
+    id: 'tr_iso_hang',
+    kind: 'isometric',
+    name: 'Hangs & Grip',
+    summary: 'From a dead hang to holding the top of a pull-up — grip and shoulder strength.',
+    structureIds: ['mus_latissimus_dorsi', 'mus_wrist_flexors', 'mus_lower_trapezius', 'mus_biceps_brachii'],
+    test: {
+      assessmentId: 'as_dead_hang',
+      question: 'Dead hang, feet off the floor: how long?',
+      options: [
+        { level: 1, label: 'Under 20 s' },
+        { level: 2, label: '20–60 s' },
+        { level: 3, label: '60 s or more' },
+      ],
+    },
+    levels: [
+      {
+        level: 1,
+        name: 'Foundation',
+        goal: 'A relaxed 30 s hang.',
+        exercises: [{ exerciseId: 'ex_iso_dead_hang', dosage: hold(4, 10, 20, 60, false, 'Feet on a box or the floor can take some weight.') }],
+        nextStep: 'Move up when you can hang 30 s without your feet.',
+      },
+      {
+        level: 2,
+        name: 'Active',
+        goal: 'A 60 s hang and the shoulder blades pulled down on demand.',
+        exercises: [{ exerciseId: 'ex_iso_dead_hang', dosage: hold(3, 30, 45, 60) }, { exerciseId: 'ex_iso_active_hang' }],
+        nextStep: 'Move up at a 60 s dead hang.',
+      },
+      {
+        level: 3,
+        name: 'Top hold',
+        goal: 'Holding the chin over the bar for 20 s.',
+        exercises: [{ exerciseId: 'ex_iso_active_hang' }, { exerciseId: 'ex_iso_flexed_arm_hang' }],
+        nextStep: 'Pair with the pull strength track.',
+      },
+    ],
+    skillIds: ['sk_front_lever', 'sk_muscle_up'],
+    retestWeeks: 3,
+  },
+  {
+    id: 'tr_iso_legs',
+    kind: 'isometric',
+    name: 'Leg Holds',
+    summary: 'Wall sits and split-squat holds — knee-friendly leg strength.',
+    structureIds: ['mus_vastus_lateralis', 'mus_vastus_medialis', 'mus_rectus_femoris', 'mus_gluteus_maximus'],
+    test: {
+      assessmentId: 'as_wall_sit',
+      question: 'Wall sit, thighs level: how long?',
+      options: [
+        { level: 1, label: 'Under 30 s' },
+        { level: 2, label: '30–90 s' },
+        { level: 3, label: '90 s or more' },
+      ],
+    },
+    levels: [
+      {
+        level: 1,
+        name: 'Foundation',
+        goal: 'A 60 s wall sit.',
+        exercises: [{ exerciseId: 'ex_iso_wall_sit', dosage: hold(3, 20, 30, 60, false, 'Higher on the wall — knees bent to about 45°.') }],
+        nextStep: 'Move up when 60 s feels steady at that height.',
+      },
+      {
+        level: 2,
+        name: 'Deep',
+        goal: 'A 90 s wall sit and one-leg control.',
+        exercises: [{ exerciseId: 'ex_iso_wall_sit', dosage: hold(3, 30, 60, 60, false, 'Thighs level with the floor.') }, { exerciseId: 'ex_iso_split_squat_hold' }],
+        nextStep: 'Move up at a 90 s wall sit.',
+      },
+      {
+        level: 3,
+        name: 'Single leg',
+        goal: 'Strong holds on one leg.',
+        exercises: [{ exerciseId: 'ex_iso_split_squat_hold', dosage: hold(3, 45, 60, 60, true) }, { exerciseId: 'ex_stab_single_leg_bridge' }],
+        nextStep: 'Pair with the leg strength track.',
+      },
+    ],
+    skillIds: [],
+    retestWeeks: 3,
+  },
+
+  // ═══ STRENGTH ════════════════════════════════════════════════════════════════════════
+  {
+    id: 'tr_str_push',
+    kind: 'strength',
+    name: 'Push Strength',
+    summary: 'From incline to decline push-ups — the base for dips, handstand push-ups and planche.',
+    structureIds: ['mus_pectoralis_major', 'mus_triceps_brachii', 'mus_deltoid', 'mus_serratus_anterior'],
+    test: {
+      assessmentId: 'as_max_pushups',
+      question: 'Clean push-ups in a row: how many?',
+      options: [
+        { level: 1, label: 'Fewer than 5' },
+        { level: 2, label: '5–15' },
+        { level: 3, label: '15 or more' },
+      ],
+    },
+    levels: [
+      {
+        level: 1,
+        name: 'Foundation',
+        goal: '15 incline push-ups with a straight body.',
+        exercises: [{ exerciseId: 'ex_str_incline_pushup' }],
+        nextStep: 'Lower the surface as it gets easy; move up at 5 floor push-ups.',
+      },
+      {
+        level: 2,
+        name: 'Floor',
+        goal: '15 clean push-ups with control.',
+        exercises: [{ exerciseId: 'ex_stab_tempo_pushup' }],
+        nextStep: 'Move up at 15 clean reps.',
+      },
+      {
+        level: 3,
+        name: 'Overload',
+        goal: 'More weight on the hands and shoulders.',
+        exercises: [{ exerciseId: 'ex_str_decline_pushup' }, { exerciseId: 'ex_stab_tempo_pushup' }],
+        nextStep: 'Next: pike push-ups and dips.',
+      },
+    ],
+    skillIds: ['sk_planche', 'sk_handstand'],
+    retestWeeks: 3,
+  },
+  {
+    id: 'tr_str_pull',
+    kind: 'strength',
+    name: 'Pull Strength',
+    summary: 'Rows and slow negatives to the first pull-up, then more.',
+    structureIds: ['mus_latissimus_dorsi', 'mus_biceps_brachii', 'mus_brachialis', 'mus_lower_trapezius', 'mus_middle_trapezius', 'mus_rhomboids'],
+    test: {
+      assessmentId: 'as_max_pullups',
+      question: 'Strict pull-ups in a row: how many?',
+      options: [
+        { level: 1, label: 'None yet' },
+        { level: 2, label: '1–5' },
+        { level: 3, label: '6 or more' },
+      ],
+    },
+    levels: [
+      {
+        level: 1,
+        name: 'Foundation',
+        goal: '12 incline rows and active shoulder blades.',
+        exercises: [{ exerciseId: 'ex_stab_scap_pullup' }, { exerciseId: 'ex_str_incline_row' }],
+        nextStep: 'Move up at 3 × 12 rows with your body close to horizontal.',
+      },
+      {
+        level: 2,
+        name: 'First pull-up',
+        goal: 'Slow 5 s negatives → your first strict pull-up.',
+        exercises: [{ exerciseId: 'ex_stab_scap_pullup' }, { exerciseId: 'ex_str_negative_pullup' }, { exerciseId: 'ex_str_incline_row' }],
+        nextStep: 'Move up at 6 strict pull-ups.',
+      },
+      {
+        level: 3,
+        name: 'Volume',
+        goal: 'More clean reps, toward 10–12.',
+        exercises: [{ exerciseId: 'ex_str_pullup' }, { exerciseId: 'ex_str_negative_pullup', dosage: { kind: 'reps', sets: 2, reps: { min: 3, max: 4 }, perSide: false, tempo: '5 s down', restSec: 90, note: 'After the pull-ups, while fresh enough to control the way down.' } }],
+        nextStep: 'Next: front lever and muscle-up progressions.',
+      },
+    ],
+    skillIds: ['sk_front_lever', 'sk_muscle_up'],
+    retestWeeks: 3,
+  },
+  {
+    id: 'tr_str_legs',
+    kind: 'strength',
+    name: 'Leg Strength',
+    summary: 'Squat to a box, split squats, then one leg — the road to the pistol squat.',
+    structureIds: ['mus_vastus_lateralis', 'mus_vastus_medialis', 'mus_gluteus_maximus', 'mus_gluteus_medius'],
+    test: {
+      assessmentId: 'as_sit_to_stand',
+      question: 'Sit to a chair and stand up on one leg: how many clean reps?',
+      options: [
+        { level: 1, label: 'I can’t stand up on one leg' },
+        { level: 2, label: '1–4, or my knee caves in' },
+        { level: 3, label: '5 or more on each leg' },
+      ],
+    },
+    levels: [
+      {
+        level: 1,
+        name: 'Foundation',
+        goal: '12 controlled box squats.',
+        exercises: [{ exerciseId: 'ex_str_box_squat' }],
+        nextStep: 'Lower the box as it gets easy; move up when you can stand up on one leg.',
+      },
+      {
+        level: 2,
+        name: 'Split',
+        goal: 'One leg doing most of the work.',
+        exercises: [{ exerciseId: 'ex_stab_split_squat' }, { exerciseId: 'ex_str_box_squat' }],
+        nextStep: 'Move up at 5 single-leg sit-to-stands on each leg.',
+      },
+      {
+        level: 3,
+        name: 'Single leg',
+        goal: 'Lower boxes, toward a full pistol squat.',
+        exercises: [{ exerciseId: 'ex_str_box_pistol' }, { exerciseId: 'ex_stab_split_squat' }],
+        nextStep: 'Lower the box a few centimetres at a time; keep the ankle track going.',
+      },
+    ],
+    skillIds: [],
+    retestWeeks: 3,
+  },
+];

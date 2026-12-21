@@ -1,20 +1,14 @@
 /** Demos — strength pack. Working side = right (nearest the default camera). */
-import { arms, flatDorsi, key, kneel, legs, plank, prone, quadruped, reach, sitChair, sitLong, sp, stand } from '../../../demo/poses';
+import { arms, key, kneel, legs, plank, prone, quadruped, reach, sitChair, sitLong, sp, stand } from '../../../demo/poses';
 import type { DemoSpec, Pose } from '../../../demo/types';
 import type { ExerciseId } from '../../../domain/schema';
-import { BENCH_SEAT, UPPER, benchUnder } from './common';
+import { BENCH_SEAT, UPPER, benchUnder, splitStance } from './common';
 
 /** Seated, right forearm along the thigh, wrist just past the knee (`pron`: 90 thumb up, 175 palm down). */
 const forearmOnThigh = (pron: number, ...o: Pose[]) => sitChair({ armR: { flex: 18, abd: 10, el: 86, pron } }, ...o);
 
 /** Elbow pinned at the side, bent 90°, hand gripping a band (`rot` + turns the forearm out). */
 const elbowAtSide = (rot: number): Pose => ({ armR: { abd: 4, el: 90, rot, pron: 90, grip: 0.9 } });
-
-/** Split stance, right foot forward, left heel up. */
-const splitStance = (frontFlex: number, frontKn: number, backFlex: number, backKn: number, backDorsi: number): Pose => ({
-  legR: { flex: frontFlex, kn: frontKn, dorsi: flatDorsi(frontKn, frontFlex), abd: 4 },
-  legL: { flex: backFlex, kn: backKn, dorsi: backDorsi, toe: 55, abd: 4 },
-});
 
 /** Tall kneeling leaning `lean` degrees (+ forward, − back) about the knees; shins stay flat. */
 const kneelLean = (lean: number, ...o: Pose[]) => kneel({ pitch: lean }, legs({ kn: 90 - lean }), ...o);

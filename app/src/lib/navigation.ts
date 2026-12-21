@@ -37,7 +37,13 @@ export function openInBodyMap(id: StructureId, triggerPointId?: TriggerPointId):
   });
 }
 
-/** Start the guided set-by-set player for a routine (rt_…) or a skill's prehab routine (sk_…). */
+/** A Train track: its level test, levels and exercises. Root stack route, like structure detail. */
+export function openTrack(id: string): void {
+  router.push({ pathname: '/track/[id]', params: { id } });
+}
+
+/** Start the guided set-by-set player: a routine (rt_…), skill prehab (sk_…), Strengthen (st_…), check
+ *  plan (ck_…), Train track at the trainee's level (tr_…) or every tested track of a kind (tk_<kind>). */
 export function startSession(id: string): void {
   router.push({ pathname: '/session/[id]', params: { id } });
 }

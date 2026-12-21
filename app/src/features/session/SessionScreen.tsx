@@ -10,7 +10,7 @@ import { AccessibilityInfo, Alert, AppState, Pressable, ScrollView, Text, View }
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExerciseDemo } from '@/components/exercise/ExerciseDemo';
 import { Badge, EmptyState, Icon } from '@/components/ui/primitives';
-import { anatomy, check, isCheckSubjectId, strengthPlan } from '@/data';
+import { TRACK_KINDS, anatomy, check, isCheckSubjectId, isTrackKind, strengthPlan, train, type TrackItem } from '@/data';
 import type { Exercise, ExerciseCategory } from '@/domain/schema';
 import { cx } from '@/lib/cx';
 import { formatAmount, formatDosage } from '@/lib/format';
@@ -65,6 +65,8 @@ function withRules(title: string, items: SessionItem[], planSubjectId?: string):
   return { title, items: ruled.items, changes: ruled.changes };
 }
 
+const asItem = ({ exercise, dosage }: TrackItem): SessionItem => ({ exercise, dosage });
+
 function useSource(id: string): Source | null {
   const routine = useUserStore((s) => s.routines.find((r) => r.id === id));
   const saved = useUserStore((s) => (id.startsWith('ck_') ? s.checks[id.slice(3)] : undefined));
@@ -98,6 +100,21 @@ function useSource(id: string): Source | null {
       const drills = plan.drills.length ? plan.drills : plan.instead;
       if (!drills.length) return null;
       return withRules(`Strengthen · ${structure.name}`, orderItems(drills.map((exercise) => ({ exercise, dosage: exercise.dosage }))));
+    }
+    if (id.startsWith('tr_')) {
+      // One Train track at the trainee's level (level 1 until they've tested or picked one).
+      const plan = train.plan(id, useUserStore.getState().trackLevels[id]?.level ?? 1);
+      if (!plan?.items.length) return null;
+      return withRules(`${plan.track.name} · Level ${plan.level.level}`, orderItems(plan.items.map(asItem)));
+    }
+    if (id.startsWith('tk_')) {
+      // Every track of one kind the trainee has a level for, as one session.
+      const kind = id.slice(3);
+      if (!isTrackKind(kind)) return null;
+      const { plans, items } = train.kindPlan(kind, useUserStore.getState().trackLevels);
+      if (!items.length) return null;
+      const label = TRACK_KINDS.find((k) => k.kind === kind)?.label ?? 'Train';
+      return withRules(`${label} · ${plans.length} track${plans.length === 1 ? '' : 's'}`, orderItems(items.map(asItem)));
     }
     if (!routine) return null;
     const items = routine.items
@@ -144,7 +161,13 @@ export default function SessionScreen() {
           <EmptyState
             icon="list-outline"
             title="Nothing to run"
-            body={ruledOut ? 'Every exercise here was left out because of your recent checks.' : 'This routine is empty or was deleted. Add exercises in My Routines first.'}
+            body={
+              ruledOut
+                ? 'Every exercise here was left out because of your recent checks.'
+                : id.startsWith('tk_')
+                  ? 'Take the level test on a track first — this session trains every track you have a level for.'
+                  : 'This routine is empty or was deleted. Add exercises in My Routines first.'
+            }
           />
           {ruledOut ? <ChangesCard changes={source.changes} /> : null}
         </View>

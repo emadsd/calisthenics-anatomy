@@ -1,15 +1,27 @@
-# Calisthenics Anatomy — milestone 5: “Find your cause”, a guided check
+# Calisthenics Anatomy — milestone 6: Train, graded to your level
 
 Trigger points, referred pain, kinetic chains, strengthening and skill prehab for calisthenics athletes, on an
 interactive 3D body covering head to ankle. A guided check now works out **which** of the possible causes is yours —
 movements with demonstrations, pressing the trigger points, a self-test for every driver — and builds a plan from
-what tested positive. Every drill and test is animated, any plan plays set by set, and the 3D body can be swapped for
-the Z-Anatomy atlas.
+what tested positive. The **Train** tab adds graded flexibility, isometric and strength tracks: a one-minute self-test
+puts you at level 1–3 and the level decides the exercises. Every drill and test is animated, any plan plays set by
+set, and the 3D body can be swapped for the Z-Anatomy atlas.
 Expo · TypeScript · Expo Router · NativeWind v4 · three.js on expo-gl · react-native-svg · Zustand (offline-first).
 
 ![Preview](docs/screenshots/preview-grid.png)
 
-## What's new in milestone 5
+## What's new in milestone 6 — the Train tab
+
+| | Deliverable | Where |
+|---|---|---|
+| Tracks | **11 graded tracks** in three kinds — *Flexibility*: Pike & Hamstrings, Straddle & Pancake, Front Split & Hip Flexors, Overhead Shoulders, Ankles & Deep Squat · *Isometric*: Core Holds, Hangs & Grip, Leg Holds · *Strength*: Push, Pull, Legs. Each has three levels with a goal, the exercises at that level's dose and when to move up | `src/data/seed/train/tracks.ts` |
+| Level test | **A one-minute self-test per track** with an animated demo (toe touch, straddle sit, Thomas test, wall flexion, knee-to-wall, hollow hold, dead hang, wall sit, max push-ups, max pull-ups, single-leg sit-to-stand); the answer sets your level. *Retest every 3–4 weeks* is tracked, and training another level makes it yours | `src/features/train/TrackScreen.tsx` |
+| Sessions | **Start a level** runs it set by set; **Today's session** runs every track of a kind you have a level for (each exercise once). Skill cards (*Train for it*) and muscle pages (*Graded tracks*) link to the matching tracks | `src/data/train.ts`, `src/features/session/SessionScreen.tsx` |
+| Drills | **23 new drills with demos** — 9 stretches (strap hamstring, seated and elevated pike, frog, straddle good morning, half-kneeling hip flexor, supported split slides, puppy, bench lat), 7 holds (forearm plank, tuck L-sit, dead/active/flexed-arm hang, wall sit, split-squat hold) and 7 strength progressions (incline/decline push-up, incline row, negative and strict pull-up, box squat, single-leg box squat) | `src/data/seed/train/exercises.ts`, `src/data/seed/demos/train.ts` |
+| Demos | **Fixed**: feet tilted whenever the body leaned (wall tibialis raises showed the toes up at rest; knee-to-wall lifted the heel and the back knee), and the pancake fold floated off the floor | `src/demo/poses.ts`, `src/data/seed/demos/lower.ts` |
+| Saved data | Store **version 3** keeps your level per track (old data migrates, nothing lost) | `src/store/useUserStore.ts`, `src/store/migrate.ts` |
+
+## Milestone 5 — “Find your cause”, a guided check
 
 | | Deliverable | Where |
 |---|---|---|
@@ -32,8 +44,8 @@ Milestone 4 added the realistic look, the Strengthen card, 15 strengthening dril
 3 the animated demos and the set-by-set player.
 
 Totals: **89 structures** (84 muscles + spine, hip, ankle, wrist), 110 trigger points, 58 pain zones, 42 kinetic
-links (40 with a self-test), 97 drills with demos (36 strengthening), 23 self-tests and 10 movement questions with
-demos, 4 non-muscle sources, 21 red flags, 5 skills.
+links (40 with a self-test), 120 drills with demos (50 strengthening), 29 self-tests and 10 movement questions with
+demos, 4 non-muscle sources, 21 red flags, 5 skills, 11 Train tracks (33 levels).
 
 Architecture, the 3D pipeline, the demo engine, the guided check and the atlas import:
 [`ARCHITECTURE.md`](ARCHITECTURE.md). Importing Z-Anatomy step by step: [`tools/atlas/README.md`](tools/atlas/README.md).
@@ -108,13 +120,18 @@ npm pkg set main=expo-router/entry
 | `npm run build:scene` | regenerate the shipped 3D scene after editing models, anchors or zone volumes |
 | `npm run check:3d` | pack round-trip, picking smoke test, zone heat coverage, timings |
 | `npm run check:demos` | every drill, self-test and movement question has a demo; every demo solves over its whole loop — nothing through the floor, planted hands and feet stay put, cues fit |
-| `npm run check:session` | every drill and every skill routine expands into a sane set-by-set session |
+| `npm run check:session` | every drill, skill routine, Strengthen card and Train level expands into a sane set-by-set session; check rules; saved-data migration |
 | `npm run check:checks` | the guided check: scripted answer sets land where they should (source, drivers, plan, red-flag stops, assess-first), and every muscle, joint and pain zone runs to a result with no repeated question and a plan under 25 min |
 | `npm run demo:sheets` | contact sheets of the demos (key poses + cues) as SVG, PNG too if `rsvg-convert` is installed; `-- pv_,as_` for the check's |
 | `npm run import:atlas -- <dir>` | import a Blender export of Z-Anatomy (see `tools/atlas/README.md`); `-- --remove` goes back to the built-in body |
 | `npm run check:atlas` | the whole atlas pipeline on a synthetic atlas: names, orientation, skeleton → segments, trigger points, zones, file round-trip |
 
 ## Try these flows
+
+- **Train → Flexibility → Pike & Hamstrings:** the level test plays its demo; answer *My ankles or toes* → *Your
+  level: 2 · Fold*, with the seated pike and the active pike lifts at level 2. **Start level 2** runs them (~5 min).
+  Back on the Train tab, *Today's flexibility* now runs every track you've tested. Tap *Level 3* and Start to train
+  there instead — it becomes your level; *Retest* takes the test again.
 
 - **Supraspinatus → *Is this your pain? Find your cause*:** Right → *None of these* → *Top of shoulder blade*. The
   side raise shows the painful arc in red (60–120°) and the top of the lift in amber; pick *Around shoulder height*.
@@ -170,13 +187,15 @@ Type-checks strictly; `validate:data`, `check:3d`, `check:demos`, `check:session
 pass with 0 errors. Screens were rendered from the real components in headless Chrome (the 3D views through a WebGL2
 stand-in that runs the app's own shaders, picking and packed scene), and a phone-size browser test played demos, ran a
 full guided session, a Strengthen session and a complete “Find your cause” check — Back, every stage, the result, its
-plan as a session, the marks on the Chain tab, and the check from a body-map pain area — and used the demo player:
+plan as a session, the marks on the Chain tab, and the check from a body-map pain area — the Train tab (level test,
+your level saved, switching levels, a level session and today's session), and used the demo player:
 drag to turn, the view buttons, freezing on a step, half speed and full screen (that test harness is not part of this
 kit). The atlas pipeline was run end to end on
 a synthetic atlas, including loading it in the app; **the real Z-Anatomy file could not be downloaded in the build
-environment**, so the Blender exporter has only been syntax-checked — read the import report on your first run. Nothing
-has been run on a device yet: check the first launch on iOS and Android — especially the 3D view, the demo frame rate
-on older phones (shading adds ~50 gradients a frame; see ARCHITECTURE.md §6 if it stutters) and, after an import, loading the atlas file (ARCHITECTURE.md §11).
+environment**, so the Blender exporter has only been syntax-checked — read the import report on your first run.
+The Android build (EAS) has been installed and run on a phone; iOS hasn't been tried. Watch the demo frame rate on
+older phones (shading adds ~50 gradients a frame; see ARCHITECTURE.md §6 if it stutters) and, after an import, loading
+the atlas file (ARCHITECTURE.md §11).
 
 ## About the models
 

@@ -7,7 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { migrateUserState } from './migrate';
-import type { Dosage, ExerciseId, SkillId, StructureId } from '@/domain/schema';
+import type { Dosage, ExerciseId, SkillId, StructureId, TrackLevelNo } from '@/domain/schema';
 
 export interface RoutineItem {
   exerciseId: ExerciseId;
@@ -47,7 +47,8 @@ export interface LoggedSet {
   skipped?: boolean;
 }
 
-/** A finished guided session — `sourceId` is a routine (rt_…), skill (sk_…), Strengthen (st_…) or check-plan (ck_…) ID. */
+/** A finished guided session — `sourceId` is a routine (rt_…), skill (sk_…), Strengthen (st_…), check-plan (ck_…),
+ *  Train track (tr_…) or Train-tab kind (tk_…) ID. */
 export interface SessionLog {
   sourceId: string;
   completedAt: number;
@@ -58,6 +59,15 @@ export interface SessionLog {
   /** Session effort, 1–10 (optional). */
   rpe?: number;
   sets?: LoggedSet[];
+}
+
+/** Where a trainee stands on a Train track (keyed by track ID). */
+export interface TrackProgress {
+  level: TrackLevelNo;
+  /** When the level was last set, by the self-test or by hand. */
+  updatedAt: number;
+  /** When the self-test last placed the trainee (absent if the level was only chosen by hand). */
+  testedAt?: number;
 }
 
 /** What `annotateSession` may fill in after a session is logged. */
@@ -74,6 +84,8 @@ interface UserState {
   checks: Record<string, SavedCheck>;
   /** Earlier checks per subject, newest first (the latest stays in `checks`). */
   checkHistory: Record<string, SavedCheck[]>;
+  /** Train tab: the trainee's level on each track they've tested or picked. */
+  trackLevels: Record<string, TrackProgress>;
 
   setHasHydrated: () => void;
   toggleFavorite: (id: StructureId) => void;
@@ -89,13 +101,15 @@ interface UserState {
   annotateSession: (completedAt: number, notes: SessionNotes) => void;
   saveCheck: (subjectId: string, answers: Record<string, string>) => void;
   deleteCheck: (subjectId: string) => void;
+  /** Sets a track level — `fromTest` when the self-test placed it (starts the retest clock). */
+  setTrackLevel: (trackId: string, level: TrackLevelNo, fromTest: boolean) => void;
 }
 
 const RECENT_LIMIT = 12;
 const SESSION_LIMIT = 60;
 const CHECK_HISTORY_LIMIT = 10;
-/** Persisted-state version: 1 = original · 2 = session details + check history. */
-export const STORE_VERSION = 2;
+/** Persisted-state version: 1 = original · 2 = session details + check history · 3 = Train track levels. */
+export const STORE_VERSION = 3;
 const DEFAULT_ROUTINE_NAME = 'My Prehab';
 
 const newId = (): string => `rt_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
@@ -111,6 +125,7 @@ export const useUserStore = create<UserState>()(
       sessions: [],
       checks: {},
       checkHistory: {},
+      trackLevels: {},
 
       setHasHydrated: () => set({ hasHydrated: true }),
 
@@ -214,13 +229,22 @@ export const useUserStore = create<UserState>()(
           delete checks[subjectId];
           return { checks };
         }),
+
+      setTrackLevel: (trackId, level, fromTest) =>
+        set((s) => {
+          const now = Date.now();
+          const testedAt = fromTest ? now : s.trackLevels[trackId]?.testedAt;
+          return {
+            trackLevels: { ...s.trackLevels, [trackId]: { level, updatedAt: now, ...(testedAt !== undefined ? { testedAt } : {}) } },
+          };
+        }),
     }),
     {
       name: 'calisthenics-anatomy/user',
       version: STORE_VERSION,
       storage: createJSONStorage(() => AsyncStorage),
       migrate: (persisted, version) => migrateUserState(persisted, version),
-      partialize: ({ favorites, recent, routines, activeRoutineId, sessions, checks, checkHistory }) => ({
+      partialize: ({ favorites, recent, routines, activeRoutineId, sessions, checks, checkHistory, trackLevels }) => ({
         favorites,
         recent,
         routines,
@@ -228,6 +252,7 @@ export const useUserStore = create<UserState>()(
         sessions,
         checks,
         checkHistory,
+        trackLevels,
       }),
       // The callback receives the rehydrated state (actions included) — no self-reference to the store.
       onRehydrateStorage: () => (state) => state?.setHasHydrated(),
@@ -256,3 +281,6 @@ export const useSavedCheck = (subjectId: string): SavedCheck | undefined => useU
 /** Earlier checks for a subject, newest first (empty array when none — a stable reference). */
 const NO_HISTORY: SavedCheck[] = [];
 export const useCheckHistory = (subjectId: string): SavedCheck[] => useUserStore((s) => s.checkHistory[subjectId] ?? NO_HISTORY);
+
+/** The trainee's progress on a Train track, or undefined when untested. */
+export const useTrackProgress = (trackId: string): TrackProgress | undefined => useUserStore((s) => s.trackLevels[trackId]);

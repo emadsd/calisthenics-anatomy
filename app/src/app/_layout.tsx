@@ -42,6 +42,8 @@ export default function RootLayout() {
           <Stack.Screen name="structure/[id]" />
           {/* Guided player: no swipe-back, so a stray edge swipe can't end a set. */}
           <Stack.Screen name="session/[id]" options={{ gestureEnabled: false, animation: 'slide_from_bottom' }} />
+          {/* A Train track (level test, levels, exercises) — pushed from the Train tab, skills or muscles. */}
+          <Stack.Screen name="track/[id]" />
           {/* Guided "Find your cause" check — a modal-style flow over any screen. */}
           <Stack.Screen name="check/[id]" options={{ animation: 'slide_from_bottom' }} />
         </Stack>

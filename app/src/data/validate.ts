@@ -31,6 +31,7 @@ const PREFIX: Record<Collection, string[]> = {
   redFlags: ['rf_'],
   provocations: ['pv_'],
   conditions: ['cd_'],
+  tracks: ['tr_'],
 };
 
 const isRange = (v: unknown): v is Range =>
@@ -66,6 +67,7 @@ export function validateDataset(ds: Dataset): ValidationReport {
     assessment: new Set<string>(ds.assessments.map((a) => a.id)),
     redFlag: new Set<string>(ds.redFlags.map((f) => f.id)),
     condition: new Set<string>(ds.conditions.map((c) => c.id)),
+    track: new Set<string>(ds.tracks.map((t) => t.id)),
   };
   const ref = (path: string, kind: keyof typeof has, id: string | undefined) => {
     if (id !== undefined && !has[kind].has(id)) error(path, `unknown ${kind} "${id}"`);
@@ -307,6 +309,34 @@ export function validateDataset(ds: Dataset): ValidationReport {
     if (!pointedConditions.has(c.id)) warn(path, 'no movement question points to it');
   }
 
+  // ── Training tracks ────────────────────────────────────────────────────────────────────
+  for (const t of ds.tracks) {
+    const path = `tracks.${t.id}`;
+    if (!t.structureIds.length) error(path, 'targets no structure');
+    t.structureIds.forEach((id) => ref(`${path}.structureIds`, 'structure', id));
+    t.skillIds.forEach((id) => ref(`${path}.skillIds`, 'skill', id));
+    ref(`${path}.test`, 'assessment', t.test.assessmentId);
+    const levels = t.levels.map((l) => l.level).join(',');
+    if (levels !== '1,2,3') error(`${path}.levels`, `needs levels 1, 2 and 3 in order (has ${levels})`);
+    const answered = new Set(t.test.options.map((o) => o.level));
+    if (answered.size !== 3 || t.test.options.length !== 3) error(`${path}.test`, 'needs exactly one answer per level');
+    if (!(t.retestWeeks >= 1)) error(`${path}.retestWeeks`, 'must be at least 1');
+    t.levels.forEach((l) => {
+      const lp = `${path}.levels[${l.level}]`;
+      if (!l.exercises.length) error(lp, 'no exercises');
+      const seen = new Set<string>();
+      l.exercises.forEach((entry) => {
+        ref(`${lp}.exercises`, 'exercise', entry.exerciseId);
+        if (seen.has(entry.exerciseId)) error(`${lp}.exercises`, `"${entry.exerciseId}" twice`);
+        seen.add(entry.exerciseId);
+        const e = exerciseById.get(entry.exerciseId);
+        // A track exercise should load at least one structure the track is about.
+        if (e && !e.targets.structureIds.some((id) => t.structureIds.includes(id)))
+          warn(`${lp}.exercises`, `"${entry.exerciseId}" targets none of the track's structures`);
+      });
+    });
+  }
+
   // ── Ranges: min ≤ max everywhere ───────────────────────────────────────────────────────
   const walk = (value: unknown, path: string) => {
     if (isRange(value)) {
@@ -330,6 +360,7 @@ export function validateDataset(ds: Dataset): ValidationReport {
     ...ds.skills.flatMap((s) => s.mobilityDemands.flatMap((d) => (d.assessmentId ? [d.assessmentId] : []))),
     ...ds.structures.flatMap((s) => (s.kind === 'joint' ? s.benchmarks.flatMap((b) => (b.assessmentId ? [b.assessmentId] : [])) : [])),
     ...ds.provocations.flatMap((t) => t.options.flatMap((o) => (o.answers ? [o.answers.assessmentId] : []))),
+    ...ds.tracks.map((t) => t.test.assessmentId),
   ]);
   for (const a of ds.assessments) if (!usedAssessments.has(a.id)) warn(`assessments.${a.id}`, 'never referenced');
 
