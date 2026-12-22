@@ -1,6 +1,9 @@
 /**
- * Animated demonstration: the demo mannequin (src/demo) drawn with react-native-svg at ~30 fps —
- * shaded limbs, a face, shoulder blades and spine on the back, gauges and push arrows.
+ * Animated demonstration: the demo mannequin (src/demo). The demo being played is drawn in 3D on the
+ * GPU (DemoSurface: lit body, floor shadows, the target area glowing on the skin, every display
+ * frame); the others show a still drawn with react-native-svg — shaded limbs, a face, shoulder
+ * blades and spine on the back, gauges and push arrows. If 3D can't start on a device, every demo
+ * keeps the 2D drawing (animated at ~30 fps) and the failure is reported.
  *
  * Controls (`controls`):
  *   none    — tap to pause / play (small previews)
@@ -12,7 +15,7 @@
  */
 import { useIsFocused } from 'expo-router';
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { AccessibilityInfo, Modal, PanResponder, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, Modal, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import { demoFor } from '@/data/seed/demos';
@@ -20,15 +23,24 @@ import { cueAt, drawFrame, frameAt, frameView, keyAt, keyTimes, prepareClip, typ
 import type { AssessmentId, ExerciseId, ProvocationId } from '@/domain/schema';
 import { cx } from '@/lib/cx';
 import { tapFeedback } from '@/lib/haptics';
+import { reportError } from '@/lib/report';
 import { palette } from '@/theme/semantic';
 import { Icon, type IconName } from '../ui/primitives';
+import { DemoSurface } from './DemoSurface';
 
 // ─── One animation at a time ─────────────────────────────────────────────────────────────
+// `activeToken` is the demo playing now. `glToken` is the demo holding the one 3D view: the last one
+// started (it keeps the 3D view when paused, so the picture doesn't change style), until another
+// starts or it unmounts. `glOff` turns 3D off for the session after a GL failure.
 let activeToken: object | null = null;
+let glToken: object | null = null;
+let glOff = false;
 const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((l) => l());
 const setActive = (t: object | null) => {
   activeToken = t;
-  listeners.forEach((l) => l());
+  if (t) glToken = t;
+  notify();
 };
 const subscribe = (l: () => void) => {
   listeners.add(l);
@@ -37,6 +49,10 @@ const subscribe = (l: () => void) => {
   };
 };
 const useActiveToken = () => useSyncExternalStore(subscribe, () => activeToken);
+const useGlToken = () => useSyncExternalStore(subscribe, () => (glOff ? null : glToken));
+
+/** The 3D view's background (a shade above the card, like a screen inside it). */
+const BG3D: readonly [number, number, number] = [0x0f / 255, 0x14 / 255, 0x1d / 255];
 
 /** Any demo id: an exercise (ex_…), a movement question (pv_…) or a self-test (as_…). */
 export type DemoId = ExerciseId | AssessmentId | ProvocationId;
@@ -222,7 +238,9 @@ export function ExerciseDemo({
     return () => {
       alive = false;
       sub.remove();
+      if (glToken === token) glToken = null;
       if (activeToken === token) setActive(null);
+      else notify();
     };
     // Mount-only: autoPlay is read once, like a video's autoplay attribute.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -236,8 +254,18 @@ export function ExerciseDemo({
   const focused = useIsFocused();
   const playing = !!clip && active && focused && current === token && !full;
 
+  // 3D: this demo holds the GPU view (and the screen is showing) → DemoSurface draws it; the 2D
+  // drawing stays underneath until the first 3D frame is up.
+  const glHolder = useGlToken();
+  const gl3d = !!clip && glHolder === token && focused && !full;
+  const [glReady, setGlReady] = useState(false);
   useEffect(() => {
-    if (!playing || !clip) return;
+    if (!gl3d) setGlReady(false);
+  }, [gl3d]);
+  const glDriven = gl3d && glReady;
+
+  useEffect(() => {
+    if (!playing || !clip || glDriven) return;
     let raf = 0;
     let last = Date.now();
     const tick = () => {
@@ -253,7 +281,7 @@ export function ExerciseDemo({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, clip]);
+  }, [playing, clip, glDriven]);
 
   // Drag sideways to turn the figure (vertical drags still scroll the page).
   const dragged = useRef(0);
@@ -284,8 +312,8 @@ export function ExerciseDemo({
 
   const view = useMemo(() => (clip ? viewFor(exerciseId, clip, aspect, cam) : null), [clip, exerciseId, aspect, cam]);
   const items = useMemo(
-    () => (clip && view ? drawFrame(clip, frameAt(clip, time), view, time, tone, { cam: cam ?? undefined, shade: SHADE }) : []),
-    [clip, view, time, tone, cam],
+    () => (clip && view && !glDriven ? drawFrame(clip, frameAt(clip, time), view, time, tone, { cam: cam ?? undefined, shade: SHADE }) : []),
+    [clip, view, time, tone, cam, glDriven],
   );
   const cues = useMemo(() => (clip ? clip.keys.map((k) => k.cue).filter((c): c is string => !!c) : []), [clip]);
   const times = useMemo(() => (clip ? keyTimes(clip) : []), [clip]);
@@ -318,6 +346,32 @@ export function ExerciseDemo({
           <SvgItems items={items} uid={uid} />
         </Svg>
       </View>
+      {gl3d ? (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: glReady ? 1 : 0 }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <DemoSurface
+            clip={clip}
+            view={view}
+            tone={tone}
+            cam={cam}
+            mirror={mirror}
+            playing={playing}
+            time={time}
+            speed={speed}
+            detailHands={view.h < 95}
+            background={BG3D}
+            onTime={(t) => {
+              timeRef.current = t;
+              setTime(t);
+            }}
+            onReady={() => setGlReady(true)}
+            onFailure={(reason) => {
+              glOff = true;
+              reportError(new Error(`3D demo: ${reason}`));
+              notify();
+            }}
+          />
+        </View>
+      ) : null}
       <View className="absolute right-2 top-2 h-7 w-7 items-center justify-center rounded-full bg-ink-950/70" pointerEvents="none">
         <Icon name={playing ? 'pause' : 'play'} size={14} color={palette.fg.DEFAULT} />
       </View>

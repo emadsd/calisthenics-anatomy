@@ -597,12 +597,6 @@ export function prepareClip(spec: DemoSpec): Clip {
   return { spec, keys, starts, duration: t, ref };
 }
 
-function lerpPose(a: FlatPose, b: FlatPose, u: number): FlatPose {
-  const out: FlatPose = {};
-  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) out[k] = lerp(a[k] ?? 0, b[k] ?? 0, u);
-  return out;
-}
-
 function lerpPoint<T extends SurfacePoint>(a: T | undefined, b: T | undefined, u: number): T | undefined {
   if (!a || !b) return u < 0.5 ? a : b;
   if (a.part !== b.part) return u < 0.5 ? a : b;
@@ -631,12 +625,59 @@ export function keyAt(clip: Clip, time: number): { index: number; u: number } {
   return { index: i, u: local >= k.dur ? 1 : smoothstep(0, 1, local / k.dur) };
 }
 
+/**
+ * Motion between keys: a cubic (Hermite) curve per pose value. A key with a hold is a stop — the
+ * curve arrives and leaves at rest (exactly the eased move it always was). A key without a hold is
+ * passed through at speed, with the velocity of the neighbouring keys (Catmull–Rom), so a slide
+ * split into several keys flows instead of stopping at each one.
+ */
+function hermitePose(clip: Clip, index: number, s: number): FlatPose {
+  const n = clip.keys.length;
+  const at = (i: number) => clip.keys[((i % n) + n) % n] as ClipKey;
+  const from = at(index - 1);
+  const to = at(index);
+  const D = to.dur;
+  // Velocity (units / s) through key i: zero at a stop, else from its neighbours.
+  const vel = (i: number, k: string): number => {
+    const key = at(i);
+    if (key.hold > 0 || n < 3) return 0;
+    const prev = at(i - 1).flat[k] ?? 0;
+    const next = at(i + 1).flat[k] ?? 0;
+    const span = key.dur + at(i + 1).dur;
+    return span > 1e-6 ? (next - prev) / span : 0;
+  };
+  const s2 = s * s;
+  const s3 = s2 * s;
+  const h00 = 2 * s3 - 3 * s2 + 1;
+  const h10 = s3 - 2 * s2 + s;
+  const h01 = -2 * s3 + 3 * s2;
+  const h11 = s3 - s2;
+  const out: FlatPose = {};
+  for (const k of new Set([...Object.keys(from.flat), ...Object.keys(to.flat)])) {
+    const p0 = from.flat[k] ?? 0;
+    const p1 = to.flat[k] ?? 0;
+    out[k] = h00 * p0 + h01 * p1 + (h10 * vel(index - 1, k) + h11 * vel(index, k)) * D;
+  }
+  return out;
+}
+
 export function frameAt(clip: Clip, time: number): Frame {
-  const { index, u } = keyAt(clip, time);
+  const { index } = keyAt(clip, time);
   const to = clip.keys[index] as ClipKey;
   const from = clip.keys[(index - 1 + clip.keys.length) % clip.keys.length] as ClipKey;
-  const flat = lerpPose(from.flat, to.flat, u);
-  const extras = lerpExtras(from.extras, to.extras, u);
+  // Linear progress through the move (keyAt's u is eased).
+  const t = ((time % clip.duration) + clip.duration) % clip.duration;
+  const local = t - (clip.starts[index] as number);
+  const s = to.dur > 0 ? clamp(local / to.dur, 0, 1) : 1;
+  const flat = hermitePose(clip, index, s);
+  // Hand and contact points ride the same timing: rest at a stop, unit speed through a passing key.
+  const n = clip.keys.length;
+  const m0 = from.hold > 0 || n < 3 ? 0 : 1;
+  const m1 = to.hold > 0 || n < 3 ? 0 : 1;
+  const s2 = s * s;
+  const s3 = s2 * s;
+  const f = (s3 - 2 * s2 + s) * m0 + (-2 * s3 + 3 * s2) + (s3 - s2) * m1;
+  const extras = lerpExtras(from.extras, to.extras, f);
   return solveFrame(clip, flat, extras);
 }
 

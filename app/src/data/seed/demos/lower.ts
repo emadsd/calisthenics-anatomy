@@ -7,7 +7,7 @@ import { ball, benchUnder } from './common';
 /** On the forearms, face down. */
 const proneElbows = (...o: Pose[]) => prone(arms({ flex: 90, abd: 10, el: 90, pron: 90, ext: 0 }), ...o);
 /** Sitting on the floor leaning back on the hands, knees bent. */
-const sitBack = (...o: Pose[]) =>
+export const sitBack = (...o: Pose[]) =>
   pose(sitLong(), arms({ flex: -32, abd: 14, el: 0, ext: 85, pron: 90 }), legs({ flex: 75, kn: 95, dorsi: 0 }), ...o);
 
 /** Hands behind, hips lifted, one calf on the roller with the other leg crossed on top. */
@@ -15,8 +15,8 @@ const calfRoll = (...o: Pose[]) =>
   pose(sitLong(), arms({ flex: -12, abd: 12, el: 0, ext: 85, pron: 90 }), { legR: { flex: 70, kn: 0, dorsi: -10 }, legL: { flex: 72, abd: -8, kn: 6, dorsi: -20 } }, ...o);
 
 /** 90/90 sitting: front hip flexed and externally rotated, back hip abducted and internally rotated. */
-const FRONT_90 = { flex: 78, abd: 22, rot: 87, kn: 92, dorsi: -40, inv: 30 };
-const BACK_90 = { flex: 52, abd: 76, rot: -48, kn: 92, dorsi: -50, inv: -30 };
+export const FRONT_90 = { flex: 78, abd: 22, rot: 87, kn: 92, dorsi: -40, inv: 30 };
+export const BACK_90 = { flex: 52, abd: 76, rot: -48, kn: 92, dorsi: -50, inv: -30 };
 
 const ROCK_LEG = { flex: 8, abd: 78, kn: 0, rot: -80, dorsi: 0 };
 

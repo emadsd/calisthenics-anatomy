@@ -82,6 +82,8 @@ interface ExerciseCardProps {
   defaultExpanded?: boolean;
   /** Show the animated demo even while the card is collapsed (the featured drill of a section). */
   previewDemo?: boolean;
+  /** Start that preview playing when it appears (default true; false while another demo leads the screen). */
+  previewAutoPlay?: boolean;
   source?: { structureId?: StructureId; skillId?: SkillId };
   trailing?: ReactNode;
 }
@@ -93,6 +95,7 @@ export function ExerciseCard({
   variant = 'compact',
   defaultExpanded = false,
   previewDemo = false,
+  previewAutoPlay = true,
   source,
   trailing,
 }: ExerciseCardProps) {
@@ -148,7 +151,7 @@ export function ExerciseCard({
 
       {previewDemo && !expanded ? (
         <View className="ml-5 mt-3">
-          <ExerciseDemo exerciseId={exercise.id} tone={tone === 'pain' || tone === 'mob' ? tone : 'stab'} />
+          <ExerciseDemo exerciseId={exercise.id} tone={tone === 'pain' || tone === 'mob' ? tone : 'stab'} autoPlay={previewAutoPlay} />
         </View>
       ) : null}
 

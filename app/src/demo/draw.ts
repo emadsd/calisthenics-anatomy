@@ -448,28 +448,51 @@ function bladePoint(b: Body, side: Side, p0: { s: number; deg: number }, lift: n
   });
 }
 
-function backItems(cam: Cam, b: Body, sw: number): Sorted[] {
-  const out: Sorted[] = [];
-  for (const side of ['R', 'L'] as const) {
-    const pts = BLADE.outline.map((p0, i) => bladePoint(b, side, p0, BLADE.lift[i] ?? 0));
-    const facing = pts.reduce((sum, q) => sum + dot(q.n, cam.d), 0) / pts.length;
-    if (facing < 0.08) continue;
-    const vis = clamp((facing - 0.08) / 0.3, 0, 1);
-    const wing = Math.max(0, b.pose[`arm${side}.wing`] ?? 0);
-    const c = scale(pts.reduce((acc, q) => add(acc, q.pos), [0, 0, 0] as Vec3), 1 / pts.length);
-    const z = depth(cam, c) + 1;
-    const fault = wing > 0.4;
-    const edge = fault ? DEMO_COLORS.gauge.warn : DEMO_COLORS.scapulaEdge;
-    out.push({ z, item: { d: polyPath(pts.map((q) => proj(cam, q.pos))), fill: fault ? DEMO_COLORS.gauge.warn : DEMO_COLORS.scapula, op: (fault ? 0.45 : 0.5) * vis } });
-    out.push({ z: z + 0.01, item: { d: polyPath(pts.map((q) => proj(cam, q.pos))), fill: 'none', stroke: edge, sw: sw * (fault ? 1.8 : 1.3), op: 0.95 * vis } });
-    const ridge = BLADE.ridge.map((p0, i) => bladePoint(b, side, p0, i === 0 ? 0.65 : 0.2));
-    out.push({ z: z + 0.02, item: { d: polyPath(ridge.map((q) => proj(cam, q.pos)), false), fill: 'none', stroke: edge, sw: sw * 1.5, op: 0.85 * vis } });
+type SurfaceHit = ReturnType<typeof surfacePoint>;
+
+/** One shoulder blade on the back now: outline, the ridge of its spine, rings between its pivot and
+ *  the outline (`rings[k][i]` sits fraction (k+1)/(n+1) of the way from the pivot to outline point i —
+ *  for a fill that follows the curve of the back), and whether it wings (a fault). */
+export function bladeShape(b: Body, side: Side, rings = 0): { outline: SurfaceHit[]; ridge: SurfaceHit[]; pivot: SurfaceHit; rings: SurfaceHit[][]; fault: boolean } {
+  const outline = BLADE.outline.map((p0, i) => bladePoint(b, side, p0, BLADE.lift[i] ?? 0));
+  const ridge = BLADE.ridge.map((p0, i) => bladePoint(b, side, p0, i === 0 ? 0.65 : 0.2));
+  const pivot = bladePoint(b, side, BLADE.pivot, 0);
+  const inner: SurfaceHit[][] = [];
+  for (let k = 1; k <= rings; k++) {
+    const t = k / (rings + 1);
+    inner.push(
+      BLADE.outline.map((p0, i) =>
+        bladePoint(b, side, { s: BLADE.pivot.s + (p0.s - BLADE.pivot.s) * t, deg: BLADE.pivot.deg + (p0.deg - BLADE.pivot.deg) * t }, (BLADE.lift[i] ?? 0) * t),
+      ),
+    );
   }
-  // The spine: a dotted line down the middle of the back.
-  const spinePts = [
+  return { outline, ridge, pivot, rings: inner, fault: Math.max(0, b.pose[`arm${side}.wing`] ?? 0) > 0.4 };
+}
+
+/** Points down the middle of the back (the spine), chest then lower back. */
+export function spineDots(b: Body): SurfaceHit[] {
+  return [
     ...[0.02, 0.2, 0.4, 0.6, 0.8, 0.97].map((s) => surfacePoint(b, { part: 'chest', s, deg: 180, out: 0.3 })),
     ...[0.25, 0.5, 0.75, 0.96].map((s) => surfacePoint(b, { part: 'abdomen', s, deg: 180, out: 0.3 })),
   ];
+}
+
+function backItems(cam: Cam, b: Body, sw: number): Sorted[] {
+  const out: Sorted[] = [];
+  for (const side of ['R', 'L'] as const) {
+    const { outline: pts, ridge, fault } = bladeShape(b, side);
+    const facing = pts.reduce((sum, q) => sum + dot(q.n, cam.d), 0) / pts.length;
+    if (facing < 0.08) continue;
+    const vis = clamp((facing - 0.08) / 0.3, 0, 1);
+    const c = scale(pts.reduce((acc, q) => add(acc, q.pos), [0, 0, 0] as Vec3), 1 / pts.length);
+    const z = depth(cam, c) + 1;
+    const edge = fault ? DEMO_COLORS.gauge.warn : DEMO_COLORS.scapulaEdge;
+    out.push({ z, item: { d: polyPath(pts.map((q) => proj(cam, q.pos))), fill: fault ? DEMO_COLORS.gauge.warn : DEMO_COLORS.scapula, op: (fault ? 0.45 : 0.5) * vis } });
+    out.push({ z: z + 0.01, item: { d: polyPath(pts.map((q) => proj(cam, q.pos))), fill: 'none', stroke: edge, sw: sw * (fault ? 1.8 : 1.3), op: 0.95 * vis } });
+    out.push({ z: z + 0.02, item: { d: polyPath(ridge.map((q) => proj(cam, q.pos)), false), fill: 'none', stroke: edge, sw: sw * 1.5, op: 0.85 * vis } });
+  }
+  // The spine: a dotted line down the middle of the back.
+  const spinePts = spineDots(b);
   let run: typeof spinePts = [];
   const flush = () => {
     if (run.length > 1) {
@@ -491,7 +514,8 @@ function backItems(cam: Cam, b: Body, sw: number): Sorted[] {
 
 // ─── Arrows ─────────────────────────────────────────────────────────────────────────────
 const I3: M3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-function arrowEnds(frame: Frame, a: DemoArrow): [Vec3, Vec3] {
+/** Tail and tip of a push / pull arrow in this frame. */
+export function arrowEnds(frame: Frame, a: DemoArrow): [Vec3, Vec3] {
   const b = frame.body;
   const p = 'part' in a.at ? surfacePoint(b, a.at).pos : jointPoint(b, a.at.joint);
   const R = a.frame === 'thorax' ? b.R.thorax : a.frame === 'pelvis' ? b.R.pelvis : a.frame === 'head' ? b.R.head : I3;
@@ -532,7 +556,8 @@ function arrowItems(cam: Cam, frame: Frame, arrows: readonly DemoArrow[], keyInd
 
 // ─── Ghost of a key pose ────────────────────────────────────────────────────────────────
 const ghostCache = new WeakMap<Clip, Prim[]>();
-function ghostPrims(clip: Clip, key: number): Prim[] {
+/** The body at a key pose (solved once per clip) — drawn faintly as the ghost. */
+export function ghostPrims(clip: Clip, key: number): Prim[] {
   let g = ghostCache.get(clip);
   if (!g) {
     const t = keyTimes(clip)[key] ?? 0;

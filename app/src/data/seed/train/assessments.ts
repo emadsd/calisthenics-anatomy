@@ -87,4 +87,64 @@ export const assessments: Assessment[] = [
     ifFail: 'You can’t stand up on one leg, or the knee caves in → follow the leg-strength track and retest in 4 weeks. Knee pain → check the knee area of the body map first.',
     structureIds: ['mus_vastus_lateralis', 'mus_vastus_medialis', 'mus_gluteus_maximus', 'mus_gluteus_medius'],
   },
+  {
+    id: 'as_support_hold',
+    name: 'Support Hold Test',
+    purpose: 'How long can you hold a straight-arm support on parallel bars? The base for dips, the L-sit and the muscle-up.',
+    equipment: [{ equipmentId: 'eq_dip_bars' }],
+    steps: [
+      'Jump or step up between dip bars to straight arms, knees bent so the feet are clear.',
+      'Push the bars down so the shoulders drop away from the ears — start the timer.',
+      'Stop when the elbows bend, the shoulders creep up to the ears, or the shoulders hurt.',
+    ],
+    pass: '30 s or more with locked elbows and the shoulders held down.',
+    ifFail:
+      'Under 30 s → train the support track (holds and support shrugs) and retest in 3 weeks. Pain at the front of the shoulder in the support → check the shoulder area of the body map first.',
+    structureIds: ['mus_lower_trapezius', 'mus_triceps_brachii', 'mus_latissimus_dorsi'],
+  },
+  {
+    id: 'as_wall_handstand',
+    name: 'Wall Handstand Test',
+    purpose: 'How long can you hold a chest-to-wall handstand with a straight body? Overhead shoulder strength and line.',
+    equipment: [{ equipmentId: 'eq_wall' }],
+    steps: [
+      'Start in a push-up with the feet at the wall; walk the feet up and the hands in until the hands are 10–20 cm from the wall.',
+      'Straighten the body, toes on the wall, arms by the ears — start the timer.',
+      'Walk down when the line breaks (arched back, bent arms) or before you are too tired to come down safely.',
+    ],
+    pass: '30 s or more with a straight body and the shoulders pushed tall.',
+    ifFail:
+      'Can’t get up yet or under 30 s → the handstand track from level 1 or 2 (box pike and wall L-holds build the shoulders); retest in 4 weeks. Wrist pain → train the wrist track alongside.',
+    structureIds: ['mus_deltoid', 'mus_serratus_anterior', 'mus_upper_trapezius'],
+  },
+  {
+    id: 'as_max_dips',
+    name: 'Max Dips Test',
+    purpose: 'How many full parallel-bar dips can you do with good form?',
+    equipment: [{ equipmentId: 'eq_dip_bars' }],
+    steps: [
+      'Start in a straight-arm support on the bars, shoulders down.',
+      'Lower until the shoulders are level with the elbows, press back to locked elbows.',
+      'Count the reps until the depth or the lockout fails; stop at any shoulder pain.',
+    ],
+    pass: '8 or more full dips.',
+    ifFail:
+      'Fewer than 8 → train the dip track (negatives and support work below 1 rep); retest in 3 weeks. Pain at the front of the shoulder at the bottom → shorten the depth and check the shoulder area of the body map.',
+    structureIds: ['mus_pectoralis_major', 'mus_triceps_brachii', 'mus_deltoid'],
+  },
+  {
+    id: 'as_hanging_leg_raise',
+    name: 'Hanging Leg Raise Test',
+    purpose: 'How high can you lift your legs from a hang, without swinging? Core and hip-flexor strength for the L-sit and toes-to-bar.',
+    equipment: [{ equipmentId: 'eq_pullup_bar' }],
+    steps: [
+      'Hang from the bar with the shoulders pulled down; let any swing stop.',
+      'Lift the legs as high as you can with control — knees bent is fine.',
+      'Note the best rep: knees to hip height / straight legs to level / toes to the bar.',
+    ],
+    pass: 'Straight legs to level with the hips, controlled, 5 times.',
+    ifFail:
+      'Knees only to hip height → the hanging-core track from level 1 (lying leg raises and knee raises); retest in 4 weeks. Lower-back pain when lifting → stay with lying leg raises for now.',
+    structureIds: ['mus_rectus_abdominis', 'mus_iliopsoas', 'mus_latissimus_dorsi'],
+  },
 ];

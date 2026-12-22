@@ -1,11 +1,13 @@
 /**
  * Exercise-demo QA: every exercise has a demo, and every demo solves to a sane pose over its whole
- * loop — no NaNs, nothing through the floor, planted hands/feet stay planted, cues fit on screen.
- * Run: npm run check:demos
+ * loop — no NaNs, nothing through the floor, planted hands/feet stay planted, cues fit on screen —
+ * and the 3D human body (src/demo/human) follows every key pose: finite bone matrices, its lowest
+ * point near the mannequin's floor contact. Run: npm run check:demos
  */
 import { dataset } from '../src/data';
 import { DEMOS, TEST_DEMOS } from '../src/data/seed/demos';
-import { frameAt, prepareClip } from '../src/demo';
+import { frameAt, keyTimes, prepareClip } from '../src/demo';
+import { HUMAN_STRIDE, humanBones, humanMesh, newBoneArray } from '../src/demo/human';
 import { bodyPrims, primMinY } from '../src/demo/rig';
 import type { Limb } from '../src/demo/types';
 
@@ -22,6 +24,28 @@ for (const id of testIds) if (!TEST_DEMOS[id]) errors.push(`${id}: no demo for t
 for (const id of Object.keys(TEST_DEMOS)) if (!testIds.has(id)) errors.push(`${id}: check demo for an unknown test`);
 
 let frames = 0;
+// The skinned human at each key pose: its lowest point (y) given the bone matrices.
+const human = humanMesh();
+const bones = newBoneArray();
+function humanMinY(): number {
+  const V = human.vertices;
+  let min = Infinity;
+  for (let i = 0; i < human.vertexCount; i++) {
+    const o = i * HUMAN_STRIDE;
+    let y = 0;
+    for (let j = 0; j < 4; j++) {
+      const w = V[o + 10 + j] as number;
+      if (w <= 0) continue;
+      const b = (V[o + 6 + j] as number) * 12;
+      y += w * ((bones[b + 4] as number) * (V[o] as number) + (bones[b + 5] as number) * (V[o + 1] as number) + (bones[b + 6] as number) * (V[o + 2] as number) + (bones[b + 7] as number));
+    }
+    if (y < min) min = y;
+  }
+  return min;
+}
+let humanKeys = 0;
+let gapLo = 0;
+let gapHi = 0;
 for (const [id, spec] of [...Object.entries(DEMOS), ...Object.entries(TEST_DEMOS)]) {
   if (!spec) continue;
   let clip;
@@ -78,6 +102,23 @@ for (const [id, spec] of [...Object.entries(DEMOS), ...Object.entries(TEST_DEMOS
       }
     }
   }
+  // The human body at each key: finite bones, and on the floor where the mannequin is.
+  for (const [k, t] of keyTimes(clip).entries()) {
+    const body = frameAt(clip, t).body;
+    humanBones(body, bones);
+    if (!bones.every(Number.isFinite)) {
+      errors.push(`${id}: human body bones not finite at key ${k}`);
+      continue;
+    }
+    humanKeys++;
+    if (spec.ground === 'none') continue;
+    const gap = humanMinY() - Math.min(...bodyPrims(body).map(primMinY));
+    gapLo = Math.min(gapLo, gap);
+    gapHi = Math.max(gapHi, gap);
+    if (gap > 6) warnings.push(`${id}: the human body floats ${gap.toFixed(1)} cm above the floor at key ${k}`);
+    else if (gap < -8) warnings.push(`${id}: the human body sinks ${(-gap).toFixed(1)} cm into the floor at key ${k}`);
+  }
+
   if (worstFloor < -4) errors.push(`${id}: ${worstPart} goes ${(-worstFloor).toFixed(1)} cm through the floor`);
   else if (worstFloor < -1.5) warnings.push(`${id}: ${worstPart} dips ${(-worstFloor).toFixed(1)} cm into the floor`);
   if (worstLock > 2.5) errors.push(`${id}: planted ${worstLockLimb} drifts ${worstLock.toFixed(1)} cm (out of reach)`);
@@ -86,6 +127,7 @@ for (const [id, spec] of [...Object.entries(DEMOS), ...Object.entries(TEST_DEMOS
 
 for (const w of warnings) console.warn(`⚠ ${w}`);
 for (const e of errors) console.error(`✖ ${e}`);
+console.log(`human body: ${humanKeys} key poses skinned · lowest point within ${gapLo.toFixed(1)}…+${gapHi.toFixed(1)} cm of the mannequin's floor contact`);
 console.log(
   `${Object.keys(DEMOS).length} drill demos · ${Object.keys(TEST_DEMOS).length} check demos (${testIds.size} tests) · ${frames} frames solved · ${errors.length} errors · ${warnings.length} warnings`,
 );

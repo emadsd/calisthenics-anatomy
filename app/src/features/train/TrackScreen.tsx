@@ -80,7 +80,7 @@ function TrackBody({ track, progress }: { track: TrainingTrack; progress: TrackP
           onChange={(k) => setView(Number(k) as TrackLevelNo)}
         />
       </View>
-      <LevelPanel track={track} level={view} current={progress?.level === view} />
+      <LevelPanel track={track} level={view} current={progress?.level === view} quiet={testing} />
 
       {skills.length || track.structureIds.length ? (
         <View className="gap-2">
@@ -195,7 +195,7 @@ function ResultRow({ track, progress, onRetest }: { track: TrainingTrack; progre
 }
 
 /** One level: goal, Start, its exercises, and when to move up. */
-function LevelPanel({ track, level, current }: { track: TrainingTrack; level: TrackLevelNo; current: boolean }) {
+function LevelPanel({ track, level, current, quiet }: { track: TrainingTrack; level: TrackLevelNo; current: boolean; quiet: boolean }) {
   const setTrackLevel = useUserStore((s) => s.setTrackLevel);
   const plan = train.plan(track.id, level);
   if (!plan) return null;
@@ -228,7 +228,8 @@ function LevelPanel({ track, level, current }: { track: TrainingTrack; level: Tr
         </Text>
       </Pressable>
       {plan.items.map((item, i) => (
-        <ExerciseCard key={item.exercise.id} exercise={item.exercise} dosage={item.dosage} note={item.note} previewDemo={i === 0} />
+        // While the level test is open its demo leads; the first exercise's preview waits for a tap.
+        <ExerciseCard key={item.exercise.id} exercise={item.exercise} dosage={item.dosage} note={item.note} previewDemo={i === 0} previewAutoPlay={!quiet} />
       ))}
       <View className="flex-row gap-2 rounded-xl border border-ink-700 bg-ink-900 p-3">
         <Icon name="trending-up-outline" size={16} color={toneHex[tone]} />

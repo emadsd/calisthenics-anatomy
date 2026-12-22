@@ -1,16 +1,26 @@
-# Calisthenics Anatomy — milestone 6: Train, graded to your level
+# Calisthenics Anatomy — milestone 7: a real human in the demos, 19 Train tracks
 
 Trigger points, referred pain, kinetic chains, strengthening and skill prehab for calisthenics athletes, on an
 interactive 3D body covering head to ankle. A guided check now works out **which** of the possible causes is yours —
 movements with demonstrations, pressing the trigger points, a self-test for every driver — and builds a plan from
 what tested positive. The **Train** tab adds graded flexibility, isometric and strength tracks: a one-minute self-test
-puts you at level 1–3 and the level decides the exercises. Every drill and test is animated, any plan plays set by
-set, and the 3D body can be swapped for the Z-Anatomy atlas.
+puts you at level 1–3 and the level decides the exercises. Every drill and test is animated — in 3D, by a real human
+body — any plan plays set by set, and the 3D body map can be swapped for the Z-Anatomy atlas.
 Expo · TypeScript · Expo Router · NativeWind v4 · three.js on expo-gl · react-native-svg · Zustand (offline-first).
 
 ![Preview](docs/screenshots/preview-grid.png)
 
-## What's new in milestone 6 — the Train tab
+## What's new in milestone 7 — the human demo body and many more exercises
+
+| | Deliverable | Where |
+|---|---|---|
+| Demo body | **A real human body in every demo**: MakeHuman's open base mesh (CC0), shaped as a lean athlete, fitted once to the demo skeleton and skinned on the GPU (13 500 vertices, 30 body segments, shorts, hair, eyes). It moves on the same rig, so all 169 drill demos and 43 test demos use it; the working muscle glows on the skin, contact shadows on the floor, smooth motion between keys. One 3D view at a time; anything else — or any GL failure, reported to crash reporting — falls back to the drawn figure | `src/demo/human/`, `src/demo/gl/`, `src/components/exercise/DemoSurface.tsx`, `tools/human/` |
+| Tracks | **19 graded tracks** (was 11): new *Wrists*, *Upper Back*, *Hip Rotation*, *Support Holds*, *Handstand*, *Dips*, *Hanging Core*, *Glutes & Hamstrings*; every level now has **3–5 exercises** (was 1–3) | `src/data/seed/train/tracks.ts` |
+| Drills | **49 new drills with demos** — push (knee, diamond, pike, archer, pseudo-planche push-ups), pull (chin-up, tuck front lever), dips and support (bench, negative and bar dips, support hold, support shrugs), hanging core (lying, knee and leg raises, toes-to-bar), handstand (box pike, wall L, chest-to-wall, toe pulls), core (arch hold, L-sit, hollow rock), legs (reverse lunge, step-up, Cossack, Bulgarian split and shrimp squats, horse stance), glutes and hamstrings (bridge, hinge, single-leg RDL, hip thrust, sliding curl), wrists, upper back, hip rotation and more stretches | `src/data/seed/train/upper.ts`, `lower.ts`, `mobility.ts`, `src/data/seed/demos/trainMore.ts` |
+| Level tests | **4 new self-tests** with demos: support hold, wall handstand, max dips, hanging leg raise | `src/data/seed/train/assessments.ts` |
+| Today's session | Now a balanced pick of about **40 minutes**: each tested track adds its next exercise in turn (stretches and strength first); the rest stay in each track's own session | `src/data/train.ts` |
+
+## Milestone 6 — the Train tab
 
 | | Deliverable | Where |
 |---|---|---|
@@ -44,8 +54,8 @@ Milestone 4 added the realistic look, the Strengthen card, 15 strengthening dril
 3 the animated demos and the set-by-set player.
 
 Totals: **89 structures** (84 muscles + spine, hip, ankle, wrist), 110 trigger points, 58 pain zones, 42 kinetic
-links (40 with a self-test), 120 drills with demos (50 strengthening), 29 self-tests and 10 movement questions with
-demos, 4 non-muscle sources, 21 red flags, 5 skills, 11 Train tracks (33 levels).
+links (40 with a self-test), 169 drills with demos, 33 self-tests and 10 movement questions with demos, 4 non-muscle
+sources, 21 red flags, 5 skills, 19 Train tracks (57 levels).
 
 Architecture, the 3D pipeline, the demo engine, the guided check and the atlas import:
 [`ARCHITECTURE.md`](ARCHITECTURE.md). Importing Z-Anatomy step by step: [`tools/atlas/README.md`](tools/atlas/README.md).
@@ -203,8 +213,9 @@ The built-in body map is a **stylised, procedurally generated anatomical mannequ
 origin/insertion landmarks, layered deep → superficial — simplified shapes, not a scan; ~820 KB, no assets), drawn in
 a realistic material. For scan-quality anatomy, import **Z-Anatomy** (BodyParts3D-based, CC BY-SA 4.0) with
 `tools/atlas/` — about 15 minutes, once; the licence requires attribution and share-alike for the model file (see
-`tools/atlas/README.md`). The demo figure is a separate, lighter jointed mannequin built for clear movement, not
-anatomy.
+`tools/atlas/README.md`). The demos use a separate figure: a jointed skeleton built for clear movement, drawn in 3D as
+a human body from **MakeHuman**'s base mesh (CC0 1.0 — no attribution required; rebuilt with `tools/human/`), and as a
+simple drawn mannequin when 3D is unavailable.
 
 ## Medical note
 

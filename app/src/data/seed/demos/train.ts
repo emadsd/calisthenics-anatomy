@@ -7,16 +7,16 @@ import { splitStance } from './common';
 // ─── Shared positions ───────────────────────────────────────────────────────────────────
 
 /** Hands on a pull-up bar 218 cm up; the bar is drawn through the palms. */
-const ON_BAR: Pick<DemoSpec, 'ground' | 'hang' | 'pin' | 'props'> = {
+export const ON_BAR: Pick<DemoSpec, 'ground' | 'hang' | 'pin' | 'props'> = {
   ground: 'none',
   hang: { joint: 'palms', y: 218 },
   pin: { joint: 'palms' },
   props: [{ kind: 'bar', at: { joint: 'palms' } }],
 };
 /** Dead hang (`elev` + shoulders up to the ears, − pulled down). */
-const deadHang = (elev = 5, ...o: Pose[]) => hang(arms({ elev }), ...o);
+export const deadHang = (elev = 5, ...o: Pose[]) => hang(arms({ elev }), ...o);
 /** Chin over the bar: upper arms down at the sides, elbows fully bent. */
-const chinOver = (...o: Pose[]) => hang(arms({ flex: 18, abd: 22, el: 148, elev: -2 }), legs({ flex: 14, kn: 38, dorsi: -25 }), { neck: { flex: -6 } }, ...o);
+export const chinOver = (...o: Pose[]) => hang(arms({ flex: 18, abd: 22, el: 148, elev: -2 }), legs({ flex: 14, kn: 38, dorsi: -25 }), { neck: { flex: -6 } }, ...o);
 
 /** Strap from both hands to the sole of the right foot. */
 const STRAP: PropSpec = { kind: 'band', from: { joint: 'palms' }, to: sp('footR', 0.68, 180, 0.6) };
@@ -25,11 +25,11 @@ const strapLeg = (leg: number, armFlex: number, pull: number, ...o: Pose[]) =>
   supine({ legR: { flex: leg, kn: 0, dorsi: 4, abd: 2 }, legL: { flex: 0, kn: 0, dorsi: -10 } }, arms({ flex: armFlex, abd: 8, el: pull, pron: 90, grip: 0.9 }), ...o);
 
 /** Long sit folding forward `fold`° from the hips (legs stay flat: hip flexion = 90 + pitch). */
-const seatedFold = (fold: number, round: number, reachFlex: number, ...o: Pose[]) =>
+export const seatedFold = (fold: number, round: number, reachFlex: number, ...o: Pose[]) =>
   pose(sitLong({ pitch: fold }), legs({ flex: 90 + fold, kn: 0, dorsi: 2 }), spine({ flex: round }), arms({ flex: reachFlex, abd: 8, el: 0, pron: 90, ext: 10 }), ...o);
 
 /** Standing fold with straight (or `kn`-soft) legs: feet flat, arms hanging. */
-const standFold = (fold: number, round: number, kn = 0, ...o: Pose[]) => {
+export const standFold = (fold: number, round: number, kn = 0, ...o: Pose[]) => {
   const hip = fold + kn / 2;
   return stand(
     { pitch: fold },
@@ -42,7 +42,7 @@ const standFold = (fold: number, round: number, kn = 0, ...o: Pose[]) => {
 };
 
 /** Insteps flat on the floor behind flat shins. */
-const PUPPY_FEET = legs({ dorsi: -82, toe: -10 });
+export const PUPPY_FEET = legs({ dorsi: -82, toe: -10 });
 
 /** Frog: on the forearms, knees wide, shins parallel (`back` = how far the hips rock back). */
 const frog = (back: number, ...o: Pose[]) =>
@@ -50,11 +50,11 @@ const frog = (back: number, ...o: Pose[]) =>
 
 /** Wall sit: back flat, trunk upright; (hip, knee) chosen so the hips slide straight down the wall
  *  while the feet stay planted (hip→ankle distance stays one thigh length). */
-const wallSit = (hip: number, kn: number, ...o: Pose[]) =>
+export const wallSit = (hip: number, kn: number, ...o: Pose[]) =>
   stand(legs({ flex: hip, kn, dorsi: flatDorsi(kn, hip), abd: 4 }), arms({ flex: 18, abd: 8, el: 30, pron: 70 }), ...o);
 
 /** Squat to a box: `drop` 0 = standing … 1 = sitting on the box. One leg (`single`): the left leg reaches forward. */
-const boxSquat = (drop: number, single = false, ...o: Pose[]) => {
+export const boxSquat = (drop: number, single = false, ...o: Pose[]) => {
   const pitch = 34 * drop;
   const thigh = 85 * drop; // thigh angle from vertical, forward
   const shank = -24 * drop; // shank angle from vertical (knee ahead of the ankle)
@@ -66,17 +66,17 @@ const boxSquat = (drop: number, single = false, ...o: Pose[]) => {
 };
 
 /** Supported on parallettes, trunk upright, knees bent `hip`/`kn` (`elev` − pushes the shoulders down). */
-const tuckSit = (hip: number, kn: number, elev: number, ...o: Pose[]) =>
+export const tuckSit = (hip: number, kn: number, elev: number, ...o: Pose[]) =>
   stand({ lumbar: { flex: 6 } }, legs({ flex: hip, kn, dorsi: 2, abd: 4 }), arms({ flex: 6, abd: 8, el: 0, pron: 90, grip: 0.9, elev }), ...o);
 
 /** Push-up arms: top (hands under the shoulders) and bottom (chest near the support). */
-const PUSH_TOP = arms({ flex: 74, abd: 8, el: 4 });
-const PUSH_BOTTOM = arms({ flex: -12, abd: 36, el: 112, ext: 70 });
+export const PUSH_TOP = arms({ flex: 74, abd: 8, el: 4 });
+export const PUSH_BOTTOM = arms({ flex: -12, abd: 36, el: 112, ext: 70 });
 
 /** Low lunge → supported front split, right foot forward (`slide` 0 … 1). The hip height drops from a
  *  back-knee-down lunge (48 cm) toward a deep split; both legs are solved so the back knee and the front
  *  heel stay on the floor: back shin flat, front leg straightening as it slides. */
-const splitSlide = (slide: number, ...o: Pose[]) => {
+export const splitSlide = (slide: number, ...o: Pose[]) => {
   const pitch = 66 - 41 * slide;
   const h = 46 - 22 * slide; // hip height above the floor, cm
   const backThigh = -Math.acos(Math.min(1, (h - 5) / 43)) * (180 / Math.PI); // back knee on the floor

@@ -65,7 +65,7 @@ export default function TrainScreen() {
 
 /** Every track of this kind you have a level for, as one session. */
 function TodayCard({ kind, levels }: { kind: TrackKind; levels: Readonly<Record<string, TrackProgress>> }) {
-  const { plans, items } = useMemo(() => train.kindPlan(kind, levels), [kind, levels]);
+  const { plans, items, more } = useMemo(() => train.kindPlan(kind, levels), [kind, levels]);
   const tone = KIND_TONE[kind];
   if (!plans.length) {
     return (
@@ -92,6 +92,7 @@ function TodayCard({ kind, levels }: { kind: TrackKind; levels: Readonly<Record<
       </Pressable>
       <Text className="text-center text-xs text-fg-faint">
         {plans.length} track{plans.length === 1 ? '' : 's'} at your level · {items.length} exercises
+        {more > 0 ? ` · ${more} more inside the tracks` : ''}
       </Text>
     </View>
   );

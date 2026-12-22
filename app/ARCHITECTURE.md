@@ -11,7 +11,8 @@ train with; milestone 4 makes the anatomy look real and every muscle trainable:
 2. **Whole-body content** — 89 structures · 110 trigger points · 58 pain zones · 42 kinetic links · 97 drills
    (36 strengthening) · 12 self-tests · 5 skills · 21 red flags (`src/data/seed/**`)
 3. **3D Body Map** (Mode A + Mode B on the body) and a **3D referral card** on every muscle/joint page
-4. **Animated demo for every drill**: a jointed mannequin solved and drawn as SVG (`src/demo/**`, §6)
+4. **Animated demo for every drill**: a jointed skeleton solved once per frame, shown as a **skinned human body in
+   3D** (WebGL, §6.1) or drawn as an SVG mannequin (`src/demo/**`, §6)
 5. **Guided session player**, set by set, for any routine, skill or muscle (`src/features/session/**`, §7)
 6. **New — Strengthen** on every muscle page: its best drills, or why it isn't a strength target (§7.1)
 
@@ -90,10 +91,14 @@ calisthenics-anatomy/
    │  ├─ rig.ts               180 cm jointed mannequin: forward kinematics, two-bone IK, primitives, surface points
    │  ├─ solve.ts             clip timeline, balance / floor / pin / planted-limb IK / self-massage reaches, props
    │  ├─ draw.ts              orthographic camera → painter-sorted SVG paths, floor, shadows, glow, angle gauges, framing
-   │  └─ poses.ts             base postures (stand, supine, quadruped, plank, hang…) and authoring helpers
+   │  ├─ poses.ts             base postures (stand, supine, quadruped, plank, hang…) and authoring helpers
+   │  ├─ scene3d.ts           a solved frame as a 3D scene: human bones (or mannequin shapes), props, glows, shadows
+   │  ├─ human/               the 3D human: data.ts ⚙ (written by tools/human/build_human.py) · index.ts (decode,
+   │  │                       30 bone matrices from a pose)
+   │  └─ gl/                  renderer.ts (WebGL 1: skinned human, primitives, floor, glow) · driver.ts (clock)
    ├─ data/
-   │  ├─ index.ts · dataset.ts (CONTENT_VERSION 0.7.0, mergePacks) · repository.ts · validate.ts · strength.ts
-   │  ├─ train.ts             Train tab: a track level's exercises, a kind's combined session, retest date (pure)
+   │  ├─ index.ts · dataset.ts (CONTENT_VERSION 0.8.0, mergePacks) · repository.ts · validate.ts · strength.ts
+   │  ├─ train.ts             Train tab: a track level's exercises, a kind's ~40-minute combined session, retest date (pure)
 │  ├─ check.ts             guided check: question walk, scoring with reasons, driver verdicts, plan (pure)
    │  └─ seed/
    │     ├─ anatomy3d/        muscles.ts (forms) · markers.ts (TrP anchors) · zones.ts (zone volumes)
@@ -104,10 +109,11 @@ calisthenics-anatomy/
    │     ├─ complete/         jaw & scalp, deep neck, breathing & deep core, hand, pelvic floor, deep hip, deep calf, foot
    │     ├─ strength/         15 strengthening drills + notes for muscles that aren't a strength target
 │     ├─ checks/           guided check: 10 movement questions, 4 non-muscle sources, 11 self-tests
-   │     ├─ train/            Train tab: 11 tracks (3 levels each), 23 drills, 6 level tests
+   │     ├─ train/            Train tab: 19 tracks (3 levels, 3–5 drills each); exercises.ts · upper.ts · lower.ts ·
+   │     │                    mobility.ts (72 drills); 10 level tests
    │     ├─ sports/           anconeus, plantaris, intercostals, serratus posterior sup./inf., splenius cervicis,
    │     │                    thumb extensors (APL & EPB), subclavius, palmaris longus
-   │     └─ demos/            one DemoSpec per drill, by body area (train.ts: the Train drills); checks.ts: one per
+   │     └─ demos/            one DemoSpec per drill, by body area (train.ts, trainMore.ts: the Train drills); checks.ts: one per
    │                          movement question and self-test
    ├─ features/
    │  ├─ body-map/            BodyMapScreen (3D) · BodyMapList (accessible list twin)
@@ -414,6 +420,31 @@ imported before three.
   foot flat. A back shin stays on the floor with knee = 90 + its thigh angle. Long slides are split into keys
   (split slides: 0 · 0.35 · 0.7 · 1) because angle interpolation between far-apart keys lifts the hips mid-way.
 
+### 6.1 The 3D demo: a skinned human
+
+- **Where it runs:** the demo player (`ExerciseDemo`) shows the *playing* demo in 3D on an expo-gl `GLView`
+  (`DemoSurface.tsx`); one 3D view at a time (the last demo started holds it), the others show the SVG figure. Any
+  GL failure turns 3D off for the session, reports it (`reportError`) and falls back to SVG; full screen and *Reduce
+  motion* stay SVG. The web preview and its browser test draw the same renderer on a canvas.
+- **Same solver, new surface:** `scene3d()` takes the solved frame and builds the human's 30 bone matrices
+  (`humanBones`), the props (walls, bars, boxes, bands), the shoulder blades (only in demos that move them, drawn as
+  if seen through the skin), gauges, arrows and the ghost, the glowing target areas (ellipsoids on the skin) and the
+  floor's contact shadows (from the mannequin's primitives). `renderer.ts` is plain WebGL 1 / GLSL ES 1.00: linear-
+  blend skinning in the vertex shader (4 bones a vertex, three `vec4` rows per bone), lighting with a warm key, cool
+  fill, blue rim and a little warm light past the terminator on skin; shorts, hairline, brows and lips are
+  per-vertex distance channels, so each edge is a clean line through the triangles; eyes get an iris from the angle
+  to the gaze. Motion between keys is a cubic curve: stops ease in and out, passing keys keep their speed.
+- **The body** (`src/demo/human/data.ts`, ~0.6 MB of base64, decoded once): MakeHuman's base mesh (CC0 1.0) with its
+  macro targets for a lean young man, 13 500 vertices, 27 000 triangles. `tools/human/build_human.py` fits it once to
+  the rig's rest pose (`tools/human/rig-rest.ts`): scales it to 180 cm, moves the shoulders and hips onto the rig's
+  joints with their skin weights, gives each rig segment a bind frame from MakeHuman's joints (origin, orientation,
+  stretch along the bone to the rig's length), and sums MakeHuman's 163 bone weights into the rig's 30 segments —
+  including a half-twist forearm (pronation spread along it), the shoulder cap turning a share of arm elevation,
+  fingers curling at two joints and the thumb folding with the grip, and toes. Rebuild instructions are at the top
+  of the script.
+- **Contacts:** the rig still decides where the body touches (floor, bars, walls); the skin follows it, within
+  −3.7…+3.5 cm of the mannequin's contact points over all 702 key poses (`check:demos` measures it).
+
 ## 7. Guided session player
 
 - `buildSession(items)` (pure) turns routine items into steps: every spot or set, each side (right, then left,
@@ -442,10 +473,12 @@ imported before three.
   stale findings, and the v1 → v2 → v3 migration.
 
 - **Train sessions** (`src/data/train.ts`, pure): `tr_<track>` runs that track's level from the store (level 1 if
-  untested); `tk_<kind>` runs every track of the kind that has a level, each exercise once (first dose wins). Both
-  go through the check rules like any other source. Starting a level other than your own makes it your level by
-  hand (`setTrackLevel(…, fromTest: false)` — the retest clock keeps the last test date). `check:session` builds all
-  33 levels and each kind's combined session.
+  untested); `tk_<kind>` is *Today's session* for a kind: the tested tracks take turns adding their next exercise —
+  stretches and strength work first, release drills last — until it would pass ~40 minutes (`KIND_SESSION_MINUTES`;
+  every track gets at least one), each exercise once (first dose wins); the card says how many more wait inside the
+  tracks. Both go through the check rules like any other source. Starting a level other than your own makes it your
+  level by hand (`setTrackLevel(…, fromTest: false)` — the retest clock keeps the last test date). `check:session`
+  builds all 57 levels and each kind's combined session.
 
 ### 7.1 Strengthen
 
@@ -546,7 +579,7 @@ tap a driver for "Possible cause n of N" · mechanism · evidence · self-test �
 | `npm run validate:data` | IDs, references, TrP/zone/skill/routine/Train-track rules (as before) **+** every anchor is on a real segment and in range, every structure has a model, every zone has volumes, every structure meshes, every trigger-point X lands on its own muscle, the shipped scene and any imported atlas are not stale, every muscle has a strengthening drill or note, and the check's movement questions and conditions reference real zones, structures, flags and tests (weights −3…3) |
 | `npm run build:scene` | regenerates `src/anatomy3d/generated/scene.ts` (run after editing any 3D data) |
 | `npm run check:3d` | pack round-trip (≤ 0.006 cm, identical triangles), picking smoke test, every zone heats the body, timings |
-| `npm run check:demos` | every drill, self-test and movement question has a demo; 48 solved frames each: no NaNs, nothing through the floor, planted limbs stay put, cues ≤ 52 chars, arrows and ghosts on real keys |
+| `npm run check:demos` | every drill, self-test and movement question has a demo; 48 solved frames each: no NaNs, nothing through the floor, planted limbs stay put, cues ≤ 52 chars, arrows and ghosts on real keys; the 3D human skinned at every key pose: finite bones, its lowest point near the mannequin's floor contact (warns past +6 / −8 cm) |
 | `npm run check:session` | every drill alone, every skill routine, every muscle's Strengthen session and every Train level (plus each kind's combined session): right step count per side/set/spot, rests only between work, sane timers and length; check rules; v1 → v3 migration |
 | `npm run check:checks` | the guided check lands where scripted answers should (source, drivers, plan, stops, assess-first); every structure and zone runs to a result, no question twice, ≤ 16 questions, plans ≤ 25 min |
 | `npm run check:atlas` | atlas pipeline on a synthetic atlas: every structure matched, segments from the skeleton, trigger points within 4 cm and zones within 6 cm of the built-in body, file round-trip, picking and heat; also a smaller body with "Right …" names and one with no skeleton |

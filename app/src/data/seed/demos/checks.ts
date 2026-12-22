@@ -12,6 +12,7 @@ import { lowerDemos } from './lower';
 import { shoulderDemos } from './shoulder';
 import { strengthDemos } from './strength';
 import { trainDemos } from './train';
+import { trainMoreDemos } from './trainMore';
 import { trunkDemos } from './trunk';
 
 /** A drill's demo with the test's cues (one per key; undefined keeps the drill's cue). */
@@ -436,6 +437,10 @@ const assessmentDemos: Record<AssessmentId, DemoSpec> = {
   },
   as_max_pullups: retell(trainDemos.ex_str_pullup, ['Dead hang, palms away', 'Shoulders down first', 'Chin over the bar — no kicking', 'Lower to straight arms · count']),
   as_sit_to_stand: retell(trainDemos.ex_str_box_pistol, ['Sit down slowly on one leg', 'Stand up without rocking · count']),
+  as_support_hold: retell(trainMoreDemos.ex_iso_support_hold, ['Up on the bars, arms straight', 'Shoulders down — start the timer', 'Stop when the elbows bend or shoulders rise']),
+  as_wall_handstand: retell(trainMoreDemos.ex_iso_wall_handstand, ['Walk up the wall, toes on it', 'Straight line — start the timer', 'Walk down before the line breaks']),
+  as_max_dips: retell(trainMoreDemos.ex_str_dip, ['Support, shoulders down', 'Shoulders to elbow height', 'Lock out · count the full reps']),
+  as_hanging_leg_raise: retell(trainMoreDemos.ex_str_hanging_leg_raise, ['Hang still, shoulders down', 'Lift the legs as high as you control', 'Lower · note your best height']),
 };
 
 export const checkDemos: Record<string, DemoSpec> = { ...provocationDemos, ...assessmentDemos };
