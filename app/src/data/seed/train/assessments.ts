@@ -147,4 +147,34 @@ export const assessments: Assessment[] = [
       'Knees only to hip height → the hanging-core track from level 1 (lying leg raises and knee raises); retest in 4 weeks. Lower-back pain when lifting → stay with lying leg raises for now.',
     structureIds: ['mus_rectus_abdominis', 'mus_iliopsoas', 'mus_latissimus_dorsi'],
   },
+  {
+    id: 'as_er_90_90',
+    name: 'Lying 90/90 Turn-Out Test',
+    purpose: 'How far does the arm turn out at shoulder height? The range overhead positions and the handstand lockout need.',
+    equipment: [],
+    steps: [
+      'Lie on your back, knees bent, lower back gently flat.',
+      'Put the upper arm out at shoulder height on the floor, elbow bent 90°, forearm pointing at the ceiling.',
+      'Let the forearm fall back toward the floor beside your head and note how close it gets. Repeat on the other side.',
+    ],
+    pass: 'The back of the forearm rests on (or nearly on) the floor, with the lower back flat and the shoulder down.',
+    ifFail:
+      'Stops well short with a pull at the front of the shoulder or in the armpit → pec major, subscapularis and lat tightness: train the External Rotation track; retest in 4 weeks. Blocked or painful even when fully relaxed, or one side far stiffer with night pain → get it assessed.',
+    structureIds: ['mus_subscapularis', 'mus_pectoralis_major', 'mus_latissimus_dorsi'],
+  },
+  {
+    id: 'as_shoulder_extension_lift',
+    name: 'Behind-Back Arm Lift Test',
+    purpose: 'How far do the straight arms lift behind you? The range deep dips, the German hang and the back lever need.',
+    equipment: [{ equipmentId: 'eq_strap', optional: true }],
+    steps: [
+      'Stand tall holding a strap behind you (or clasp the hands), arms straight.',
+      'Lift the arms away from your back as far as they go without leaning forward or bending the elbows.',
+      'Note the angle between the arms and your body — a side-on photo helps: under 30°, 30–60°, or more.',
+    ],
+    pass: 'About 60° or more, felt as a stretch at the fronts of the shoulders and no pinch.',
+    ifFail:
+      'Under 30° with a pull at the fronts of the shoulders → anterior deltoid, pec and biceps tightness: train the Shoulder Extension track; retest in 4 weeks. A pinch at the front instead of a stretch → keep the range smaller and get it checked if it stays.',
+    structureIds: ['mus_deltoid', 'mus_pectoralis_major', 'mus_biceps_brachii'],
+  },
 ];

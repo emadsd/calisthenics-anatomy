@@ -1,4 +1,4 @@
-# Calisthenics Anatomy — milestone 7: a real human in the demos, 19 Train tracks
+# Calisthenics Anatomy — milestone 7: a real human in the demos, 22 Train tracks
 
 Trigger points, referred pain, kinetic chains, strengthening and skill prehab for calisthenics athletes, on an
 interactive 3D body covering head to ankle. A guided check now works out **which** of the possible causes is yours —
@@ -14,10 +14,10 @@ Expo · TypeScript · Expo Router · NativeWind v4 · three.js on expo-gl · rea
 
 | | Deliverable | Where |
 |---|---|---|
-| Demo body | **A real human body in every demo**: MakeHuman's open base mesh (CC0), shaped as a lean athlete, fitted once to the demo skeleton and skinned on the GPU (13 500 vertices, 30 body segments, shorts, hair, eyes). It moves on the same rig, so all 169 drill demos and 43 test demos use it; the working muscle glows on the skin, contact shadows on the floor, smooth motion between keys. One 3D view at a time; anything else — or any GL failure, reported to crash reporting — falls back to the drawn figure | `src/demo/human/`, `src/demo/gl/`, `src/components/exercise/DemoSurface.tsx`, `tools/human/` |
-| Tracks | **19 graded tracks** (was 11): new *Wrists*, *Upper Back*, *Hip Rotation*, *Support Holds*, *Handstand*, *Dips*, *Hanging Core*, *Glutes & Hamstrings*; every level now has **3–5 exercises** (was 1–3) | `src/data/seed/train/tracks.ts` |
-| Drills | **49 new drills with demos** — push (knee, diamond, pike, archer, pseudo-planche push-ups), pull (chin-up, tuck front lever), dips and support (bench, negative and bar dips, support hold, support shrugs), hanging core (lying, knee and leg raises, toes-to-bar), handstand (box pike, wall L, chest-to-wall, toe pulls), core (arch hold, L-sit, hollow rock), legs (reverse lunge, step-up, Cossack, Bulgarian split and shrimp squats, horse stance), glutes and hamstrings (bridge, hinge, single-leg RDL, hip thrust, sliding curl), wrists, upper back, hip rotation and more stretches | `src/data/seed/train/upper.ts`, `lower.ts`, `mobility.ts`, `src/data/seed/demos/trainMore.ts` |
-| Level tests | **4 new self-tests** with demos: support hold, wall handstand, max dips, hanging leg raise | `src/data/seed/train/assessments.ts` |
+| Demo body | **A real human body in every demo**: MakeHuman's open base mesh (CC0), shaped as a lean athlete, fitted once to the demo skeleton and skinned on the GPU (13 500 vertices, 30 body segments, shorts, hair, eyes). It moves on the same rig, so all 186 drill demos and 45 test demos use it; the working muscle glows on the skin, contact shadows on the floor, smooth motion between keys. One 3D view at a time; anything else — or any GL failure, reported to crash reporting — falls back to the drawn figure | `src/demo/human/`, `src/demo/gl/`, `src/components/exercise/DemoSurface.tsx`, `tools/human/` |
+| Tracks | **22 graded tracks** (was 11): new *Wrists*, *Upper Back*, *Hip Rotation*, *Shoulder Internal Rotation*, *Shoulder External Rotation*, *Shoulder Extension*, *Support Holds*, *Handstand*, *Dips*, *Hanging Core*, *Glutes & Hamstrings*; every level now has **3–5 exercises** (was 1–3) | `src/data/seed/train/tracks.ts` |
+| Drills | **66 new drills with demos** — push (knee, diamond, pike, archer, pseudo-planche push-ups), pull (chin-up, tuck front lever), dips and support (bench, negative and bar dips, support hold, support shrugs), hanging core (lying, knee and leg raises, toes-to-bar), handstand (box pike, wall L, chest-to-wall, toe pulls), core (arch hold, L-sit, hollow rock), legs (reverse lunge, step-up, Cossack, Bulgarian split and shrimp squats, horse stance), glutes and hamstrings (bridge, hinge, single-leg RDL, hip thrust, sliding curl), wrists, upper back, hip rotation and more stretches; for the shoulders: slow shoulder circles (CARs), cross-body and sleeper stretches, the towel behind-back stretch, 90/90 turn-in and turn-out, behind-back and prone lift-offs, the doorway turn-out, wall angels, band pass-throughs, Cuban rotations, the behind-back chest opener, the bench shoulder-extension stretch, reverse tabletop, the feet-down German hang and the deep dip hold | `src/data/seed/train/upper.ts`, `lower.ts`, `mobility.ts`, `shoulder.ts`, `src/data/seed/demos/trainMore.ts`, `trainShoulder.ts` |
+| Level tests | **6 new self-tests** with demos: support hold, wall handstand, max dips, hanging leg raise, lying 90/90 turn-out, behind-back arm lift (with an angle guide); the internal-rotation track uses the hand-behind-back reach | `src/data/seed/train/assessments.ts` |
 | Today's session | Now a balanced pick of about **40 minutes**: each tested track adds its next exercise in turn (stretches and strength first); the rest stay in each track's own session | `src/data/train.ts` |
 
 ## Milestone 6 — the Train tab
@@ -54,8 +54,8 @@ Milestone 4 added the realistic look, the Strengthen card, 15 strengthening dril
 3 the animated demos and the set-by-set player.
 
 Totals: **89 structures** (84 muscles + spine, hip, ankle, wrist), 110 trigger points, 58 pain zones, 42 kinetic
-links (40 with a self-test), 169 drills with demos, 33 self-tests and 10 movement questions with demos, 4 non-muscle
-sources, 21 red flags, 5 skills, 19 Train tracks (57 levels).
+links (40 with a self-test), 186 drills with demos, 35 self-tests and 10 movement questions with demos, 4 non-muscle
+sources, 21 red flags, 5 skills, 22 Train tracks (66 levels).
 
 Architecture, the 3D pipeline, the demo engine, the guided check and the atlas import:
 [`ARCHITECTURE.md`](ARCHITECTURE.md). Importing Z-Anatomy step by step: [`tools/atlas/README.md`](tools/atlas/README.md).

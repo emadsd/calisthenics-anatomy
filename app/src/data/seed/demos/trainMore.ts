@@ -14,11 +14,11 @@ const RAD = Math.PI / 180;
 const THIGH = 44;
 const SHANK = 43.5;
 /** Ankle height above the floor with the foot flat (cm). */
-const ANKLE_Y = 7.3;
+export const ANKLE_Y = 7.3;
 
 /** Thigh angle (from straight down, + forward) and knee bend that put the ankle `fwd` cm in front of the
  *  hip and `down` cm below it, the knee bending forward. */
-function legReach(fwd: number, down: number): { thigh: number; kn: number } {
+export function legReach(fwd: number, down: number): { thigh: number; kn: number } {
   const d = Math.min(THIGH + SHANK - 0.05, Math.hypot(fwd, down));
   const line = Math.atan2(fwd, down) / RAD;
   const a = Math.acos((THIGH * THIGH + d * d - SHANK * SHANK) / (2 * THIGH * d)) / RAD;
@@ -27,7 +27,7 @@ function legReach(fwd: number, down: number): { thigh: number; kn: number } {
 }
 
 /** A leg (sagittal) reaching a flat foot `fwd` cm ahead and `down` cm below the hip, trunk pitched `pitch`. */
-function flatLeg(fwd: number, down: number, pitch: number, extra: Record<string, number> = {}) {
+export function flatLeg(fwd: number, down: number, pitch: number, extra: Record<string, number> = {}) {
   const { thigh, kn } = legReach(fwd, down);
   const flex = thigh + pitch;
   return { flex, kn, dorsi: flatDorsi(kn, flex, pitch), ...extra };
@@ -84,7 +84,7 @@ const halfSplit = (fold: number, round: number, ...o: Pose[]) =>
   );
 
 /** Doorway stretch: left foot a step ahead; leaning in, the front knee bends. */
-const DOOR_STANCE: Pose = { legR: { flex: -6, kn: 2, dorsi: flatDorsi(2, -6), abd: 3 }, legL: { flex: 16, kn: 6, dorsi: flatDorsi(6, 16), abd: 3 } };
+export const DOOR_STANCE: Pose = { legR: { flex: -6, kn: 2, dorsi: flatDorsi(2, -6), abd: 3 }, legL: { flex: 16, kn: 6, dorsi: flatDorsi(6, 16), abd: 3 } };
 const DOOR_STANCE_LEAN: Pose = { legR: { flex: 0, kn: 2, dorsi: flatDorsi(2, 0, 10), abd: 3 }, legL: { flex: 34, kn: 24, dorsi: flatDorsi(24, 34, 10), abd: 3 } };
 
 /** Calf stretch at the wall: right foot forward (knee bending as you lean), left leg back with the heel
@@ -103,7 +103,7 @@ const pigeon = (fold: number) =>
     fold > 0.5 ? arms({ flex: 104, abd: 14, el: 96, pron: 90, ext: 10 }) : arms({ flex: 52, abd: 12, el: 4, pron: 90, ext: 80 }),
   );
 
-const ON_DIP_BARS: Pick<DemoSpec, 'support' | 'supportY' | 'pin' | 'lock' | 'props'> = {
+export const ON_DIP_BARS: Pick<DemoSpec, 'support' | 'supportY' | 'pin' | 'lock' | 'props'> = {
   support: ['hands'],
   supportY: 108,
   pin: ['hands'],
@@ -111,7 +111,7 @@ const ON_DIP_BARS: Pick<DemoSpec, 'support' | 'supportY' | 'pin' | 'lock' | 'pro
   props: DIP_BARS,
 };
 /** On the dip bars: `sink` 0 = straight arms … 1 = shoulders at elbow height; `elev` + shrugged, − pushed down. */
-const dip = (sink: number, elev = -4, ...o: Pose[]) =>
+export const dip = (sink: number, elev = -4, ...o: Pose[]) =>
   stand(
     { pitch: 4 + 20 * sink },
     legs({ flex: 12 + 6 * sink, kn: 85, dorsi: -30 }),

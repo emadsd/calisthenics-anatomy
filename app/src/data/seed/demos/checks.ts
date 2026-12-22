@@ -13,6 +13,7 @@ import { shoulderDemos } from './shoulder';
 import { strengthDemos } from './strength';
 import { trainDemos } from './train';
 import { trainMoreDemos } from './trainMore';
+import { trainShoulderDemos } from './trainShoulder';
 import { trunkDemos } from './trunk';
 
 /** A drill's demo with the test's cues (one per key; undefined keeps the drill's cue). */
@@ -441,6 +442,12 @@ const assessmentDemos: Record<AssessmentId, DemoSpec> = {
   as_wall_handstand: retell(trainMoreDemos.ex_iso_wall_handstand, ['Walk up the wall, toes on it', 'Straight line — start the timer', 'Walk down before the line breaks']),
   as_max_dips: retell(trainMoreDemos.ex_str_dip, ['Support, shoulders down', 'Shoulders to elbow height', 'Lock out · count the full reps']),
   as_hanging_leg_raise: retell(trainMoreDemos.ex_str_hanging_leg_raise, ['Hang still, shoulders down', 'Lift the legs as high as you control', 'Lower · note your best height']),
+  as_er_90_90: retell(trainShoulderDemos.ex_flex_supine_90_90_er, ['Goalpost, forearm to the ceiling', 'Let it fall back — elbow stays level', 'How close to the floor? Back flat', 'Then the other side'], { ghost: 0 }),
+  as_shoulder_extension_lift: retell(
+    trainShoulderDemos.ex_flex_behind_back_chest_opener,
+    ['Strap behind you, arms straight', 'Lift as far as you can — no leaning', 'Under 30°, 30–60° or more?'],
+    { ghost: 0, gauges: [{ joint: 'shoulderR', plane: -90, ticks: [30, 60], bands: [{ from: 0, to: 30, tone: 'warn' }, { from: 30, to: 60, tone: 'mob' }, { from: 60, to: 90, tone: 'stab' }] }] },
+  ),
 };
 
 export const checkDemos: Record<string, DemoSpec> = { ...provocationDemos, ...assessmentDemos };

@@ -97,7 +97,7 @@ calisthenics-anatomy/
    │  │                       30 bone matrices from a pose)
    │  └─ gl/                  renderer.ts (WebGL 1: skinned human, primitives, floor, glow) · driver.ts (clock)
    ├─ data/
-   │  ├─ index.ts · dataset.ts (CONTENT_VERSION 0.8.0, mergePacks) · repository.ts · validate.ts · strength.ts
+   │  ├─ index.ts · dataset.ts (CONTENT_VERSION 0.9.0, mergePacks) · repository.ts · validate.ts · strength.ts
    │  ├─ train.ts             Train tab: a track level's exercises, a kind's ~40-minute combined session, retest date (pure)
 │  ├─ check.ts             guided check: question walk, scoring with reasons, driver verdicts, plan (pure)
    │  └─ seed/
@@ -109,11 +109,11 @@ calisthenics-anatomy/
    │     ├─ complete/         jaw & scalp, deep neck, breathing & deep core, hand, pelvic floor, deep hip, deep calf, foot
    │     ├─ strength/         15 strengthening drills + notes for muscles that aren't a strength target
 │     ├─ checks/           guided check: 10 movement questions, 4 non-muscle sources, 11 self-tests
-   │     ├─ train/            Train tab: 19 tracks (3 levels, 3–5 drills each); exercises.ts · upper.ts · lower.ts ·
-   │     │                    mobility.ts (72 drills); 10 level tests
+   │     ├─ train/            Train tab: 22 tracks (3 levels, 3–5 drills each); exercises.ts · upper.ts · lower.ts ·
+   │     │                    mobility.ts · shoulder.ts (89 drills); 12 level tests
    │     ├─ sports/           anconeus, plantaris, intercostals, serratus posterior sup./inf., splenius cervicis,
    │     │                    thumb extensors (APL & EPB), subclavius, palmaris longus
-   │     └─ demos/            one DemoSpec per drill, by body area (train.ts, trainMore.ts: the Train drills); checks.ts: one per
+   │     └─ demos/            one DemoSpec per drill, by body area (train.ts, trainMore.ts, trainShoulder.ts: the Train drills); checks.ts: one per
    │                          movement question and self-test
    ├─ features/
    │  ├─ body-map/            BodyMapScreen (3D) · BodyMapList (accessible list twin)
@@ -443,7 +443,7 @@ imported before three.
   fingers curling at two joints and the thumb folding with the grip, and toes. Rebuild instructions are at the top
   of the script.
 - **Contacts:** the rig still decides where the body touches (floor, bars, walls); the skin follows it, within
-  −3.7…+3.5 cm of the mannequin's contact points over all 702 key poses (`check:demos` measures it).
+  −3.7…+3.5 cm of the mannequin's contact points over all 774 key poses (`check:demos` measures it).
 
 ## 7. Guided session player
 
@@ -478,7 +478,7 @@ imported before three.
   every track gets at least one), each exercise once (first dose wins); the card says how many more wait inside the
   tracks. Both go through the check rules like any other source. Starting a level other than your own makes it your
   level by hand (`setTrackLevel(…, fromTest: false)` — the retest clock keeps the last test date). `check:session`
-  builds all 57 levels and each kind's combined session.
+  builds all 66 levels and each kind's combined session.
 
 ### 7.1 Strengthen
 
