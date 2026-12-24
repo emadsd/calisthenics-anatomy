@@ -246,9 +246,28 @@ export function ExerciseDemo({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A new exercise or side in the same view. The guided session keeps one demo, so one 3D view, for the
+  // whole session instead of a new GL context per step: back to the working position and the demo's own
+  // camera. Set during render, so the 3D view never draws the new clip at the old clip's time.
+  const [shown, setShown] = useState({ clip, mirror });
+  if (shown.clip !== clip || shown.mirror !== mirror) {
+    setShown({ clip, mirror });
+    const t0 = clip ? stillTime(clip) : 0;
+    timeRef.current = t0;
+    setTime(t0);
+    setCam(null);
+  }
+  // ...and it starts playing as a freshly mounted demo would (autoPlay, unless Reduce motion is on).
+  const shownRef = useRef({ clip, mirror });
   useEffect(() => {
-    if (clip) setTime(stillTime(clip));
-  }, [clip]);
+    const prev = shownRef.current;
+    if (prev.clip === clip && prev.mirror === mirror) return;
+    shownRef.current = { clip, mirror };
+    if (autoPlay && !reduceMotion) setActive(token);
+    else if (activeToken === token) setActive(null);
+    // Runs on a change of exercise or side only; autoPlay and reduceMotion are read as they are then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clip, mirror]);
 
   // Tabs stay mounted when hidden — only the focused screen animates.
   const focused = useIsFocused();

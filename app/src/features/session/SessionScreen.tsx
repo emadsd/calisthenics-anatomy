@@ -449,8 +449,8 @@ function Player({ id, source, steps }: { id: string; source: Source; steps: Sess
           </View>
         )}
 
+        {/* No key: one demo (and one 3D view) for the whole session; it switches exercise and side in place. */}
         <ExerciseDemo
-          key={`${step.exerciseId}-${(step.kind === 'work' ? step.side : nextWork?.side) ?? ''}`}
           exerciseId={step.exerciseId}
           tone={tone}
           aspect={1.35}

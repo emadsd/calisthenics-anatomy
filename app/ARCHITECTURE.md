@@ -452,8 +452,10 @@ imported before three.
   between release spots and 15 s to get ready between drills. Ranges resolve to their lower bound — the minimum
   effective dose — and the player offers **+15 s**. Repeated short holds (e.g. 6 × 3 s lift-offs) become a
   hold/relax cycle with a rep counter.
-- `SessionScreen` shows the demo (mirrored for left-side sets), a countdown or the rep target with **Done**, the
-  next drill during rests, and back / pause / skip. Timers run on wall-clock timestamps (a 200 ms tick only
+- `SessionScreen` shows the demo (mirrored for left-side sets) in **one** `ExerciseDemo` for the whole session: it
+  switches exercise and side in place (working position, own camera, autoplay as on mount), so the 3D view and its
+  GL context live from the first step to the last instead of being rebuilt at every exercise and side switch. It
+  shows a countdown or the rep target with **Done**, the next drill during rests, and back / pause / skip. Timers run on wall-clock timestamps (a 200 ms tick only
   repaints), haptics mark 3-2-1 and each change, `expo-keep-awake` keeps the screen on, and leaving the app pauses
   the session. Finished sessions are logged (`sessions` in the store) and the routine card shows when you last did it.
 - `check:session` expands every drill and every skill routine and checks the counts, sides, rests and duration.
