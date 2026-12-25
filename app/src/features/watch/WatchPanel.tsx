@@ -91,7 +91,7 @@ function BuzzCard() {
       </Text>
       {permission !== 'granted' ? (
         <Notice text={permission === 'unavailable' ? 'Notifications don’t work in this version of the app.' : 'It works through notifications, and they’re switched off for this app.'}>
-          {permission === 'blocked' ? <Action label="Open settings" onPress={openSettings} /> : null}
+          {permission === 'blocked' ? <Action label="Open settings" onPress={openSettings} /> : permission === 'denied' ? <Action label="Allow" onPress={() => void change(true)} /> : null}
         </Notice>
       ) : null}
       {buzz && permission === 'granted' ? (
@@ -112,11 +112,12 @@ function BuzzCard() {
         </View>
       ) : null}
       {buzz ? (
-        <Disclosure title="Nothing on the watch?" defaultOpen={false}>
+        <Disclosure title="Setting it up on a Garmin">
           <Steps
             steps={[
               'On the phone: Garmin Connect → Menu → Settings → Notifications → App Notifications → switch on Calisthenics Anatomy. (Another watch: the same in its own app.)',
               'On the watch: hold the middle-left button → Watch Settings → Connectivity → Phone → Notifications → Status: On.',
+              'In the same place, choose the longest Timeout: the Done button then stays on the watch’s screen for more of a set.',
               'Recording an activity meanwhile? Then the watch’s Focus Modes decide whether notifications come through.',
             ]}
           />

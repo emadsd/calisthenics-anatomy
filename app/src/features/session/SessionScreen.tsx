@@ -18,7 +18,7 @@ import { TRACK_KINDS, anatomy, check, isCheckSubjectId, isTrackKind, strengthPla
 import type { Exercise, ExerciseCategory } from '@/domain/schema';
 import { WatchButton } from '@/features/watch/WatchButton';
 import { WatchSheet } from '@/features/watch/WatchScreen';
-import { announces, cueAt, finishedCue, goCue, leadCue, pausedCue, type Cue, type CueButton, type Moved } from '@/features/watch/cues';
+import { announces, cueAt, finishedCue, leadCue, pausedCue, type Cue, type CueButton, type Moved } from '@/features/watch/cues';
 import { HOLD_AT, addReading, heartSummary, newHeartLog, restGoesOn } from '@/features/watch/heart';
 import { clearCue, cueShown, onCuePress, sendCue } from '@/features/watch/notifications';
 import { currentBpm, useSensor, useSensorConnection } from '@/features/watch/sensor';
@@ -143,6 +143,9 @@ function useSource(id: string): Source | null {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 }
+
+/** A hold let go before this (s) wasn't one. */
+const MIN_HOLD = 3;
 
 /** Time-limited steps end by themselves; rep steps wait for "Done". */
 const timedLength = (s: SessionStep): number | null => (s.kind === 'work' && s.mode === 'reps' ? null : stepSeconds(s));
@@ -283,8 +286,9 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
       replaces,
       /** Names this run on its cues: a button pressed on an earlier session's cue is not for this one. */
       run: now,
-      /** The last step the watch has announced. */
+      /** The last step the watch has announced, and where the session was at its last cue. */
       told: -1,
+      saidAt: -1,
       /** Something happened while the session stood still: going on, the watch may need its cue again. */
       quiet: false,
       heart: newHeartLog(from?.heart),
@@ -316,10 +320,10 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
     } else if (s.mode === 'cycle') {
       entry.reps = how === 'auto' ? s.reps : Math.min(s.reps, Math.floor(held / (s.hold + s.relax)));
       entry.holdSec = s.hold;
-      if (how === 'skip') entry.skipped = true;
+      if (how === 'skip' || !entry.reps) entry.skipped = true;
     } else {
       entry.holdSec = how === 'auto' ? s.seconds + st.extra : Math.min(held, s.seconds + st.extra);
-      if (how === 'skip') entry.skipped = true;
+      if (how === 'skip' || entry.holdSec < MIN_HOLD) entry.skipped = true;
     }
     st.logged.set(st.index, entry);
   };
@@ -334,6 +338,7 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
   const tell = (cue: Cue | null) => {
     if (!cue || !useWatchSettings.getState().buzz) return;
     st.told = announces(cue) ?? st.told;
+    st.saidAt = st.index;
     sendCue(cue, st.run);
   };
 
@@ -404,10 +409,13 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
       st.startedAt += pausedFor;
       st.pausedAt = null;
     }
-    // The watch may know nothing of this step yet, or show something else. (A rest speaks up again when it ends.)
-    const now = steps[st.index];
-    const shown = st.told === st.index && cueShown(st.run);
-    if ((st.waiting || st.quiet) && now?.kind === 'work' && !shown) tell(goCue(now, st.index, nameOf(now)));
+    // The watch may know nothing of this step yet, or show something else.
+    const shown = cueShown(st.run) && (st.told === st.index || st.saidAt === st.index);
+    if ((st.waiting || st.quiet) && !shown) {
+      const s = steps[st.index] as SessionStep;
+      const left = stepSeconds(s) + st.extra - (Date.now() - st.stepStart) / 1000;
+      tell(cueAt(steps, st.index, 'start', -1, nameOf, s.kind === 'rest' ? left : undefined));
+    }
     st.waiting = false;
     st.quiet = false;
     rerender();
@@ -648,7 +656,7 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
   const early =
     step.kind !== 'work' || exercise.category === 'release'
       ? null
-      : step.mode === 'timer' && elapsed >= 3
+      : step.mode === 'timer' && elapsed >= MIN_HOLD
         ? `Done at ${Math.round(elapsed)} s`
         : step.mode === 'cycle' && heldReps > 0
           ? `Done after ${heldReps}`
@@ -960,7 +968,7 @@ function RestingBpm() {
   );
 }
 
-/** A row of number chips (pain 0–10, RPE 1–10, RIR 0–5). Tapping the chosen one again keeps it. */
+/** A row of number chips (pain 0–10, RPE 1–10, RIR 0–5), always on one line. Tapping the chosen one again keeps it. */
 function ScoreRow({
   label,
   from,
@@ -982,7 +990,7 @@ function ScoreRow({
   return (
     <View className={cx('gap-1.5', !compact && 'self-stretch rounded-xl border border-ink-700 bg-ink-900 p-3')}>
       <Text className="text-xs font-semibold text-fg-muted">{label}</Text>
-      <View className="flex-row flex-wrap gap-1">
+      <View className="flex-row gap-1">
         {values.map((v) => {
           const on = value === v;
           return (
@@ -995,7 +1003,7 @@ function ScoreRow({
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
               accessibilityLabel={`${label}: ${v === to && lastLabel ? lastLabel : v}`}
-              className={cx('h-8 min-w-[30px] items-center justify-center rounded-lg px-1.5', on ? 'bg-stab' : 'border border-ink-700 bg-ink-850')}
+              className={cx('items-center justify-center rounded-lg', compact ? 'h-8 min-w-[30px] px-1.5' : 'h-9 flex-1', on ? 'bg-stab' : 'border border-ink-700 bg-ink-850')}
             >
               <Text className={cx('text-xs font-bold', on ? 'text-ink-950' : 'text-fg-muted')}>{v === to && lastLabel ? lastLabel : v}</Text>
             </Pressable>

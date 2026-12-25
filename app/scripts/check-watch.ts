@@ -171,6 +171,12 @@ for (const { label, steps } of sessions) {
   check(cueAt(sided, 2, 'watch', 2, nameOf)?.step === 2, 'unless a button on the watch asked for it: a press gets an answer');
   check(cueAt(sided, 2, 'phone', -1, nameOf)?.step === 2, 'after going back, it is');
   same(cueAt([], 0, 'start', -1, nameOf), null, 'no steps, no cue');
+  // Back in the middle of a rest: what is left of it — and when that's little, the next set at once.
+  const at = sided.findIndex((s) => s.kind === 'rest' && s.seconds > SHORT_REST);
+  const whole = cueAt(sided, at, 'start', -1, nameOf);
+  same([whole?.title, cueAt(sided, at, 'start', -1, nameOf, 31.2)?.title, cueAt(sided, at, 'start', -1, nameOf, 31.2)?.body === whole?.body], [`Rest ${(sided[at] as { seconds: number }).seconds} s`, 'Rest 32 s', true], 'a rest that has begun says how long it still is');
+  const nearly = cueAt(sided, at, 'start', -1, nameOf, 6.5);
+  check(nearly?.title === 'Rest 7 s' && nearly.button === 'done' && announces(nearly) === at + 1, `a rest that is nearly over: ${JSON.stringify(nearly)}`);
   const one = { kind: 'work', mode: 'reps', reps: 1, exerciseId: dataset.exercises[0]!.id, category: 'stability', item: 0, unit: 'set', n: 1, of: 1 } as WorkStep;
   same([goCue(one, 0, 'X').body, goCue({ ...one, reps: { min: 1, max: 1 } } as WorkStep, 0, 'X').body, goCue({ ...one, reps: { min: 1, max: 3 } } as WorkStep, 0, 'X').body], ['1 rep', '1 rep', '1–3 reps'], 'one rep');
   same([finishedCue(2040, 12).body, finishedCue(2040, 1, 118).body], ['34 min · 12 sets', '34 min · 1 set · average 118 bpm'], 'the end');

@@ -67,7 +67,7 @@ function SessionRow({ session, now, open, onToggle }: { session: SessionLog; now
     session.sets ? `${session.of && session.of > done ? `${done} of ${session.of}` : done} set${(session.of ?? done) === 1 ? '' : 's'}` : null,
     before !== undefined || after !== undefined ? `pain ${before ?? '–'} → ${after ?? '–'}` : null,
     rpe !== undefined ? `effort ${rpe}/10` : null,
-    session.heart ? `${session.heart.avg} bpm` : null,
+    session.heart ? `${session.heart.avg}\u00a0bpm` : null,
   ].filter((x): x is string => !!x);
   return (
     <View className="rounded-2xl border border-ink-700 bg-ink-900">

@@ -40,8 +40,9 @@ export const goCue = (w: WorkStep, step: number, exercise: string): Cue => ({ ti
 /**
  * The cue for arriving at `index`, or null when none is needed. `told` is the last work step that was announced
  * (`announces`), so nothing is said twice — except to answer a button on the watch, which always gets a reply.
+ * `left` is for coming back to a rest that has begun already: the seconds it still has.
  */
-export function cueAt(steps: readonly SessionStep[], index: number, moved: Moved, told: number, exercise: (w: WorkStep) => string): Cue | null {
+export function cueAt(steps: readonly SessionStep[], index: number, moved: Moved, told: number, exercise: (w: WorkStep) => string, left?: number): Cue | null {
   const step = steps[index];
   const next = workAt(steps, index);
   const work = steps[next];
@@ -49,11 +50,12 @@ export function cueAt(steps: readonly SessionStep[], index: number, moved: Moved
   // Timed steps end by themselves: after a tap on the phone, only a set that waits for "Done" needs the watch.
   const quiet = moved === 'phone' && work.mode !== 'reps';
   if (step.kind === 'work') return quiet ? null : goCue(work, next, exercise(work));
-  if (step.seconds <= SHORT_REST) {
-    // The exercise stays the same: what changes is the side, the spot or the set.
-    return quiet ? null : { ...goCue(work, next, exercise(work)), title: step.reason === 'set' ? `Rest ${step.seconds} s` : REST_TITLE[step.reason] };
+  const seconds = Math.ceil(left ?? step.seconds);
+  if (seconds <= SHORT_REST) {
+    // What changes is in the title: the side, the spot, or just the set.
+    return quiet ? null : { ...goCue(work, next, exercise(work)), title: step.reason === 'side' || step.reason === 'spot' ? REST_TITLE[step.reason] : `Rest ${seconds} s` };
   }
-  return moved === 'phone' ? null : { title: `Rest ${step.seconds} s`, body: `Next: ${exercise(work)} · ${details(work)}`, button: 'start', step: next };
+  return moved === 'phone' ? null : { title: `Rest ${seconds} s`, body: `Next: ${exercise(work)} · ${details(work)}`, button: 'start', step: next };
 }
 
 /** The cue for a rest that is about to end, once; null before that, and after a short rest has said it already. */

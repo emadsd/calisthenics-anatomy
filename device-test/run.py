@@ -127,8 +127,8 @@ def crashed():
 
 
 def named(text):
-    """Something on screen by its text or its accessibility label (either may start with it)."""
-    for by in ({"text": text}, {"description": text}, {"descriptionStartsWith": text}, {"textStartsWith": text}):
+    """Something on screen by its text or its accessibility label (either may start with it; headings may be in capitals)."""
+    for by in ({"text": text}, {"description": text}, {"descriptionStartsWith": text}, {"textStartsWith": text}, {"text": text.upper()}):
         el = d(**by)
         if el.exists:
             return el
@@ -208,7 +208,9 @@ say(f"watch app: {adb('logcat', '-d', '-s', 'WATCH:I').splitlines()[-1]}")
 fenix = Sensor("fenix 8 Pro", "C0:FF:EE:00:00:01", "fenix")
 strap = Sensor("HRM 600", "C0:FF:EE:00:00:02", "strap")
 
-try:
+
+def start():
+    """The start."""
     open_app()
     check(sees("Body Map", 90), "the app starts")
     time.sleep(3)
@@ -218,7 +220,9 @@ try:
     check("android.permission.BLUETOOTH_SCAN" in asked and "android.permission.BLUETOOTH_CONNECT" in asked and "android.permission.POST_NOTIFICATIONS" in asked, "it declares the permissions it needs")
     check("android.permission.ACCESS_FINE_LOCATION" not in asked, "and none for location on this Android")
 
-    # ── The buzz ──────────────────────────────────────────────────────────
+
+def buzz():
+    """The buzz."""
     tap("Train")
     tap("Watch and heart rate")
     check(sees("Buzz on your watch"), "the panel opens")
@@ -239,7 +243,9 @@ try:
     check(until(lambda: ("removed", "It works") in [h[:2] for h in heard()], 10), "and the notification goes away")
     shot("test-pressed")
 
-    # ── The sensor ────────────────────────────────────────────────────────
+
+def sensor():
+    """The sensor."""
     strap.set(on=True, bpm=61)
     fenix.set(on=True, bpm=92)
     until(lambda: fenix.said("announcing") and strap.said("announcing"), 40)
@@ -280,13 +286,16 @@ try:
     time.sleep(1)
     check(sees("Test once, train your level", 10), "Back closes the panel")
 
-    # ── A session ─────────────────────────────────────────────────────────
+
+def session():
+    """A session."""
     tap("Skills")
     el = scroll_to("Add the whole Handstand routine")
     check(el, "a routine to train")
     el.click()
     time.sleep(1)
     tap("My Routines")
+    fenix.set(on=True, bpm=97)
     seen = len(heard())
     tap("Start My Prehab")
     check(sees("Leave the session", 30), "the session starts")
@@ -296,23 +305,43 @@ try:
     time.sleep(4)
     shot("session")
 
-    say("  waiting for the first hold to end by itself …")
-    seen = len(heard())
-    ended = until(lambda: posted(seen), 100)
-    check(ended, f"the timer runs out: the watch buzzes ({ended[0][:4] if ended else None})")
+    # On to the first hold. Then hands off: it ends, the other side follows, then the rest, then the next exercise.
+    for _ in range(8):
+        up = on_watch()
+        if up and up[-1][1].count("Hold the pressure") and up[-1][2] == "Done" and up[-1][0] != "Switch sides":
+            break
+        before = len(heard())
+        press(up[-1][2] if up else "Done")
+        until(lambda: posted(before), 12)
+    title, text, *_ = on_watch()[-1]
+    hold = int(re.search(r"(\d+) s$", text).group(1))
+    say(f"  “{title} / {text}”, and nobody touches anything …")
+    shot("hold")
+    chain, at = [], time.time()
+    # Each buzz, and how long after the one before it: the hold · 5 s to switch sides and the other hold · all of the rest but 3 s.
+    for expected in (hold, 5 + hold, 15 - 3):
+        seen = len(heard())
+        got = until(lambda: posted(seen), expected + 15, 0.2)
+        chain.append((got[0][1] if got else None, round(time.time() - at, 1), expected))
+        at = time.time()
+    say(f"  {chain}")
+    check([c[0] for c in chain[:2]] == ["Switch sides", "Rest 15 s"] and chain[2][0] not in (None, title), "the timers run out: a buzz for the other side, the rest and the next exercise")
+    check(all(abs(took - expected) < 4 for _, took, expected in chain), "each at its time")
 
-    # Straight through with the watch: Done for every step, Start now for the long rests.
+    # Straight on with the watch, Done for every step and Start now for the rests, until a long rest near the end.
     say("  the rest of the session from the watch …")
     fenix.set(bpm=101)
     steps = 0
     kinds = set()
-    while steps < 40 and not named("Session complete"):
+    while steps < 45 and not named("Session complete"):
         up = on_watch()
         if not up:
             time.sleep(0.5)
             steps += 0.2
             continue
         title, text, button, _ = up[-1]
+        if steps >= 28 and title == "Rest 60 s":
+            break
         kinds.add(button)
         before = len(heard())
         press(button)
@@ -322,11 +351,13 @@ try:
             break
         steps += 1
     say(f"  {int(steps)} presses, buttons used: {sorted(kinds)}")
-    check(steps >= 30 and kinds == {"Done", "Start now"}, "the watch alone moves the session along")
+    check(steps >= 28 and kinds == {"Done", "Start now"}, "the watch alone moves the session along")
     check(len(on_watch()) == 1, f"one notification at a time ({len(on_watch())})")
     shot("moved-along")
 
-    # The phone is put away, and taken out again.
+
+def put_away():
+    """The phone is put away, and taken out again."""
     seen = len(heard())
     d.press("home")
     paused = until(lambda: [p for p in posted(seen) if p[1] == "Session paused"], 15)
@@ -340,9 +371,13 @@ try:
     check(sees("Resume", 15), "the session waited")
     seen = len(heard())
     tap("Resume")
-    check(until(lambda: posted(seen), 15), "going on: the step is on the watch again")
+    back = until(lambda: posted(seen), 15)
+    left = re.match(r"Rest (\d+) s$", back[0][1]) if back else None
+    check(left and int(left.group(1)) < 60, f"going on: what is left of the rest is on the watch again ({back[0][:4] if back else None})")
 
-    # A rest that waits for the heart rate.
+
+def waiting_rest():
+    """A rest that waits for the heart rate."""
     fenix.set(bpm=155)
     until(lambda: bpm_on_screen() == 155, 15)
     waited = False
@@ -361,7 +396,9 @@ try:
         go = until(lambda: posted(seen), 20)
         check(go and go[-1][3] == "Done", f"it comes down: the watch calls the next set ({go[-1][:4] if go else None})")
 
-    # The settings over the session.
+
+def sheet():
+    """The settings over the session."""
     tap("Heart rate")
     check(sees("Watch & heart rate", 10), "the settings open over the session")
     shot("sheet")
@@ -372,7 +409,9 @@ try:
     shot("leave")
     answer("Keep going")
 
-    # To the end.
+
+def finish():
+    """To the end."""
     scroll_to("Finish here")
     tap("Finish here")
     answer("Finish")
@@ -389,8 +428,11 @@ try:
     time.sleep(1)
     shot("history")
     check(sees("Heart rate: average", 10), "and the session its curve")
+    check(sees("Right: 30 s", 5) and sees("Left: 30 s", 5), "and the holds that ran out by themselves")
 
-    # The phone closes the app in the background: what is left on the watch goes on the next start.
+
+def killed():
+    """The phone closes the app in the background: what is left on the watch goes on the next start."""
     d.press("back")
     tap("My Routines")
     tap("Start My Prehab")
@@ -407,6 +449,45 @@ try:
     check(sees("Body Map", 60), "opened again")
     check(until(lambda: not on_watch(), 20), f"nothing old stays on the watch ({on_watch()})")
     shot("reopened")
+
+
+def run(part, again=None):
+    """One part of the test. If it can't go on, the rest still gets its chance, from a fresh start of the app."""
+    say(f"── {part.__doc__}")
+    try:
+        part()
+        return True
+    except (SystemExit, Exception) as e:
+        check(False, f"{part.__name__}: {type(e).__name__} {e}")
+        shell(f"am force-stop {APP}")
+        open_app()
+        sees("Body Map", 60)
+        time.sleep(2)
+        if again:
+            again()
+        return False
+
+
+def in_session():
+    """Back into a session, with the sensor connected."""
+    tap("My Routines")
+    tap("Start My Prehab")
+    if sees("Start over", 5):
+        tap("Start over")
+    sees("Leave the session", 20)
+    time.sleep(3)
+
+
+try:
+    run(start)
+    run(buzz)
+    run(sensor)
+    if run(session, in_session) or named("Leave the session"):
+        run(put_away, in_session)
+        run(waiting_rest, in_session)
+        run(sheet, in_session)
+        run(finish)
+    run(killed)
     check(not crashed(), "no crash in all of this")
 finally:
     say(f"  the watch got {len(posted())} notifications")
