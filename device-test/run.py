@@ -414,8 +414,11 @@ finally:
     (OUT / "logcat.txt").write_text(adb("logcat", "-d", timeout=120))
     for name, command in {"bluetooth": "dumpsys bluetooth_manager", "notification": "dumpsys notification --noredact", "package": f"dumpsys package {APP}"}.items():
         (OUT / f"{name}.txt").write_text(shell(command))
-    for c in crashed()[:10]:
-        say(f"CRASH {c}")
+    if crashed():
+        # What led to it: the app's own lines, and Android's report.
+        lines = adb("logcat", "-d", timeout=120).splitlines()
+        wanted = [line for line in lines if re.search(r"ReactNative|AndroidRuntime|libc  |DEBUG |ExpoModules|hermes|Expo|SoLoader|unknown:", line)]
+        print("\n".join(wanted[:160]), flush=True)
     for s in (fenix, strap):
         s.process.kill()
 
