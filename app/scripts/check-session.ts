@@ -35,9 +35,10 @@ const loggedUpTo = (steps: SessionStep[], index: number): Map<number, LoggedSet>
       s.kind === 'work' ? [[i, { exerciseId: s.exerciseId, n: s.n, ...(s.side ? { side: s.side } : {}), reps: i + 1 }]] : [],
     ),
   );
+const HEART = { avg: 100, max: 120, every: 30, line: [90, 0, 110] };
 /** Leaves at step `index`; the save goes through JSON as it does on the phone. */
 const leaveAt = (steps: SessionStep[], index: number): SavedSession =>
-  JSON.parse(JSON.stringify(toSaved({ id: 'rt_t', title: 'T' }, steps, { index, logged: loggedUpTo(steps, index), seconds: 61.4, painBefore: 3 }, 1000))) as SavedSession;
+  JSON.parse(JSON.stringify(toSaved({ id: 'rt_t', title: 'T' }, steps, { index, logged: loggedUpTo(steps, index), seconds: 61.4, painBefore: 3, heart: HEART }, 1000))) as SavedSession;
 
 let continued = 0;
 /** Left at any step, a session continues at that set (or the set after that rest) with everything done so far. */
@@ -54,6 +55,7 @@ function verifyContinue(label: string, steps: SessionStep[]) {
     const place = placeIn(steps, back.index);
     check(place.at === before.length + 1 && place.of === names.length && place.left > 0, `${label}: left at step ${i}, shown as ${place.at} of ${place.of}`);
     check(saved.at === place.at && saved.of === place.of && saved.left === place.left, `${label}: the Continue card disagrees with the session at step ${i}`);
+    check(JSON.stringify(saved.heart) === JSON.stringify(HEART), `${label}: left at step ${i}, the heart rate so far is lost`);
     continued++;
   }
 }

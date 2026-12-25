@@ -26,4 +26,6 @@ export const useWatchSettings = create<WatchSettings>()(
   }),
 );
 
-export const setWatch = (patch: Partial<WatchSettings>): void => useWatchSettings.setState(patch);
+export function setWatch(patch: Partial<WatchSettings>): void {
+  useWatchSettings.setState(patch);
+}

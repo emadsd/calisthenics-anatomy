@@ -93,7 +93,7 @@ export function createSensorLink(radio: Radio, clock: Clock, publish: (state: Se
   let state = NO_SENSOR;
   let wanted: Wanted = { kind: 'nothing' };
   let timers: (() => void)[] = [];
-  /** Answers from the module that arrive after things have moved on are dropped: each step gets a new number. */
+  /** Each step gets a number of its own: timers of the last one are called off, answers to it are dropped. */
   let turn = 0;
   let scanStarts: number[] = [];
   let tries = 0;
@@ -108,15 +108,12 @@ export function createSensorLink(radio: Radio, clock: Clock, publish: (state: Se
     state = { ...state, ...patch };
     publish(state);
   };
-  const nextTurn = (): number => {
+  const nextTurn = () => {
     timers.forEach((cancel) => cancel());
     timers = [];
-    return ++turn;
+    turn += 1;
   };
-  const later = (ms: number, work: () => void) => {
-    const mine = turn;
-    timers.push(clock.later(ms, () => mine === turn && work()));
-  };
+  const later = (ms: number, work: () => void) => void timers.push(clock.later(ms, work));
   /** Waits for the module's answer, if nothing else has happened by then. */
   const answered = <T,>(call: Promise<T>, then: (value: T) => void, failed: () => void = () => undefined) => {
     const mine = turn;
@@ -149,9 +146,7 @@ export function createSensorLink(radio: Radio, clock: Clock, publish: (state: Se
     answered(radio.startScan(), (met) => met !== 'on' && block(met), () => giveUp('failed'));
     later(SEARCH_MS, () => giveUp(null));
     if (wanted.kind === 'choice') {
-      later(OFFER_CONNECTED_MS, () => {
-        if (!state.found.length) answered(radio.connectedDevices(), (connected) => !state.found.length && set({ connected }));
-      });
+      later(OFFER_CONNECTED_MS, () => answered(radio.connectedDevices(), (connected) => !state.found.length && set({ connected })));
     } else if (wanted.kind === 'sensor' && !noDirect) {
       const { sensor } = wanted;
       answered(radio.connectedDevices(), (list) => {
@@ -279,8 +274,7 @@ export function createSensorLink(radio: Radio, clock: Clock, publish: (state: Se
     onReading({ id, bytes }) {
       if (!isCurrent(id)) return;
       if (state.phase === 'connecting') arrived();
-      const bpm = parseHeartRate(bytes);
-      set({ bpm, at: bpm === null ? state.at : clock.now() });
+      set({ bpm: parseHeartRate(bytes), at: clock.now() });
     },
   };
 }

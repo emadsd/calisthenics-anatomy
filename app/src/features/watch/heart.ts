@@ -38,8 +38,8 @@ export interface HeartSummary {
 }
 
 const EVERY = 30;
-/** Longer sessions (over an hour) get a coarser line instead of a longer one: the history has to stay small. */
-export const MAX_POINTS = 120;
+/** Longer sessions (over 45 minutes) get a coarser line instead of a longer one: the history has to stay small. */
+export const MAX_POINTS = 90;
 /** Fewer readings than this — about half a minute — say nothing about a session. */
 const MIN_READINGS = 30;
 

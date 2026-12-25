@@ -7,7 +7,7 @@
 import { TRACK_KINDS, anatomy, dataset, strengthPlan, train } from '../src/data';
 import { buildSession, orderItems, type SessionItem, type SessionStep, type WorkStep } from '../src/features/session/buildSession';
 import { workAt } from '../src/features/session/labels';
-import { LEAD, SHORT_REST, announces, cueAt, finishedCue, leadCue, pausedCue, testCue, type Cue, type Moved } from '../src/features/watch/cues';
+import { LEAD, SHORT_REST, announces, cueAt, finishedCue, goCue, leadCue, pausedCue, testCue, type Cue, type Moved } from '../src/features/watch/cues';
 import {
   HOLD_AT,
   MAX_EXTRA_REST,
@@ -159,7 +159,7 @@ for (const { label, steps } of sessions) {
     cues++;
     longest = Math.max(longest, c.title.length + c.body.length);
     check(c.title.length > 0 && c.title.length <= 60 && c.body.length > 0 && c.body.length <= 120, `${label}: “${c.title}” / “${c.body}” is too long for a watch`);
-    check(!/undefined|NaN|null|\b1 reps\b/.test(c.title + c.body) && !/^ ·|· ·| ·$/.test(c.body), `${label}: “${c.title}” / “${c.body}”`);
+    check(!/undefined|NaN|null|\b1 reps\b|1 of 1\b/.test(c.title + c.body) && !/^ ·|· ·| ·$/.test(c.body), `${label}: “${c.title}” / “${c.body}”`);
   }
 }
 {
@@ -171,6 +171,8 @@ for (const { label, steps } of sessions) {
   check(cueAt(sided, 2, 'watch', 2, nameOf)?.step === 2, 'unless a button on the watch asked for it: a press gets an answer');
   check(cueAt(sided, 2, 'phone', -1, nameOf)?.step === 2, 'after going back, it is');
   same(cueAt([], 0, 'start', -1, nameOf), null, 'no steps, no cue');
+  const one = { kind: 'work', mode: 'reps', reps: 1, exerciseId: dataset.exercises[0]!.id, category: 'stability', item: 0, unit: 'set', n: 1, of: 1 } as WorkStep;
+  same([goCue(one, 0, 'X').body, goCue({ ...one, reps: { min: 1, max: 1 } } as WorkStep, 0, 'X').body, goCue({ ...one, reps: { min: 1, max: 3 } } as WorkStep, 0, 'X').body], ['1 rep', '1 rep', '1–3 reps'], 'one rep');
   same([finishedCue(2040, 12).body, finishedCue(2040, 1, 118).body], ['34 min · 12 sets', '34 min · 1 set · average 118 bpm'], 'the end');
   check(!pausedCue.button && testCue.button === 'done' && testCue.step === undefined && get('nope').length === 0, 'the two fixed cues');
 }
@@ -311,6 +313,10 @@ async function links() {
     b.link.retry();
     await b.settle();
     check(b.state.phase === 'searching' && b.radio.scanning, 'search again');
+    await b.pass(2 * SEARCH_MS);
+    b.link.follow(FENIX);
+    await b.settle();
+    check(b.state.phase === 'searching' && b.radio.scanning, 'the next screen that needs it starts a search of its own');
   }
   { // A new address, the same name.
     const b = bench();
@@ -381,9 +387,16 @@ async function links() {
     b.link.onLink({ id: STRAP.id, state: 'closed', why: 'lost' });
     await b.settle();
     check((b.state.phase as string) === 'searching' && b.state.sensor?.id === STRAP.id, 'and it is followed from then on');
+    b.link.onFound(STRAP);
+    b.link.onReading({ id: STRAP.id, bytes: beat(77) });
     b.link.choose();
     await b.settle();
-    same([b.state.phase, b.state.found, b.state.sensor], ['searching', [], null], 'choosing again starts a new list');
+    same([b.state.phase, b.state.found, b.state.sensor, b.state.bpm, b.radio.link], ['searching', [], null, null, null], 'choosing again lets go and starts a new list');
+    b.link.onFound(STRAP);
+    b.link.pick(STRAP);
+    b.link.onReading({ id: STRAP.id, bytes: beat(77) });
+    b.link.pick(FENIX);
+    same([b.state.phase, b.state.sensor?.id, b.state.bpm], ['connecting', FENIX.id, null], 'changing sensors: the old one’s number goes');
   }
   { // The Fenix 8's fault: it doesn't announce itself, but the phone is connected to it for Garmin Connect.
     const b = bench({ connected: [FENIX, { id: 'CC:03', name: 'Headphones' }] });
@@ -426,6 +439,14 @@ async function links() {
     b.link.onAdapter({ on: false });
     await b.pass(5 * 60_000);
     same([b.state.phase, b.state.blocked, b.state.bpm], ['away', 'off', null], 'switched off in the middle');
+    b.radio.bluetooth = 'on';
+    b.link.follow(FENIX);
+    await b.settle();
+    check((b.state.phase as string) === 'searching' && b.state.blocked === null, 'on again without a word from Android: the next screen notices');
+    b.link.onFound(FENIX);
+    b.link.onReading({ id: FENIX.id, bytes: beat(91) });
+    b.link.onAdapter({ on: false });
+    same([b.state.phase, b.state.blocked, b.state.bpm], ['away', 'off', null], 'the adapter’s word alone is enough');
     const c = bench({ state: 'denied' });
     c.link.choose();
     await c.settle();

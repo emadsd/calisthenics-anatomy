@@ -33,7 +33,7 @@ function load(): Lib | null {
     });
     lib.addNotificationResponseReceivedListener((r) => {
       const button = r.actionIdentifier;
-      const { run, step } = r.notification.request.content.data;
+      const { run, step } = r.notification.request.content.data ?? {};
       if (button === 'done' || button === 'start') presses.forEach((l) => l({ button, run: Number(run), step: Number(step) }));
     });
   } catch {
