@@ -21,12 +21,13 @@ npx create-expo-app@latest "$APP" --template blank-typescript@sdk-57
 cd "$APP"
 
 # Sources + config from the kit (the template's App.tsx/index.ts are replaced by expo-router).
-cp -R "$KIT/src" "$KIT/scripts" "$KIT/tools" .
+cp -R "$KIT/src" "$KIT/scripts" "$KIT/tools" "$KIT/modules" .   # modules/: the app's own native code
 [ -d "$KIT/docs" ] && cp -R "$KIT/docs" .   # screenshots, optional
 cp "$KIT"/{eas.json,babel.config.js,metro.config.js,tailwind.config.js,global.css,nativewind-env.d.ts,tsconfig.json} .
 cp "$KIT"/{README.md,ARCHITECTURE.md} .
 # The Z-Anatomy body (assets/anatomy/atlas.bin, CC BY-SA 4.0) — src/anatomy3d/generated/atlas.ts loads it.
 if [ -d "$KIT/assets/anatomy" ]; then mkdir -p assets && cp -R "$KIT/assets/anatomy" assets/; fi
+cp "$KIT/assets/notification-icon.png" assets/   # configure-app.mjs names it
 rm -f App.tsx index.ts
 
 # `expo install` resolves versions that match the installed Expo SDK. react-dom is pinned with them: otherwise
@@ -35,7 +36,7 @@ rm -f App.tsx index.ts
 npx expo install react-dom expo-font expo-router expo-linking expo-constants expo-status-bar expo-haptics \
   react-native-screens react-native-safe-area-context react-native-svg \
   react-native-reanimated react-native-worklets expo-gl expo-keep-awake expo-asset expo-file-system \
-  @react-native-async-storage/async-storage @expo/vector-icons expo-observe expo-application
+  @react-native-async-storage/async-storage @expo/vector-icons expo-observe expo-application expo-notifications
 npx expo install babel-preset-expo -- --save-dev
 npm install nativewind@^4.2.7 zustand three@^0.187.0
 npm install --save-dev tailwindcss@^3.4.17 prettier-plugin-tailwindcss@^0.5.11 tsx @types/three@^0.187.0 @types/node
@@ -51,6 +52,8 @@ npm pkg set scripts.check:3d="tsx scripts/check-3d.ts"
 npm pkg set scripts.check:demos="tsx scripts/check-demos.ts"
 npm pkg set scripts.check:session="tsx scripts/check-session.ts"
 npm pkg set scripts.check:progress="tsx scripts/check-progress.ts"
+npm pkg set scripts.check:watch="tsx scripts/check-watch.ts"
+npm pkg set scripts.check:native="node scripts/check-native.mjs"
 npm pkg set scripts.check:checks="tsx scripts/check-checks.ts"
 npm pkg set scripts.demo:sheets="tsx scripts/demo-sheets.ts"
 npm pkg set scripts.import:atlas="tsx scripts/import-atlas.ts"
@@ -62,6 +65,8 @@ npm run check:3d
 npm run check:demos
 npm run check:session
 npm run check:progress
+npm run check:watch
+npm run check:native
 npm run check:checks
 npm run check:atlas
 echo

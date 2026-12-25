@@ -39,6 +39,8 @@ interface TimeChartProps {
   step?: boolean;
   /** A light wash under a single line. */
   area?: boolean;
+  /** Mark the points themselves, not only the one read out — when there are few enough of them. */
+  dots?: boolean;
   height?: number;
   /** The background it sits on — dots get a thin ring of it where they cross a line. */
   surface?: string;
@@ -63,6 +65,7 @@ export function TimeChart({
   xDomain,
   step = false,
   area = false,
+  dots = true,
   height = 150,
   surface = palette.ink['900'],
   accessibilityLabel,
@@ -160,7 +163,7 @@ export function TimeChart({
                 ))}
                 {lines.flatMap((l) =>
                   l.points
-                    .filter((p) => !p.carried && (xs.length <= MAX_DOTS || p.x === at || p.x === last))
+                    .filter((p) => !p.carried && (p.x === at || (dots && (xs.length <= MAX_DOTS || p.x === last))))
                     .map((p) => {
                       const r = p.x === at ? 5.5 : 4;
                       return p.hollow ? (

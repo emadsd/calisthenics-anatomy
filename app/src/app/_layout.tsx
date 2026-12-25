@@ -7,6 +7,7 @@ import { Pressable, ScrollView, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { dataset, validateDataset } from '@/data';
 import { DEMOS, TEST_DEMOS } from '@/data/seed/demos';
+import { useCueCleanup } from '@/features/watch/useCueCleanup';
 import { appVersion } from '@/lib/appInfo';
 import { reportError } from '@/lib/report';
 import { useExpiredSaves } from '@/store/useSavedSessions';
@@ -37,6 +38,7 @@ if (__DEV__) {
 
 export default function RootLayout() {
   useExpiredSaves();
+  useCueCleanup();
   return (
     <SafeAreaProvider>
       <ThemeProvider value={theme}>
@@ -52,6 +54,8 @@ export default function RootLayout() {
           <Stack.Screen name="track/[id]" />
           {/* Graphs over time and the session history — opened from Train, My Routines or a finished session. */}
           <Stack.Screen name="progress" />
+          {/* The buzz on the watch and the heart-rate sensor — opened from Train. */}
+          <Stack.Screen name="watch" />
           {/* Guided "Find your cause" check — a modal-style flow over any screen. */}
           <Stack.Screen name="check/[id]" options={{ animation: 'slide_from_bottom' }} />
         </Stack>

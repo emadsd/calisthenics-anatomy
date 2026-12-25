@@ -4,16 +4,24 @@
  * Timers run on wall-clock timestamps; the session pauses itself when the app goes to the background.
  * It's saved after every step (./savedSession): leaving asks first, and it can be continued from the same
  * set later — also when the phone closed the app in between.
+ * With a watch (src/features/watch): cues go to the wrist and its buttons come back, and a heart-rate sensor
+ * is read all along — it can hold a rest until the trainee has recovered.
  */
 import { useKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Alert, AppState, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExerciseDemo } from '@/components/exercise/ExerciseDemo';
 import { Badge, EmptyState, Icon, IconButton } from '@/components/ui/primitives';
 import { TRACK_KINDS, anatomy, check, isCheckSubjectId, isTrackKind, strengthPlan, train, type TrackItem } from '@/data';
 import type { Exercise, ExerciseCategory } from '@/domain/schema';
+import { WatchButton } from '@/features/watch/WatchButton';
+import { WatchSheet } from '@/features/watch/WatchScreen';
+import { announces, cueAt, finishedCue, goCue, leadCue, pausedCue, type Cue, type CueButton, type Moved } from '@/features/watch/cues';
+import { HOLD_AT, addReading, heartSummary, newHeartLog, restGoesOn } from '@/features/watch/heart';
+import { clearCue, cueShown, onCuePress, sendCue } from '@/features/watch/notifications';
+import { currentBpm, useSensor, useSensorConnection } from '@/features/watch/sensor';
 import { cx } from '@/lib/cx';
 import { formatAmount, formatDosage, since } from '@/lib/format';
 import { doneFeedback, tapFeedback, tickFeedback } from '@/lib/haptics';
@@ -21,6 +29,7 @@ import { goBack, openProgress } from '@/lib/navigation';
 import { useBackPress } from '@/lib/useBackPress';
 import { dropSession, keepSession, logSavedSession, savedSessionFor, useSavesReady } from '@/store/useSavedSessions';
 import { useUserStore, type LoggedSet } from '@/store/useUserStore';
+import { useWatchSettings } from '@/store/useWatchSettings';
 import { categoryLabel, categoryTone, palette, toneClass, toneHex } from '@/theme/semantic';
 import {
   applyCheckRules,
@@ -37,6 +46,7 @@ import {
   type SessionStep,
   type WorkStep,
 } from './buildSession';
+import { REST_TITLE, workAt, workLabel } from './labels';
 import { fromSaved, placeIn, toSaved, type SavedSession, type SessionProgress } from './savedSession';
 
 interface Source {
@@ -134,18 +144,11 @@ function useSource(id: string): Source | null {
   }, [id]);
 }
 
-const SIDE_LABEL = { right: 'Right side', left: 'Left side' } as const;
-const UNIT_LABEL = { spot: 'Spot', level: 'Level', set: 'Set' } as const;
-const REST_TITLE = { set: 'Rest', side: 'Switch sides', spot: 'Move to the next spot', exercise: 'Get ready' } as const;
-
-const workLabel = (w: WorkStep): string =>
-  [w.side ? SIDE_LABEL[w.side] : null, w.of > 1 ? `${UNIT_LABEL[w.unit]} ${w.n} of ${w.of}` : null].filter(Boolean).join(' · ') ||
-  (w.unit === 'set' ? 'One set' : `One ${w.unit}`);
-
 /** Time-limited steps end by themselves; rep steps wait for "Done". */
 const timedLength = (s: SessionStep): number | null => (s.kind === 'work' && s.mode === 'reps' ? null : stepSeconds(s));
 
 const toneOf = (c: ExerciseCategory) => categoryTone[c] as 'pain' | 'mob' | 'stab';
+const nameOf = (w: WorkStep): string => anatomy.exercise(w.exerciseId)?.name ?? 'Next exercise';
 
 export default function SessionScreen() {
   const params = useLocalSearchParams<{ id?: string; resume?: string }>();
@@ -163,7 +166,7 @@ function Session({ id, resume }: { id: string; resume: boolean }) {
   const [choice, setChoice] = useState<'ask' | 'continue' | 'fresh'>(!saved ? 'fresh' : resume ? 'continue' : 'ask');
   const from = useMemo((): SessionProgress | null => {
     if (!saved || !steps.length) return null;
-    return { ...fromSaved(saved, steps), seconds: saved.seconds, painBefore: saved.painBefore };
+    return { ...fromSaved(saved, steps), seconds: saved.seconds, painBefore: saved.painBefore, heart: saved.heart };
   }, [saved, steps]);
 
   if (!source || !steps.length) {
@@ -247,6 +250,8 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
   const insets = useSafeAreaInsets();
   const logSession = useUserStore((s) => s.logSession);
   const annotateSession = useUserStore((s) => s.annotateSession);
+  const restUnder = useWatchSettings((s) => s.restUnder);
+  useSensorConnection();
   const [, force] = useState(0);
   const rerender = () => force((n) => n + 1);
   // Mutable session clock (read by the ticking interval without stale closures).
@@ -276,10 +281,23 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
       /** The trainee chose to leave: the screen is closing, nothing more to save. */
       left: false,
       replaces,
+      /** Names this run on its cues: a button pressed on an earlier session's cue is not for this one. */
+      run: now,
+      /** The last step the watch has announced. */
+      told: -1,
+      /** Something happened while the session stood still: going on, the watch may need its cue again. */
+      quiet: false,
+      heart: newHeartLog(from?.heart),
+      /** When the last logged reading came in. */
+      heardAt: 0,
+      /** A rest that waits for the heart rate to come down: on = waiting, over = it goes on counting. */
+      hold: 'no' as 'no' | 'on' | 'over',
     };
   });
   const [notes, setNotes] = useState<{ painBefore?: number; painAfter?: number; rpe?: number }>({ painBefore: from?.painBefore });
   const [showHow, setShowHow] = useState(false);
+  /** The watch settings, open over the session; whether it was running before. */
+  const [sheet, setSheet] = useState<'closed' | 'was running' | 'was paused'>('closed');
 
   const step = steps[st.index] as SessionStep;
   const finished = st.finishedAt !== null;
@@ -312,29 +330,46 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
   const workTotal = steps.filter((s) => s.kind === 'work').length;
   const setsDone = () => [...st.logged.values()].filter((x) => !x.skipped).length;
 
+  /** Sends a cue to the watch, if there is one to send and the trainee wants them. */
+  const tell = (cue: Cue | null) => {
+    if (!cue || !useWatchSettings.getState().buzz) return;
+    st.told = announces(cue) ?? st.told;
+    sendCue(cue, st.run);
+  };
+
   /** Saves the session as it stands, once there is a step to save. */
   const save = () => {
     if (st.finishedAt !== null || st.left || !st.logged.size) return;
     if (st.replaces) logSavedSession(st.replaces);
     st.replaces = null;
     keepSession(
-      toSaved({ id, title: source.title }, steps, { index: st.index, logged: st.logged, seconds: trainedSeconds(), painBefore: st.painBefore }, Date.now()),
+      toSaved(
+        { id, title: source.title },
+        steps,
+        { index: st.index, logged: st.logged, seconds: trainedSeconds(), painBefore: st.painBefore, heart: heartSummary(st.heart) },
+        Date.now(),
+      ),
     );
   };
 
-  const goTo = (next: number, auto: boolean) => {
+  const goTo = (next: number, moved: Moved) => {
     if (next >= steps.length) {
       st.finishedAt = st.pausedAt ?? Date.now();
       const sets = [...st.logged.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+      const heart = heartSummary(st.heart);
       if (st.replaces) logSavedSession(st.replaces);
-      st.logKey = logSession(id, trainedSeconds(), { title: source.title, painBefore: st.painBefore, sets, of: workTotal });
+      st.logKey = logSession(id, trainedSeconds(), { title: source.title, painBefore: st.painBefore, sets, of: workTotal, heart });
       dropSession(id);
+      if (moved === 'phone') clearCue();
+      else tell(finishedCue(trainedSeconds(), setsDone(), heart?.avg));
       doneFeedback();
       AccessibilityInfo.announceForAccessibility('Session complete');
       rerender();
       return;
     }
     const now = Date.now();
+    // Going back, a step that was announced before is news again.
+    if (next <= st.index) st.told = -1;
     st.index = Math.max(0, next);
     st.stepStart = now;
     if (st.pausedAt !== null) {
@@ -344,9 +379,12 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
     st.extra = 0;
     st.lastBeep = -1;
     st.lastPhase = -1;
+    st.hold = 'no';
     save();
-    if (auto) doneFeedback();
-    else tapFeedback();
+    if (st.pausedAt === null) tell(cueAt(steps, st.index, moved, st.told, nameOf));
+    else st.quiet = true;
+    if (moved === 'phone') tapFeedback();
+    else doneFeedback();
     const s = steps[st.index] as SessionStep;
     const ex = anatomy.exercise(s.exerciseId);
     AccessibilityInfo.announceForAccessibility(
@@ -366,7 +404,12 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
       st.startedAt += pausedFor;
       st.pausedAt = null;
     }
+    // The watch may know nothing of this step yet, or show something else. (A rest speaks up again when it ends.)
+    const now = steps[st.index];
+    const shown = st.told === st.index && cueShown(st.run);
+    if ((st.waiting || st.quiet) && now?.kind === 'work' && !shown) tell(goCue(now, st.index, nameOf(now)));
     st.waiting = false;
+    st.quiet = false;
     rerender();
   };
 
@@ -376,8 +419,25 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
       if (st.finishedAt !== null || st.pausedAt !== null) return;
       const s = steps[st.index] as SessionStep;
       const len = timedLength(s);
+      const sensor = useSensor.getState();
+      const bpm = currentBpm(sensor, Date.now());
+      if (bpm !== null && sensor.at !== st.heardAt) {
+        st.heardAt = sensor.at;
+        addReading(st.heart, trainedSeconds(), bpm);
+      }
       if (len !== null) {
-        const remaining = len + st.extra - (Date.now() - st.stepStart) / 1000;
+        let remaining = len + st.extra - (Date.now() - st.stepStart) / 1000;
+        // Rests between sets and exercises can wait for the heart rate: held just before the 3-2-1, then let go once.
+        if (s.kind === 'rest' && (s.reason === 'set' || s.reason === 'exercise') && remaining <= HOLD_AT && st.hold !== 'over') {
+          if (restGoesOn(bpm, useWatchSettings.getState().restUnder, st.extra)) {
+            st.hold = 'on';
+            st.extra += HOLD_AT - remaining;
+            remaining = HOLD_AT;
+            // However the next set was announced, its start is now later: that will be worth a buzz.
+            st.told = -1;
+          } else st.hold = 'over';
+        }
+        tell(leadCue(steps, st.index, remaining, st.told, nameOf));
         const whole = Math.ceil(remaining);
         if (whole >= 1 && whole <= 3 && whole !== st.lastBeep) {
           st.lastBeep = whole;
@@ -393,7 +453,7 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
         }
         if (remaining <= 0) {
           record('auto');
-          goTo(st.index + 1, true);
+          goTo(st.index + 1, 'timer');
           return;
         }
       }
@@ -408,11 +468,52 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
   // close an app in the background at any time.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') return;
+      if (st.finishedAt !== null || st.left) return;
+      if (state === 'active') {
+        // Here again: Play is on the screen, so the watch needn't ask for it.
+        if (st.quiet) clearCue(st.run);
+        return;
+      }
+      if (st.pausedAt === null) {
+        tell(pausedCue);
+        st.quiet = true;
+      }
       pause();
       save();
     });
     return () => sub.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** A button pressed on the watch does what the same button does here. */
+  const pressed = useRef<(press: { button: CueButton; run: number; step: number }) => void>(() => undefined);
+  pressed.current = ({ button, run, step: about }) => {
+    // In the background no timer runs: what the watch shows then has no buttons.
+    if (run !== st.run || st.finishedAt !== null || st.left || AppState.currentState !== 'active') return;
+    const target = workAt(steps, st.index);
+    // An older cue: the session has moved on.
+    if (about !== target) return;
+    if (st.pausedAt !== null) resume();
+    const work = steps[target] as WorkStep;
+    if (st.index !== target && (button === 'start' || work.mode !== 'reps')) return goTo(target, 'watch');
+    if (button !== 'done') return;
+    // "Done" in the rest before a set: it was started early.
+    if (st.index !== target) {
+      st.index = target;
+      st.stepStart = Date.now();
+      st.extra = 0;
+    }
+    record('done');
+    goTo(target + 1, 'watch');
+  };
+  // The watch: the first cue, its buttons, and nothing left on it afterwards.
+  useEffect(() => {
+    if (st.pausedAt === null) tell(cueAt(steps, st.index, 'start', st.told, nameOf));
+    const stop = onCuePress((press) => pressed.current(press));
+    return () => {
+      stop();
+      clearCue(st.run);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -456,7 +557,7 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
   const confirmFinish = () =>
     ask('Finish the session here?', `${setsDone()} of ${workTotal} sets done. They go into your history and graphs.`, (stay) => [
       { text: 'Keep going', style: 'cancel', onPress: stay },
-      { text: 'Finish', onPress: () => goTo(steps.length, false) },
+      { text: 'Finish', onPress: () => goTo(steps.length, 'phone') },
     ]);
   useBackPress(() => {
     if (finished) return false;
@@ -467,6 +568,7 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
   if (finished) {
     const minutes = formatMinutes(trainedSeconds());
     const done = setsDone();
+    const heart = heartSummary(st.heart);
     return (
       <View className="flex-1 items-center justify-center gap-5 bg-ink-950 px-6" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
         <View className="h-20 w-20 items-center justify-center rounded-full bg-mob/15">
@@ -478,6 +580,14 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
         <Text className="text-center text-sm text-fg-muted">
           {source.title} · {minutes} · {done < workTotal ? `${done} of ${workTotal}` : done} set{workTotal === 1 ? '' : 's'}
         </Text>
+        {heart ? (
+          <View className="flex-row items-center gap-1.5">
+            <Icon name="heart" size={14} color={palette.fg.muted} />
+            <Text className="text-sm text-fg-muted">
+              Average {heart.avg} · highest {heart.max} bpm
+            </Text>
+          </View>
+        ) : null}
         <Text className="text-center text-xs leading-4 text-fg-faint">
           Re-test a stiff or sore spot now — the change right after release is the best sign you worked the right place.
         </Text>
@@ -545,7 +655,17 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
           : null;
   const doneEarly = () => {
     record('done');
-    goTo(st.index + 1, false);
+    goTo(st.index + 1, 'phone');
+  };
+  const openSheet = () => {
+    tapFeedback();
+    setSheet(paused ? 'was paused' : 'was running');
+    st.quiet = true;
+    pause();
+  };
+  const closeSheet = () => {
+    setSheet('closed');
+    if (sheet === 'was running') resume();
   };
 
   return (
@@ -562,6 +682,7 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
               {workIndex} of {workTotal} · about {formatMinutes(left)} left
             </Text>
           </View>
+          <WatchButton onPress={openSheet} />
         </View>
         <View className="h-1.5 overflow-hidden rounded-full bg-ink-700" accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: steps.length, now: st.index }}>
           <View className="h-full rounded-full bg-stab" style={{ width: `${(st.index / steps.length) * 100}%` }} />
@@ -620,15 +741,16 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
           total={total}
           tone={tone}
           askRir={exercise.category === 'stability'}
+          waitingFor={st.hold === 'on' ? restUnder : null}
           onDone={(done) => {
             record('done', done);
-            goTo(st.index + 1, false);
+            goTo(st.index + 1, 'phone');
           }}
         />
 
         {/* Controls */}
         <View className="flex-row items-center justify-center gap-5">
-          <RoundButton icon="play-skip-back" label="Previous step" onPress={() => goTo(st.index - 1, false)} disabled={st.index === 0} />
+          <RoundButton icon="play-skip-back" label="Previous step" onPress={() => goTo(st.index - 1, 'phone')} disabled={st.index === 0} />
           <Pressable
             onPress={paused ? resume : pause}
             accessibilityRole="button"
@@ -642,7 +764,7 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
             label={step.kind === 'rest' ? 'Skip the rest' : 'Skip this step'}
             onPress={() => {
               record('skip');
-              goTo(st.index + 1, false);
+              goTo(st.index + 1, 'phone');
             }}
           />
         </View>
@@ -703,6 +825,7 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
           </Pressable>
         ) : null}
       </ScrollView>
+      <WatchSheet visible={sheet !== 'closed'} onClose={closeSheet} />
     </View>
   );
 }
@@ -729,6 +852,7 @@ function StepPanel({
   total,
   tone,
   askRir,
+  waitingFor,
   onDone,
 }: {
   step: SessionStep;
@@ -738,6 +862,8 @@ function StepPanel({
   tone: 'pain' | 'mob' | 'stab';
   /** Offer "reps in reserve" (stability sets). */
   askRir: boolean;
+  /** This rest goes on until the heart rate is under this. */
+  waitingFor: number | null;
   onDone: (done?: { reps?: number; rir?: number }) => void;
 }) {
   const target = step.kind === 'work' && step.mode === 'reps' ? lo(step.reps) : 0;
@@ -749,6 +875,15 @@ function StepPanel({
     </View>
   );
 
+  if (step.kind === 'rest' && waitingFor) {
+    return (
+      <View className="items-center gap-2 rounded-2xl border border-ink-700 bg-ink-900 p-4">
+        <Text className="text-xs font-bold uppercase tracking-[1px] text-fg-faint">Rest goes on</Text>
+        <RestingBpm />
+        <Text className="text-center text-sm text-fg-muted">until your heart rate is under {waitingFor} — or skip it when you’re ready</Text>
+      </View>
+    );
+  }
   if (step.kind === 'rest' && remaining !== null && total !== null) {
     return (
       <View className="items-center gap-2 rounded-2xl border border-ink-700 bg-ink-900 p-4" accessible accessibilityLabel={`Rest, ${Math.ceil(remaining)} seconds left`}>
@@ -813,6 +948,16 @@ function StepPanel({
     );
   }
   return null;
+}
+
+function RestingBpm() {
+  const bpm = useSensor((s) => s.bpm);
+  return (
+    <View className="flex-row items-center gap-2" accessible accessibilityLabel={`Heart rate ${bpm ?? 'unknown'}`}>
+      <Icon name="heart" size={26} color={palette.fg.DEFAULT} />
+      <Text className="text-5xl font-bold tabular-nums text-fg">{bpm ?? '–'}</Text>
+    </View>
+  );
 }
 
 /** A row of number chips (pain 0–10, RPE 1–10, RIR 0–5). Tapping the chosen one again keeps it. */

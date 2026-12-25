@@ -1,13 +1,17 @@
 /** Every finished session, newest first, by month. A tap shows what was done, set by set. */
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
+import { TimeChart } from '@/components/charts/TimeChart';
+import { BPM_STEPS, ticksAround } from '@/components/charts/scale';
 import { EmptyState, Icon } from '@/components/ui/primitives';
 import { anatomy } from '@/data';
+import { formatClock } from '@/features/session/buildSession';
 import { sourceTitle } from '@/features/session/sourceTitle';
+import type { HeartSummary } from '@/features/watch/heart';
 import { tapFeedback } from '@/lib/haptics';
 import { useUserStore, type SessionLog } from '@/store/useUserStore';
-import { palette } from '@/theme/semantic';
-import { byMonth, formatMoment, formatTime, sessionResults, setsDone } from '../progress';
+import { palette, seriesHex } from '@/theme/semantic';
+import { byMonth, formatMoment, formatTime, heartCurve, sessionResults, setsDone } from '../progress';
 
 const PAGE = 20;
 
@@ -63,6 +67,7 @@ function SessionRow({ session, now, open, onToggle }: { session: SessionLog; now
     session.sets ? `${session.of && session.of > done ? `${done} of ${session.of}` : done} set${(session.of ?? done) === 1 ? '' : 's'}` : null,
     before !== undefined || after !== undefined ? `pain ${before ?? '–'} → ${after ?? '–'}` : null,
     rpe !== undefined ? `effort ${rpe}/10` : null,
+    session.heart ? `${session.heart.avg} bpm` : null,
   ].filter((x): x is string => !!x);
   return (
     <View className="rounded-2xl border border-ink-700 bg-ink-900">
@@ -97,6 +102,7 @@ function SessionDetail({ session, title }: { session: SessionLog; title: string 
     ]);
   return (
     <View className="gap-3 border-t border-ink-700 p-3.5">
+      {session.heart ? <HeartCurve heart={session.heart} seconds={session.seconds} /> : null}
       {results.length ? (
         results.map((r) => (
           <View key={r.exerciseId} className="gap-0.5">
@@ -118,6 +124,31 @@ function SessionDetail({ session, title }: { session: SessionLog; title: string 
         <Icon name="trash-outline" size={14} color={palette.fg.faint} />
         <Text className="text-xs font-semibold text-fg-faint">Delete from history</Text>
       </Pressable>
+    </View>
+  );
+}
+
+/** The heart rate through one session. */
+function HeartCurve({ heart, seconds }: { heart: HeartSummary; seconds: number }) {
+  const points = useMemo(() => heartCurve(heart), [heart]);
+  const values = points.map((p) => p.y);
+  if (!points.length) return null;
+  return (
+    <View className="gap-1.5">
+      <Text className="text-xs font-semibold text-fg-muted">
+        Heart rate: average {heart.avg}, highest {heart.max} bpm
+      </Text>
+      <TimeChart
+        lines={[{ key: 'bpm', color: seriesHex.average, points }]}
+        ticks={ticksAround(Math.min(...values), Math.max(...values), BPM_STEPS)}
+        formatX={(x) => `${Math.round(x / 60_000)} min`}
+        readout={(x) => ({ value: `${points.find((p) => p.x === x)?.y ?? heart.avg} bpm`, detail: `${formatClock(x / 1000)} into the session` })}
+        xDomain={[0, Math.max(seconds * 1000, points[points.length - 1]?.x ?? 0)]}
+        dots={false}
+        area
+        height={100}
+        accessibilityLabel="Heart rate through the session"
+      />
     </View>
   );
 }

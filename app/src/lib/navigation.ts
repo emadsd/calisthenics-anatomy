@@ -48,6 +48,11 @@ export function openProgress(opts: { replace?: boolean } = {}): void {
   else router.push('/progress');
 }
 
+/** The buzz on the watch, the heart-rate sensor and longer rests. A running session shows the same as a sheet. */
+export function openWatch(): void {
+  router.push('/watch');
+}
+
 /** Start the guided set-by-set player: a routine (rt_…), skill prehab (sk_…), Strengthen (st_…), check
  *  plan (ck_…), Train track at the trainee's level (tr_…) or every tested track of a kind (tk_<kind>).
  *  `resume` goes straight to where a saved session stopped; without it the player asks first. */

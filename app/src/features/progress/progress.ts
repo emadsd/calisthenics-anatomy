@@ -6,6 +6,7 @@
  * sets never count.
  */
 import type { ExerciseCategory, ExerciseId } from '@/domain/schema';
+import type { HeartSummary } from '@/features/watch/heart';
 import type { LevelEntry, LoggedSet, SessionLog } from '@/store/useUserStore';
 
 // ─── Dates (local time) ─────────────────────────────────────────────────────────────────
@@ -176,6 +177,36 @@ export function painEffect(sessions: readonly SessionLog[]): { change: number; s
   const sum = both.reduce((n, s) => n + (s.painAfter as number) - (s.painBefore as number), 0);
   return { change: Math.round((sum / both.length) * 10) / 10, sessions: both.length };
 }
+
+// ─── Heart rate ─────────────────────────────────────────────────────────────────────────
+
+export interface HeartDay {
+  day: number;
+  avg: number;
+  max: number;
+}
+
+/** Seconds of a session that have a heart rate. */
+const heartSeconds = (h: HeartSummary): number => h.line.filter((v) => v > 0).length * h.every;
+
+/** Heart rate day by day, oldest first; two sessions on a day count by how long each was measured. */
+export function heartDays(sessions: readonly SessionLog[]): HeartDay[] {
+  const days = new Map<number, { day: number; beats: number; seconds: number; max: number }>();
+  for (const s of [...sessions].sort((a, b) => a.completedAt - b.completedAt)) {
+    if (!s.heart) continue;
+    const day = dayStart(s.completedAt);
+    const d = days.get(day) ?? { day, beats: 0, seconds: 0, max: 0 };
+    const seconds = heartSeconds(s.heart);
+    d.beats += s.heart.avg * seconds;
+    d.seconds += seconds;
+    d.max = Math.max(d.max, s.heart.max);
+    days.set(day, d);
+  }
+  return [...days.values()].filter((d) => d.seconds > 0).map(({ day, beats, seconds, max }) => ({ day, avg: Math.round(beats / seconds), max }));
+}
+
+/** One session's curve: a point in the middle of each stretch that has readings, in ms from its start. */
+export const heartCurve = (h: HeartSummary): { x: number; y: number }[] => h.line.flatMap((bpm, i) => (bpm ? [{ x: (i + 0.5) * h.every * 1000, y: bpm }] : []));
 
 // ─── Levels ─────────────────────────────────────────────────────────────────────────────
 

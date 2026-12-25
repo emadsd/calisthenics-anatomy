@@ -9,7 +9,7 @@ SLUG="$(node -p "require('./app.json').expo.slug")"
 VERSION="$(node -p "require('./app.json').expo.version")"
 rm -rf _gen
 CI=1 bash ./setup.sh _gen
-rm -rf _gen/src _gen/scripts _gen/tools _gen/.git   # the kit's own copies stay
+rm -rf _gen/src _gen/scripts _gen/tools _gen/modules _gen/.git   # the kit's own copies stay
 cp -a _gen/. .
 rm -rf _gen
 # setup.sh wrote a fresh app.json: keep this project's id, slug and version in it. (The build number isn't in any

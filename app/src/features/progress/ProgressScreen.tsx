@@ -1,6 +1,7 @@
 /**
- * Progress — what training has done over time: holds and reps per exercise, pain before and after, the level
- * on every Train track, and every session set by set. One period applies to everything on the screen.
+ * Progress — what training has done over time: holds and reps per exercise, pain before and after, heart rate
+ * (once a sensor was used), the level on every Train track, and every session set by set. One period applies to
+ * everything on the screen.
  * The numbers come from ./progress (pure); nothing here is stored.
  */
 import { useMemo, useState } from 'react';
@@ -11,15 +12,17 @@ import { appVersion } from '@/lib/appInfo';
 import { goBack } from '@/lib/navigation';
 import { useUserStore } from '@/store/useUserStore';
 import { ExercisesTab } from './components/ExercisesTab';
+import { HeartTab } from './components/HeartTab';
 import { HistoryTab } from './components/HistoryTab';
 import { LevelsTab } from './components/LevelsTab';
 import { PainTab } from './components/PainTab';
 import { RANGES, formatHours, rangeStart, sessionsFrom, totals, type RangeKey } from './progress';
 
-type Tab = 'exercises' | 'pain' | 'levels' | 'history';
+type Tab = 'exercises' | 'pain' | 'heart' | 'levels' | 'history';
 const TABS: readonly SegmentOption<Tab>[] = [
   { key: 'exercises', label: 'Exercises' },
   { key: 'pain', label: 'Pain' },
+  { key: 'heart', label: 'Heart' },
   { key: 'levels', label: 'Levels' },
   { key: 'history', label: 'History' },
 ];
@@ -34,6 +37,7 @@ export default function ProgressScreen() {
   const from = rangeStart(range, now);
   const shown = useMemo(() => sessionsFrom(sessions, from), [sessions, from]);
   const sum = useMemo(() => totals(shown), [shown]);
+  const tabs = useMemo(() => (sessions.some((s) => s.heart) ? TABS : TABS.filter((t) => t.key !== 'heart')), [sessions]);
   /** There is training from before this period: an empty tab then points to a longer one. */
   const earlier = sessions.length > shown.length;
 
@@ -58,11 +62,13 @@ export default function ProgressScreen() {
           <Tile label="trained" value={formatHours(sum.seconds)} />
         </View>
 
-        <SegmentedControl options={TABS} value={tab} onChange={setTab} />
+        <SegmentedControl options={tabs} value={tab} onChange={setTab} fit />
         {tab === 'exercises' ? (
           <ExercisesTab sessions={shown} earlier={earlier} now={now} />
         ) : tab === 'pain' ? (
           <PainTab sessions={shown} earlier={earlier} now={now} />
+        ) : tab === 'heart' ? (
+          <HeartTab sessions={shown} now={now} />
         ) : tab === 'levels' ? (
           <LevelsTab from={from} now={now} />
         ) : (

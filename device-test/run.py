@@ -1,0 +1,423 @@
+"""Runs the real app on an Android emulator with a make-believe sensor (sensor.py) and a stand-in for the watch's own
+app (watch/), and checks what a trainee with a watch would see and feel.
+
+  python run.py app.apk watch.apk      (one emulator running, its Bluetooth on; pip install uiautomator2 bumble)
+"""
+
+import json
+import pathlib
+import re
+import subprocess
+import sys
+import time
+
+import uiautomator2 as u2
+
+HERE = pathlib.Path(__file__).parent
+OUT = HERE / "out"
+OUT.mkdir(exist_ok=True)
+APP = "com.calisthenicsanatomy.app"
+APK, WATCH_APK = sys.argv[1], sys.argv[2]
+
+problems = []
+started = time.time()
+
+
+def say(text):
+    print(f"[{time.time() - started:6.1f}] {text}", flush=True)
+
+
+def check(ok, what):
+    say(f"{'✔' if ok else '✖'} {what}")
+    if not ok:
+        problems.append(what)
+        shot(f"failed-{len(problems)}")
+    return bool(ok)
+
+
+def adb(*args, timeout=60):
+    r = subprocess.run(["adb", *args], capture_output=True, text=True, timeout=timeout)
+    return (r.stdout + r.stderr).strip()
+
+
+def shell(command, timeout=60):
+    return adb("shell", command, timeout=timeout)
+
+
+def until(what, timeout=20, every=0.4):
+    """Waits for something to be true; returns it, or the last (false) answer."""
+    end = time.time() + timeout
+    while True:
+        try:
+            got = what()
+        except Exception as e:  # the screen changed while it was being read
+            got = None
+            last = e
+        if got or time.time() > end:
+            return got
+        time.sleep(every)
+
+
+shots = 0
+
+
+def shot(name):
+    global shots
+    shots += 1
+    try:
+        d.screenshot(str(OUT / f"{shots:02d}-{name}.png"))
+    except Exception as e:
+        say(f"  (no screenshot: {e})")
+
+
+# ── The sensors ───────────────────────────────────────────────────────────
+class Sensor:
+    def __init__(self, name, address, key):
+        self.control = OUT / f"{key}.json"
+        self.state = {"on": False, "bpm": 92, "contact": True}
+        self.set()
+        self.log = OUT / f"sensor-{key}.log"
+        self.process = subprocess.Popen([sys.executable, str(HERE / "sensor.py"), name, address, str(self.control)], stdout=open(self.log, "w"), stderr=subprocess.STDOUT)
+
+    def set(self, **changes):
+        self.state.update(changes)
+        self.control.write_text(json.dumps(self.state))
+
+    def said(self, text):
+        return text in self.log.read_text()
+
+
+# ── The watch's own app ───────────────────────────────────────────────────
+def heard(since=0):
+    """What reached the watch: [(kind, title, text, buttons, rest)], oldest first."""
+    lines = re.findall(r"WATCH\s*:\s(.*)", adb("logcat", "-d", "-s", "WATCH:I"))
+    out = []
+    for line in lines:
+        parts = line.split("|")
+        if parts[0] in ("posted", "removed", "pressed", "failed", "no button"):
+            out.append((parts[0], parts[1] if len(parts) > 1 else "", parts[2] if len(parts) > 2 else "", parts[3] if len(parts) > 3 else "", "|".join(parts[4:])))
+    return out[since:]
+
+
+def posted(since=0):
+    return [h for h in heard(since) if h[0] == "posted"]
+
+
+def press(button):
+    shell(f"am broadcast -n test.watch/.Press -a test.watch.PRESS --es button '{button}'")
+
+
+def on_watch():
+    """The one notification that is up now, or None."""
+    up = []
+    for kind, title, *more in heard():
+        if kind == "posted":
+            up.append((title, *more))
+        elif kind == "removed":
+            for i, n in enumerate(up):
+                if n[0] == title:
+                    up.pop(i)
+                    break
+    return up
+
+
+# ── The phone ─────────────────────────────────────────────────────────────
+def crashed():
+    return re.findall(r"(FATAL EXCEPTION.*|.*Fatal signal.*|.*ANR in com\.calis.*)", adb("logcat", "-d", timeout=120))
+
+
+def named(text):
+    """Something on screen by its text or its accessibility label (either may start with it)."""
+    for by in ({"text": text}, {"description": text}, {"descriptionStartsWith": text}, {"textStartsWith": text}):
+        el = d(**by)
+        if el.exists:
+            return el
+    return None
+
+
+def sees(text, timeout=15):
+    return until(lambda: named(text), timeout)
+
+
+def tap(text, timeout=20):
+    el = sees(text, timeout)
+    if not el:
+        shot("missing")
+        raise SystemExit(f"nothing on screen is called “{text}”")
+    el.click()
+    time.sleep(0.6)
+
+
+def scroll_to(text, swipes=12):
+    for _ in range(swipes):
+        el = named(text)
+        if el:
+            top, bottom = el.info["bounds"]["top"], el.info["bounds"]["bottom"]
+            if top > 150 and bottom < d.info["displayHeight"] - 260:
+                return el
+        w, h = d.window_size()
+        d.swipe(w // 2, int(h * 0.7), w // 2, int(h * 0.4), 0.25)
+        time.sleep(0.5)
+    return named(text)
+
+
+def answer(button):
+    """A button of one of the app's own questions (Android may show it in capitals)."""
+    el = until(lambda: next((b for b in [d(className="android.widget.Button", textMatches=f"(?i)^{button}$")] if b.exists), None), 10)
+    if not el:
+        shot("missing")
+        raise SystemExit(f"the question has no button “{button}”")
+    el.click()
+    time.sleep(0.6)
+
+
+def allow():
+    """Android's permission question."""
+    button = until(lambda: next((b for b in (d(resourceId="com.android.permissioncontroller:id/permission_allow_button"), d(resourceId="com.android.permissioncontroller:id/permission_allow_foreground_only_button")) if b.exists), None), 15)
+    if not button:
+        return False
+    shot("question")
+    button.click()
+    time.sleep(1)
+    return True
+
+
+def open_app():
+    shell(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
+
+
+def bpm_on_screen():
+    for el in (d(descriptionMatches=r"^Heart rate \d+$"), d(descriptionMatches=r"^\d+ beats per minute$")):
+        if el.exists:
+            return int(re.search(r"\d+", el.info["contentDescription"]).group())
+    return None
+
+
+say(f"Android {shell('getprop ro.build.version.release')} (API {shell('getprop ro.build.version.sdk')})")
+adb("logcat", "-G", "16M")
+adb("logcat", "-c")
+say(adb("install", "-r", "-t", WATCH_APK, timeout=180))
+say(adb("install", "-r", APK, timeout=300))
+shell("cmd notification allow_listener test.watch/test.watch.Listener")
+shell("settings put system screen_off_timeout 1800000")
+d = u2.connect()
+d.settings["wait_timeout"] = 5
+d.jsonrpc.setConfigurator({"waitForIdleTimeout": 0, "waitForSelectorTimeout": 0})
+until(lambda: "listening" in adb("logcat", "-d", "-s", "WATCH:I"), 20)
+say(f"watch app: {adb('logcat', '-d', '-s', 'WATCH:I').splitlines()[-1]}")
+fenix = Sensor("fenix 8 Pro", "C0:FF:EE:00:00:01", "fenix")
+strap = Sensor("HRM 600", "C0:FF:EE:00:00:02", "strap")
+
+try:
+    open_app()
+    check(sees("Body Map", 90), "the app starts")
+    time.sleep(3)
+    shot("start")
+    check(not crashed(), "without a crash")
+    asked = shell(f"dumpsys package {APP}")
+    check("android.permission.BLUETOOTH_SCAN" in asked and "android.permission.BLUETOOTH_CONNECT" in asked and "android.permission.POST_NOTIFICATIONS" in asked, "it declares the permissions it needs")
+    check("android.permission.ACCESS_FINE_LOCATION" not in asked, "and none for location on this Android")
+
+    # ── The buzz ──────────────────────────────────────────────────────────
+    tap("Train")
+    tap("Watch and heart rate")
+    check(sees("Buzz on your watch"), "the panel opens")
+    shot("panel")
+    check(sees("Find my watch or strap", 5), "the Bluetooth module is there")
+    d(className="android.widget.Switch").click() if d(className="android.widget.Switch").exists else tap("Buzz on your watch")
+    check(allow(), "Android asks for notifications")
+    check(sees("Send a test", 15), "allowed: the buzz is on")
+    channel = shell(f"dumpsys notification | grep -A3 session_cues | head -8")
+    say(f"  channel: {channel[:400]}")
+    tap("Send a test")
+    got = until(lambda: posted(), 15)
+    check(got and got[-1][1] == "It works" and got[-1][3] == "Done", f"the watch gets the test: {got[-1] if got else None}")
+    check(got and "importance=3" in got[-1][4] and "ongoing=false" in got[-1][4], "as a normal notification: not silent, not ongoing")
+    shot("test-sent")
+    press("Done")
+    check(sees("The Done button got through", 15), "its Done button reaches the app")
+    check(until(lambda: ("removed", "It works") in [h[:2] for h in heard()], 10), "and the notification goes away")
+    shot("test-pressed")
+
+    # ── The sensor ────────────────────────────────────────────────────────
+    strap.set(on=True, bpm=61)
+    fenix.set(on=True, bpm=92)
+    until(lambda: fenix.said("announcing") and strap.said("announcing"), 40)
+    say(f"  sensors: {fenix.log.read_text()[-200:].strip()!r}")
+    tap("Find my watch or strap")
+    check(allow(), "Android asks for nearby devices")
+    found = sees("Use fenix 8 Pro", 60)
+    shot("found")
+    check(found, "the watch is found by its name")
+    check(sees("Use HRM 600", 15), "and so is the other sensor")
+    if found:
+        tap("Use fenix 8 Pro")
+        check(until(lambda: bpm_on_screen() == 92, 40), f"connected: its heart rate is on screen ({bpm_on_screen()})")
+        shot("connected")
+        fenix.set(bpm=131)
+        check(until(lambda: bpm_on_screen() == 131, 10), "and follows it")
+        fenix.set(contact=False)
+        check(until(lambda: bpm_on_screen() is None, 10), "taken off the wrist: no number")
+        fenix.set(contact=True, bpm=95)
+        check(until(lambda: bpm_on_screen() == 95, 10), "back on: the number is back")
+        fenix.set(on=False)
+        check(sees("Looking for fenix 8 Pro", 20), "the broadcast ends: the app looks for it")
+        time.sleep(3)
+        fenix.set(on=True, bpm=97)
+        check(until(lambda: bpm_on_screen() == 97, 60), "it’s back: connected again without a tap")
+        shell("cmd bluetooth_manager disable")
+        check(sees("Bluetooth is off.", 30), "Bluetooth switched off: it says so")
+        shot("bluetooth-off")
+        shell("cmd bluetooth_manager enable")
+        check(until(lambda: bpm_on_screen() == 97, 90), "switched on: connected again")
+        check(strap.log.read_text().count("connected:") == 0, "the other sensor was never touched")
+        chip = scroll_to("Rest until under 120")
+        check(chip, "rests can wait for the heart rate")
+        if chip:
+            chip.click()
+        shot("panel-connected")
+    d.press("back")
+    time.sleep(1)
+    check(sees("Test once, train your level", 10), "Back closes the panel")
+
+    # ── A session ─────────────────────────────────────────────────────────
+    tap("Skills")
+    el = scroll_to("Add the whole Handstand routine")
+    check(el, "a routine to train")
+    el.click()
+    time.sleep(1)
+    tap("My Routines")
+    seen = len(heard())
+    tap("Start My Prehab")
+    check(sees("Leave the session", 30), "the session starts")
+    first = until(lambda: posted(seen), 15)
+    check(first and first[0][3] == "Done", f"its first step is on the watch: {first[0][:4] if first else None}")
+    check(until(lambda: bpm_on_screen() == 97, 60), "the sensor connects by itself: the heart rate is in the header")
+    time.sleep(4)
+    shot("session")
+
+    say("  waiting for the first hold to end by itself …")
+    seen = len(heard())
+    ended = until(lambda: posted(seen), 100)
+    check(ended, f"the timer runs out: the watch buzzes ({ended[0][:4] if ended else None})")
+
+    # Straight through with the watch: Done for every step, Start now for the long rests.
+    say("  the rest of the session from the watch …")
+    fenix.set(bpm=101)
+    steps = 0
+    kinds = set()
+    while steps < 40 and not named("Session complete"):
+        up = on_watch()
+        if not up:
+            time.sleep(0.5)
+            steps += 0.2
+            continue
+        title, text, button, _ = up[-1]
+        kinds.add(button)
+        before = len(heard())
+        press(button)
+        moved = until(lambda: posted(before), 12)
+        if not moved:
+            check(False, f"pressing {button} on “{title} / {text}” did nothing")
+            break
+        steps += 1
+    say(f"  {int(steps)} presses, buttons used: {sorted(kinds)}")
+    check(steps >= 30 and kinds == {"Done", "Start now"}, "the watch alone moves the session along")
+    check(len(on_watch()) == 1, f"one notification at a time ({len(on_watch())})")
+    shot("moved-along")
+
+    # The phone is put away, and taken out again.
+    seen = len(heard())
+    d.press("home")
+    paused = until(lambda: [p for p in posted(seen) if p[1] == "Session paused"], 15)
+    check(paused, "leaving the app: the watch says that the session is paused")
+    d.open_notification()
+    time.sleep(1.5)
+    shot("shade")
+    d.press("back")
+    open_app()
+    check(until(lambda: ("removed", "Session paused") in [h[:2] for h in heard(seen)], 15), "back in the app: the note goes")
+    check(sees("Resume", 15), "the session waited")
+    seen = len(heard())
+    tap("Resume")
+    check(until(lambda: posted(seen), 15), "going on: the step is on the watch again")
+
+    # A rest that waits for the heart rate.
+    fenix.set(bpm=155)
+    until(lambda: bpm_on_screen() == 155, 15)
+    waited = False
+    for _ in range(14):
+        up = on_watch()
+        if up and up[-1][2] == "Start now":
+            waited = bool(sees("Rest goes on", 75))
+            break
+        press("Done")
+        time.sleep(2.5)
+    shot("rest-goes-on")
+    check(waited, "a rest that would end goes on while the heart rate is up")
+    if waited:
+        seen = len(heard())
+        fenix.set(bpm=99)
+        go = until(lambda: posted(seen), 20)
+        check(go and go[-1][3] == "Done", f"it comes down: the watch calls the next set ({go[-1][:4] if go else None})")
+
+    # The settings over the session.
+    tap("Heart rate")
+    check(sees("Watch & heart rate", 10), "the settings open over the session")
+    shot("sheet")
+    d.press("back")
+    check(sees("Leave the session", 10) and not named("Buzz on your watch"), "Back closes them, not the session")
+    d.press("back")
+    check(sees("Leave the session?", 10), "Back again asks before leaving")
+    shot("leave")
+    answer("Keep going")
+
+    # To the end.
+    scroll_to("Finish here")
+    tap("Finish here")
+    answer("Finish")
+    check(sees("Session complete", 10), "the session is finished")
+    check(sees("Average ", 5), "with its heart rate")
+    shot("complete")
+    check(until(lambda: not on_watch(), 10), f"nothing is left on the watch ({on_watch()})")
+    tap("See your progress")
+    check(sees("Heart", 10), "Progress has the heart tab")
+    tap("Heart")
+    shot("heart-tab")
+    tap("History")
+    tap("My Prehab")
+    time.sleep(1)
+    shot("history")
+    check(sees("Heart rate: average", 10), "and the session its curve")
+
+    # The phone closes the app in the background: what is left on the watch goes on the next start.
+    d.press("back")
+    tap("My Routines")
+    tap("Start My Prehab")
+    until(lambda: on_watch(), 15)
+    seen = len(heard())
+    d.press("home")
+    until(lambda: [p for p in posted(seen) if p[1] == "Session paused"], 15)
+    time.sleep(2)
+    shell(f"am kill {APP}")
+    time.sleep(2)
+    check(not shell(f"pidof {APP}"), "Android closes the app in the background")
+    say(f"  still on the watch: {on_watch()}")
+    open_app()
+    check(sees("Body Map", 60), "opened again")
+    check(until(lambda: not on_watch(), 20), f"nothing old stays on the watch ({on_watch()})")
+    shot("reopened")
+    check(not crashed(), "no crash in all of this")
+finally:
+    say(f"  the watch got {len(posted())} notifications")
+    (OUT / "watch.log").write_text("\n".join("|".join(h) for h in heard()))
+    (OUT / "logcat.txt").write_text(adb("logcat", "-d", timeout=120))
+    for name, command in {"bluetooth": "dumpsys bluetooth_manager", "notification": "dumpsys notification --noredact", "package": f"dumpsys package {APP}"}.items():
+        (OUT / f"{name}.txt").write_text(shell(command))
+    for c in crashed()[:10]:
+        say(f"CRASH {c}")
+    for s in (fenix, strap):
+        s.process.kill()
+
+print(f"\n{len(problems)} problems" + "".join(f"\n  ✖ {p}" for p in problems))
+sys.exit(1 if problems else 0)

@@ -11,6 +11,16 @@ export function ticksFor(max: number, steps: readonly number[]): number[] {
   return Array.from({ length: count + 1 }, (_, i) => i * step);
 }
 
+/** Ticks around values that never get near zero (a heart rate): from just below the lowest to just above the highest. */
+export function ticksAround(min: number, max: number, steps: readonly number[]): number[] {
+  const count = (s: number) => Math.ceil(max / s) - Math.floor(min / s);
+  const step = steps.find((s) => count(s) <= 4) ?? Math.ceil((max - min) / 3);
+  const from = Math.floor(min / step) * step;
+  return Array.from({ length: Math.max(1, Math.ceil(max / step) - Math.floor(min / step)) + 1 }, (_, i) => from + i * step);
+}
+/** Steps for beats per minute. */
+export const BPM_STEPS = [10, 20, 30, 40, 50] as const;
+
 export interface Scale {
   x: (v: number) => number;
   y: (v: number) => number;

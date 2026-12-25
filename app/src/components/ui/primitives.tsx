@@ -111,6 +111,25 @@ export function IconButton({
   );
 }
 
+/** An on/off switch. The row's text belongs in `accessibilityLabel` too: a screen reader reads the two as one. */
+export function Toggle({ on, onChange, accessibilityLabel }: { on: boolean; onChange: (on: boolean) => void; accessibilityLabel: string }) {
+  return (
+    <Pressable
+      onPress={() => {
+        tapFeedback();
+        onChange(!on);
+      }}
+      hitSlop={10}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: on }}
+      accessibilityLabel={accessibilityLabel}
+      className={cx('h-7 w-12 justify-center rounded-full border px-0.5 active:opacity-70', on ? 'items-end border-stab bg-stab' : 'items-start border-ink-500 bg-ink-800')}
+    >
+      <View className={cx('h-5 w-5 rounded-full', on ? 'bg-ink-950' : 'bg-fg-muted')} />
+    </Pressable>
+  );
+}
+
 export interface SegmentOption<K extends string> {
   key: K;
   label: string;
@@ -121,10 +140,13 @@ export function SegmentedControl<K extends string>({
   options,
   value,
   onChange,
+  fit = false,
 }: {
   options: readonly SegmentOption<K>[];
   value: K;
   onChange: (key: K) => void;
+  /** Segments as wide as their labels plus an equal share of the rest, instead of all the same: for five of them. */
+  fit?: boolean;
 }) {
   return (
     <View accessibilityRole="tablist" className="flex-row rounded-xl border border-ink-700 bg-ink-900 p-1">
@@ -140,7 +162,8 @@ export function SegmentedControl<K extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             className={cx(
-              'flex-1 flex-row items-center justify-center gap-1.5 rounded-lg py-2.5',
+              fit ? 'grow' : 'flex-1',
+              'flex-row items-center justify-center gap-1.5 rounded-lg py-2.5',
               active ? 'bg-ink-700' : 'active:bg-ink-800',
             )}
           >
