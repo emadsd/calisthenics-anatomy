@@ -1,0 +1,41 @@
+2026-12-25 21:08:03,711 INFO sensor: announcing as 'fenix 8 Pro'
+2026-12-25 21:08:11,530 INFO sensor: connected: 4B:AE:48:82:78:0A
+2026-12-25 21:08:12,721 INFO sensor: updates on
+2026-12-25 21:08:17,742 INFO sensor: disconnected: 22
+2026-12-25 21:08:18,743 INFO sensor: updates off
+2026-12-25 21:08:22,755 INFO sensor: announcing as 'fenix 8 Pro'
+2026-12-25 21:08:22,884 INFO sensor: connected: 4B:AE:48:82:78:0A
+2026-12-25 21:08:23,758 INFO sensor: updates on
+2026-12-25 21:08:25,102 WARNING bumble.gatt_client: !!! received indication with no subscriber
+2026-12-25 21:08:26,263 INFO sensor: disconnected: 19
+2026-12-25 21:08:26,765 INFO sensor: updates off
+2026-12-25 21:08:26,774 INFO sensor: announcing as 'fenix 8 Pro'
+2026-12-25 21:08:28,452 INFO sensor: connected: 50:F1:CD:04:52:F5
+2026-12-25 21:08:29,777 INFO sensor: updates on
+2026-12-25 21:08:36,799 INFO sensor: updates off
+2026-12-25 21:08:37,659 INFO sensor: disconnected: 19
+2026-12-25 21:08:37,810 INFO sensor: announcing as 'fenix 8 Pro'
+2026-12-25 21:08:38,160 INFO sensor: connected: 50:F1:CD:04:52:F5
+2026-12-25 21:08:49,823 INFO sensor: updates on
+2026-12-25 21:08:53,830 INFO sensor: updates off
+2026-12-25 21:08:55,833 INFO sensor: updates on
+2026-12-25 21:08:56,841 INFO sensor: disconnected: 22
+2026-12-25 21:08:57,843 INFO sensor: updates off
+2026-12-25 21:08:58,849 INFO sensor: announcing as 'fenix 8 Pro'
+2026-12-25 21:08:58,989 INFO sensor: connected: 50:F1:CD:04:52:F5
+2026-12-25 21:08:59,850 INFO sensor: updates on
+2026-12-25 21:09:03,865 INFO sensor: updates off
+2026-12-25 21:09:04,589 INFO sensor: disconnected: 19
+2026-12-25 21:09:04,877 INFO sensor: announcing as 'fenix 8 Pro'
+2026-12-25 21:09:10,851 INFO sensor: connected: 50:F1:CD:04:52:F5
+2026-12-25 21:09:11,888 INFO sensor: updates on
+2026-12-25 21:13:16,497 INFO sensor: updates off
+2026-12-25 21:13:17,191 INFO sensor: disconnected: 19
+2026-12-25 21:13:17,502 INFO sensor: announcing as 'fenix 8 Pro'
+2026-12-25 21:13:23,020 INFO sensor: connected: 50:F1:CD:04:52:F5
+2026-12-25 21:13:24,509 INFO sensor: updates on
+2026-12-25 21:13:27,739 INFO sensor: disconnected: 19
+2026-12-25 21:13:28,515 INFO sensor: updates off
+2026-12-25 21:13:28,530 INFO sensor: announcing as 'fenix 8 Pro'
+2026-12-25 21:13:34,831 INFO sensor: connected: 50:F1:CD:04:52:F5
+2026-12-25 21:13:35,539 INFO sensor: updates on
