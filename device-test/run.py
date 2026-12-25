@@ -490,6 +490,24 @@ def killed():
     shot("reopened")
 
 
+def human():
+    """The demonstration in 3D, in a session. (Animations are off on this phone, so it waits for a tap.)"""
+    in_session()
+    tap("Play the demonstration")
+    demo = d(descriptionContains=" the demonstration")
+
+    def skin():
+        """How much of the picture has the colour of skin: the 3D figure is a human, the drawn one is grey."""
+        box = demo.info["bounds"]
+        picture = d.screenshot().convert("RGB").crop((box["left"], box["top"], box["right"], box["bottom"])).resize((200, 150))
+        pixels = list(picture.getdata())
+        return sum(r > 90 and r - b > 45 and r > g > b for r, g, b in pixels) / len(pixels)
+
+    seen = until(lambda: skin() > 0.03, 45, 1.5)
+    shot("human")
+    check(seen, f"the human demonstrates ({skin():.0%} of the picture is skin)")
+
+
 def run(part, again=None):
     """One part of the test. If it can't go on, the rest still gets its chance, from a fresh start of the app."""
     say(f"── {part.__doc__}")
@@ -528,6 +546,7 @@ try:
         run(sheet, in_session)
         run(finish)
     run(killed)
+    run(human)
     check(not crashed(), "no crash in all of this")
 finally:
     say(f"  the watch got {len(posted())} notifications")
