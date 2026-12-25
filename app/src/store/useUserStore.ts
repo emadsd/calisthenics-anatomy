@@ -9,6 +9,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { addLevel, addSession } from './history';
 import { migrateUserState } from './migrate';
 import type { Dosage, ExerciseId, SkillId, StructureId, TrackLevelNo } from '@/domain/schema';
+import type { HeartSummary } from '@/features/watch/heart';
 
 export interface RoutineItem {
   exerciseId: ExerciseId;
@@ -64,6 +65,8 @@ export interface SessionLog {
   sets?: LoggedSet[];
   /** How many sets the session had — more than `sets` when it was ended early. */
   of?: number;
+  /** Heart rate, when a sensor was connected for at least half a minute. */
+  heart?: HeartSummary;
 }
 
 /** Where a trainee stands on a Train track (keyed by track ID). */
@@ -112,7 +115,7 @@ interface UserState {
   removeFromRoutine: (routineId: string, exerciseId: ExerciseId) => void;
   deleteRoutine: (routineId: string) => void;
   /** Logs a finished session, now or at an earlier time `at`; returns its `completedAt` (its key below). */
-  logSession: (sourceId: string, seconds: number, details?: Pick<SessionLog, 'title' | 'painBefore' | 'sets' | 'of'>, at?: number) => number;
+  logSession: (sourceId: string, seconds: number, details?: Pick<SessionLog, 'title' | 'painBefore' | 'sets' | 'of' | 'heart'>, at?: number) => number;
   /** Adds notes (pain after, RPE…) to a logged session, found by its `completedAt`. */
   annotateSession: (completedAt: number, notes: SessionNotes) => void;
   /** Removes one session from the history. */
@@ -206,6 +209,7 @@ export const useUserStore = create<UserState>()(
           ...(details?.painBefore !== undefined ? { painBefore: clampScore(details.painBefore, 0, 10) } : {}),
           ...(details?.sets?.length ? { sets: details.sets } : {}),
           ...(details?.of ? { of: details.of } : {}),
+          ...(details?.heart ? { heart: details.heart } : {}),
         });
         set({ sessions });
         return key;

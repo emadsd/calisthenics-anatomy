@@ -5,7 +5,7 @@
  * Run: npm run check:progress
  */
 import { TRACK_KINDS, dataset } from '../src/data';
-import { COUNT_STEPS, SECOND_STEPS, linePath, nearest, scaleFor, ticksFor } from '../src/components/charts/scale';
+import { BPM_STEPS, COUNT_STEPS, SECOND_STEPS, linePath, nearest, scaleFor, ticksAround, ticksFor } from '../src/components/charts/scale';
 import {
   RANGES,
   byMonth,
@@ -17,6 +17,8 @@ import {
   formatMoment,
   formatTime,
   formatValue,
+  heartCurve,
+  heartDays,
   levelPoints,
   painDays,
   painEffect,
@@ -30,6 +32,7 @@ import {
   totals,
 } from '../src/features/progress/progress';
 import { sourceTitle } from '../src/features/session/sourceTitle';
+import { MAX_POINTS } from '../src/features/watch/heart';
 import { CORRECTION_MS, LEVEL_LIMIT, SESSION_LIMIT, SET_LIMIT, addLevel, addSession, firstLevel, trimSessions } from '../src/store/history';
 import { migrateUserState } from '../src/store/migrate';
 import type { LevelEntry, LoggedSet, SessionLog } from '../src/store/useUserStore';
@@ -124,6 +127,20 @@ same([tickFormat('hold', 60)(30), tickFormat('hold', 240)(60), tickFormat('hold'
   same(painEffect([session(1, [], { painBefore: 3, painAfter: 3 }), session(2, [], { painBefore: 3, painAfter: 3 }), session(3, [], { painBefore: 3, painAfter: 2 })])?.change, -0.3, 'rounded to one decimal');
 }
 
+// ── Heart rate ──────────────────────────────────────────────────────────────────────────────
+{
+  const heart = (avg: number, max: number, line: number[], every = 30) => ({ heart: { avg, max, every, line } });
+  const log = [
+    session(at(0, 20), [], heart(140, 170, [140])),
+    session(at(0, 9), [], heart(110, 150, [110, 0, 110, 110])),
+    session(at(2)),
+    session(at(5), [], heart(100, 120, [100, 100], 60)),
+  ];
+  same(heartDays(log), [{ day: dayStart(at(5)), avg: 100, max: 120 }, { day: dayStart(at(0)), avg: 118, max: 170 }], 'heart rate per day: sessions count by how long they were measured, gaps don’t');
+  same(heartDays([session(at(2)), session(at(3), [], heart(0, 0, [0, 0]))]), [], 'no readings, no day');
+  same(heartCurve({ avg: 100, max: 120, every: 60, line: [90, 0, 110] }), [{ x: 30_000, y: 90 }, { x: 150_000, y: 110 }], 'a session’s curve: each stretch in its middle, gaps left out');
+}
+
 // ── Levels ──────────────────────────────────────────────────────────────────────────────────
 {
   const test = (daysAgo: number, level: 1 | 2 | 3, tested = true): LevelEntry => ({ at: at(daysAgo), level, tested });
@@ -198,6 +215,7 @@ same([tickFormat('hold', 60)(30), tickFormat('hold', 240)(60), tickFormat('hold'
     Array.from({ length: SESSION_LIMIT }, (_, i) =>
       session(now - i * DAY, Array.from({ length: 16 }, (_x, n) => ({ exerciseId: long, side: 'right' as const, n: n + 1, reps: 12, holdSec: 30, rir: 3, skipped: true })), {
         sourceId: 'tr_flex_shoulder_ir', title: 'Shoulder Internal Rotation · Level 3', painBefore: 10, painAfter: 10, rpe: 10, of: 16,
+        heart: { avg: 120, max: 180, every: 60, line: Array.from({ length: MAX_POINTS }, (_x, k) => 100 + (k % 80)) },
       }),
     ),
   );
@@ -208,7 +226,7 @@ same([tickFormat('hold', 60)(30), tickFormat('hold', 240)(60), tickFormat('hold'
   const mb = JSON.stringify({ state: { sessions: full, levelHistory }, version: 4 }).length / 1e6;
   const all = JSON.stringify({ state: { sessions: full, levelHistory, checks: checksOf, checkHistory }, version: 4 }).length / 1e6;
   check(full.reduce((n, x) => n + setsOf(x), 0) === SET_LIMIT, 'the size check runs on a full history');
-  check(mb < 1.3, `a full history takes ${mb.toFixed(2)} MB`);
+  check(mb < 1.35, `a full history takes ${mb.toFixed(2)} MB`);
   console.log(`  History: ${full.length} sessions · ${SET_LIMIT} sets · ${mb.toFixed(2)} MB (${all.toFixed(2)} MB with ten guided checks of every structure)`);
 
   // Reading a full history stays quick (one pass per range change).
@@ -257,6 +275,13 @@ for (const steps of [SECOND_STEPS, COUNT_STEPS])
     const top = t[t.length - 1] as number;
     const step = (t[1] as number) - (t[0] as number);
     if (!(t[0] === 0 && top >= max && top - step < max && t.length <= 5 && t.length >= 2 && Number.isInteger(step) && step > 0)) check(false, `ticks for ${max}: ${t.join(' ')}`);
+  }
+for (let min = 30; min <= 200; min += 3)
+  for (let max = min; max <= 240; max += 7) {
+    const t = ticksAround(min, max, BPM_STEPS);
+    const [low, high] = [t[0] as number, t[t.length - 1] as number];
+    const step = (t[1] as number) - low;
+    if (!(low <= min && high >= max && min - low < step && t.length >= 2 && t.length <= 5 && t.every((v, i) => v === low + i * step))) check(false, `ticks around ${min}–${max}: ${t.join(' ')}`);
   }
 {
   const box = { left: 40, right: 340, top: 10, bottom: 160 };

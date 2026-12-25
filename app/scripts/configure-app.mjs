@@ -38,6 +38,10 @@ const plugins = expo.plugins ?? [];
 const routerAt = plugins.findIndex((p) => pluginName(p) === 'expo-router');
 expo.plugins = routerAt >= 0 ? plugins.filter((p, i) => pluginName(p) !== 'expo-router' || i === routerAt) : [...plugins, 'expo-router'];
 
+// The cues for the watch are notifications: Android draws their icon in one colour, so it needs a white one of its own.
+const NOTIFICATIONS = ['expo-notifications', { icon: './assets/notification-icon.png', color: '#22D3EE' }];
+expo.plugins = [...expo.plugins.filter((p) => pluginName(p) !== 'expo-notifications'), NOTIFICATIONS];
+
 // Dark splash wherever the template configures it (the top-level field or the expo-splash-screen plugin).
 if (expo.splash) expo.splash = { ...expo.splash, backgroundColor: BACKGROUND };
 expo.plugins = expo.plugins.map((p) =>

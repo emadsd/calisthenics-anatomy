@@ -6,6 +6,7 @@
  * today's routine, level and check rules, so a routine edited in between or an app update can't bring the
  * trainee back on the wrong exercise.
  */
+import type { HeartSummary } from '@/features/watch/heart';
 import type { LoggedSet } from '@/store/useUserStore';
 import { sessionSeconds, type SessionStep } from './buildSession';
 
@@ -22,6 +23,8 @@ export interface SavedSession {
   painBefore?: number;
   /** Every set done or skipped so far. */
   sets: LoggedSet[];
+  /** The heart rate so far: it goes on from here. */
+  heart?: HeartSummary;
   /** The set to continue with. */
   next: SetRef;
   /** For the Continue card: `next` is step `at` of `of`, with about `left` seconds to go. */
@@ -54,6 +57,7 @@ export interface SessionProgress {
   logged: ReadonlyMap<number, LoggedSet>;
   seconds: number;
   painBefore?: number;
+  heart?: HeartSummary;
 }
 
 /** A session as it stands now, ready to store. */
@@ -66,6 +70,7 @@ export function toSaved(source: { id: string; title: string }, steps: SessionSte
     seconds: Math.max(0, Math.round(progress.seconds)),
     ...(progress.painBefore !== undefined ? { painBefore: progress.painBefore } : {}),
     sets: [...progress.logged.entries()].sort((a, b) => a[0] - b[0]).map(([, set]) => set),
+    ...(progress.heart ? { heart: progress.heart } : {}),
     next: { exerciseId: next.exerciseId, n: next.n, ...(next.side ? { side: next.side } : {}) },
     ...placeIn(steps, progress.index),
   };

@@ -51,7 +51,7 @@ export const dropSession = (sourceId: string): void => useSavedSessions.getState
 /** Closes a saved session that won't be continued: what was done goes into the history, at the time it was left. */
 export function logSavedSession(s: SavedSession): void {
   if (s.sets.some((x) => !x.skipped))
-    useUserStore.getState().logSession(s.sourceId, s.seconds, { title: s.title, painBefore: s.painBefore, sets: s.sets, of: s.of }, s.savedAt);
+    useUserStore.getState().logSession(s.sourceId, s.seconds, { title: s.title, painBefore: s.painBefore, sets: s.sets, of: s.of, heart: s.heart }, s.savedAt);
   dropSession(s.sourceId);
 }
 

@@ -1,17 +1,26 @@
-# Calisthenics Anatomy 1.1 — a real human in the demos, 22 Train tracks, progress over time
+# Calisthenics Anatomy 1.2 — a real human in the demos, 22 Train tracks, and your watch in the session
 
 Trigger points, referred pain, kinetic chains, strengthening and skill prehab for calisthenics athletes, on an
 interactive 3D body covering head to ankle. A guided check now works out **which** of the possible causes is yours —
 movements with demonstrations, pressing the trigger points, a self-test for every driver — and builds a plan from
 what tested positive. The **Train** tab adds graded flexibility, isometric and strength tracks: a one-minute self-test
 puts you at level 1–3 and the level decides the exercises. Every drill and test is animated — in 3D, by a real human
-body — any plan plays set by set, **Progress** graphs what the sets add up to, and the 3D body map can be swapped for
-the Z-Anatomy atlas.
+body — any plan plays set by set, with cues and a Done button **on your watch** and your heart rate along the way,
+**Progress** graphs what it adds up to, and the 3D body map can be swapped for the Z-Anatomy atlas.
 Expo · TypeScript · Expo Router · NativeWind v4 · three.js on expo-gl · react-native-svg · Zustand (offline-first).
 
 ![Preview](docs/screenshots/preview-grid.png)
 
-## What's new in 1.1 — progress over time, and a number on every build
+## What's new in 1.2 — your watch in the session
+
+| | Deliverable | Where |
+|---|---|---|
+| Buzz on the watch | **Train with the phone on the floor**: the watch buzzes when a hold or a rest is over and says what comes next, with a *Done* button where a set waits for it and *Start now* in the longer rests. They are phone notifications that the watch's own app passes on (Garmin Connect for a Garmin), so nothing is installed on the watch — and other watches that show notifications work too. Nothing buzzes for what you just tapped on the phone | `src/features/watch/cues.ts`, `notifications.ts` |
+| Heart rate | From a **watch that broadcasts it, or any Bluetooth chest strap**: live in the session's header, the average and highest on the finish screen, each session's curve in *History*, and a *Heart* tab in Progress. The app connects only to the sensor you chose, finds it again when it drops out, and never waits for one | `modules/heart-rate-sensor/`, `src/features/watch/sensorLink.ts`, `heart.ts` |
+| Rest until recovered | Optional: a rest goes on until your heart rate is under 100–140 — two minutes longer at most, and always skippable | `src/features/session/SessionScreen.tsx` |
+| Set-up | The watch icon on Train, or in a session's header: a test buzz that confirms the button works, the sensor search, and how to switch both on (Garmin, with the way around the Fenix 8's Bluetooth fault) | `src/features/watch/WatchPanel.tsx` |
+
+## Version 1.1 — progress over time, and a number on every build
 
 | | Deliverable | Where |
 |---|---|---|
@@ -129,7 +138,7 @@ Manual install:
 npx expo install expo-router expo-linking expo-constants expo-status-bar expo-haptics \
   react-native-screens react-native-safe-area-context react-native-svg \
   react-native-reanimated react-native-worklets expo-gl expo-keep-awake expo-asset expo-file-system \
-  @react-native-async-storage/async-storage @expo/vector-icons expo-observe expo-application
+  @react-native-async-storage/async-storage @expo/vector-icons expo-observe expo-application expo-notifications
 npx expo install babel-preset-expo -- --save-dev
 npm install nativewind@^4.2.7 zustand three@^0.187.0
 npm install --save-dev tailwindcss@^3.4.17 prettier-plugin-tailwindcss@^0.5.11 tsx @types/three@^0.187.0 @types/node
@@ -147,6 +156,8 @@ npm pkg set main=expo-router/entry
 | `npm run check:demos` | every drill, self-test and movement question has a demo; every demo solves over its whole loop — nothing through the floor, planted hands and feet stay put, cues fit |
 | `npm run check:session` | every drill, skill routine, Strengthen card and Train level expands into a sane set-by-set session and continues from any step; check rules; saved-data migration |
 | `npm run check:progress` | history and graphs: days and ranges across time zones, what counts as a result, pain, levels, limits (a full history fits the phone's storage), axes, saved-data migration |
+| `npm run check:watch` | the watch: every message a heart-rate sensor can send, a session's curve, what the watch is told in every session the app can build, and the sensor connection against a make-believe Bluetooth |
+| `npm run check:native` | the native code the app relies on (heart-rate module, notifications) is really linked in, and speaks the same language as the TypeScript side |
 | `npm run check:checks` | the guided check: scripted answer sets land where they should (source, drivers, plan, red-flag stops, assess-first), and every muscle, joint and pain zone runs to a result with no repeated question and a plan under 25 min |
 | `npm run demo:sheets` | contact sheets of the demos (key poses + cues) as SVG, PNG too if `rsvg-convert` is installed; `-- pv_,as_` for the check's |
 | `npm run import:atlas -- <dir>` | import a Blender export of Z-Anatomy (see `tools/atlas/README.md`); `-- --remove` goes back to the built-in body |
@@ -189,6 +200,10 @@ npm pkg set main=expo-router/entry
   before and after. *Whole day* adds the sets up; *History* opens the session set by set.
 - **Train → Progress → Levels:** each tested track's level over time. Tap a track to retest it and come back: the new
   test is on the graph.
+- **Train → watch icon → *Buzz on your watch* → *Send a test*:** the watch buzzes; press *Done* on it and the app says
+  that it got through. Then start any session and put the phone down.
+- **Same panel → *Find my watch or strap*** (with the broadcast running on the watch): pick yours, and its heart rate is
+  there — here, and in every session from then on. *Rest until you've recovered* → *120* makes rests wait for it.
 - **In a session → swipe from the edge → Save & leave:** a *Continue* card appears on Train and My Routines and opens
   the same set. Close the app in the middle of a session instead, and the card is there too.
 - **Body Map → Explore → Back → tap the top of the shoulder blade:** the trapezius (or the back of the deltoid)
@@ -215,14 +230,17 @@ picture, `npm run demo:sheets -- <id-fragment>` writes contact sheets of the key
 
 ## Verification status
 
-Type-checks strictly; `validate:data`, `check:3d`, `check:demos`, `check:session`, `check:progress`, `check:checks` and
-`check:atlas` pass with 0 errors. Screens were rendered from the real components in headless Chrome (the 3D views through a WebGL2
+Type-checks strictly; `validate:data`, `check:3d`, `check:demos`, `check:session`, `check:progress`, `check:watch`,
+`check:native`, `check:checks` and `check:atlas` pass with 0 errors. Screens were rendered from the real components in headless Chrome (the 3D views through a WebGL2
 stand-in that runs the app's own shaders, picking and packed scene), and a phone-size browser test played demos, ran a
 full guided session, a Strengthen session and a complete “Find your cause” check — Back, every stage, the result, its
 plan as a session, the marks on the Chain tab, and the check from a body-map pain area — the Train tab (level test,
 your level saved, switching levels, a level session and today's session), used the demo player:
 drag to turn, the view buttons, freezing on a step, half speed and full screen, left and continued sessions, and read
-every graph on months of made-up training (that test harness is not part of this kit). The atlas pipeline was run end to end on
+every graph on months of made-up training (that test harness is not part of this kit). For the watch, the release build
+also ran on Android 15 and 16 emulators, with a simulated heart-rate sensor on their Bluetooth and a stand-in for Garmin
+Connect that hears the notifications and presses their buttons; **on a real watch it's still to be tried**: whether
+Garmin Connect passes the buttons on, and the Fenix 8's broadcast. The atlas pipeline was run end to end on
 a synthetic atlas, including loading it in the app; **the real Z-Anatomy file could not be downloaded in the build
 environment**, so the Blender exporter has only been syntax-checked — read the import report on your first run.
 The Android build (EAS) has been installed and run on a phone; iOS hasn't been tried. Watch the demo frame rate on

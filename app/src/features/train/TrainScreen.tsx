@@ -7,14 +7,14 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Badge, Icon, SegmentedControl, type SegmentOption } from '@/components/ui/primitives';
+import { Badge, Icon, IconButton, SegmentedControl, type SegmentOption } from '@/components/ui/primitives';
 import { TRACK_KINDS, anatomy, isTrackKind, train } from '@/data';
 import type { TrackKind, TrainingTrack } from '@/domain/schema';
 import { ProgressButton } from '@/features/progress/ProgressButton';
 import { SavedSessions } from '@/features/session/SavedSessions';
 import { buildSession, formatMinutes, orderItems, sessionSeconds } from '@/features/session/buildSession';
 import { cx } from '@/lib/cx';
-import { openTrack, startSession } from '@/lib/navigation';
+import { openTrack, openWatch, startSession } from '@/lib/navigation';
 import { useUserStore, type TrackProgress } from '@/store/useUserStore';
 import { palette, toneClass, toneHex } from '@/theme/semantic';
 import { KIND_ICON, KIND_TONE, LevelDots, retestLabel } from './trainUi';
@@ -37,10 +37,11 @@ export default function TrainScreen() {
     <View className="flex-1 bg-ink-950">
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 32, paddingHorizontal: 16, gap: 14 }}>
         <View className="gap-1">
-          <View className="flex-row items-center justify-between">
-            <Text accessibilityRole="header" className="text-3xl font-bold tracking-tight text-fg">
+          <View className="flex-row items-center gap-2.5">
+            <Text accessibilityRole="header" className="flex-1 text-3xl font-bold tracking-tight text-fg">
               Train
             </Text>
+            <IconButton icon="watch-outline" onPress={openWatch} accessibilityLabel="Watch and heart rate" />
             <ProgressButton />
           </View>
           <Text className="text-sm text-fg-faint">Test once, train your level, retest every few weeks.</Text>

@@ -22,7 +22,7 @@ train with; milestone 4 makes the anatomy look real and every muscle trainable:
 
 | Principle | How it shows up |
 |---|---|
-| **Offline-first** | All content and the 3D scene ship inside the bundle; user data lives in AsyncStorage. No network call anywhere. |
+| **Offline-first** | All content and the 3D scene ship inside the bundle; user data lives in AsyncStorage. No network call anywhere: the watch is reached through the phone's notifications and Bluetooth. |
 | **Relational content, stored once** | Every relation is stored on one side only. Reverse lookups are indexes built once in `createRepository()`. |
 | **Geometry is data** | Muscles, trigger-point X's and pain zones are *anchors on the body* (`{segment, s, deg, depth}`), not meshes. Edit an anchor, regenerate, done. |
 | **Framework-free core** | `src/domain`, `src/data`, `src/anatomy3d` and `src/demo` import nothing from React Native or three.js. Meshing, picking, heat, camera math and the demo solver run in Node for CI and power the preview renderers. |
@@ -49,10 +49,14 @@ calisthenics-anatomy/
 │  │                          session, and continues from any step; check rules; saved-data migration
 │  │                          (npm run check:session)
 │  ├─ check-progress.ts       history limits, graph maths, time zones, migration (npm run check:progress)
+│  ├─ check-watch.ts          heart-rate messages, cues for every session, the sensor connection (npm run check:watch)
+│  ├─ check-native.mjs        the app's native code is linked in and matches src (npm run check:native)
 │  ├─ check-checks.ts         guided-check scenarios + every subject runs to a result (npm run check:checks)
 │  ├─ demo-sheets.ts          contact sheets of the demos' key poses (npm run demo:sheets)
 │  ├─ import-atlas.ts         Blender export → assets/anatomy/atlas.bin + generated/atlas.ts (npm run import:atlas)
 │  └─ check-atlas.ts          the atlas pipeline on a synthetic atlas (npm run check:atlas)
+├─ modules/heart-rate-sensor/ the app's own Android code (Kotlin, an Expo module): finds a Bluetooth heart-rate sensor,
+│                             connects, passes its messages on (§7.4)
 ├─ tools/atlas/               export_blend.py (Blender exporter) + README (step-by-step Z-Anatomy import)
 ├─ docs/screenshots/          renders of the real components (see §11)
 └─ src/
@@ -62,6 +66,7 @@ calisthenics-anatomy/
    │  ├─ (tabs)/skills.tsx · train.tsx · routines.tsx · search.tsx
    │  ├─ track/[id].tsx       → features/train   ★ a Train track: level test, levels, Start
    │  ├─ progress.tsx         → features/progress   ★ graphs over time and the session history
+   │  ├─ watch.tsx            → features/watch   the buzz on the watch, the heart-rate sensor, longer rests
    │  ├─ structure/[id].tsx   → features/structure-detail   ★ Detail & Kinetic Chain (3D referral card)
    │  ├─ session/[id].tsx     → features/session   ★ guided player (routine rt_…, skill sk_…, st_…, check plan ck_…,
    │  │                          Train track tr_…, a Train kind tk_…)
@@ -123,8 +128,12 @@ calisthenics-anatomy/
    │  ├─ structure-detail/    StructureDetailScreen, components (ReferralMap3DCard, KineticChainGraph, …)
    │  ├─ session/             buildSession (pure: dosage → steps) · SessionScreen (player) · savedSession (pure: leave
    │  │                       and continue) · SavedSessions (the Continue cards on Train and My Routines)
-   │  │                       · sourceTitle (what a session's source is called)
-   │  ├─ progress/            ProgressScreen · components (Exercises, Pain, Levels, History tabs) · progress (pure:
+   │  │                       · sourceTitle (what a session's source is called) · labels (pure: how steps are named)
+   │  ├─ watch/               cues (pure: what the watch is told, and when) · notifications (cues as notifications, and
+   │  │                       their buttons) · heart (pure: messages, curve, rest rule) · sensorLink (pure: finding and
+   │  │                       keeping one sensor) · sensor (that, on the real Bluetooth) · WatchPanel · WatchScreen (and
+   │  │                       the sheet over a session) · WatchButton
+   │  ├─ progress/            ProgressScreen · components (Exercises, Pain, Heart, Levels, History tabs) · progress (pure:
    │  │                       session log → days, series, averages) · ProgressButton
 │  ├─ check/               CheckScreen · QuestionCard · PressView (3D) · ResultView · FindCauseCard
    │  ├─ train/               TrainScreen (kinds, today's session, track cards) · TrackScreen (level test, levels)
@@ -141,9 +150,11 @@ calisthenics-anatomy/
    ├─ store/useUserStore.ts   Zustand + AsyncStorage (favourites, history, routines, finished sessions, checks,
    │                          Train levels over time) · history.ts (pure: what is kept, and how much) · migrate.ts
    │                          (pure: any saved version → current) · useSavedSessions.ts (sessions left before the end)
+   │                          · useWatchSettings.ts (buzz, sensor, rest limit)
    ├─ theme/                  palette.json (single source) + semantic.ts
    └─ lib/                    format, navigation, haptics, cx, useBackPress (Android's Back and edge swipe),
-                              report (crash/error reporting via expo-observe), appInfo (version and build number)
+                              report (crash/error reporting via expo-observe), appInfo (version and build number),
+                              heartRateSensor (the native module and its permission), useNow
 ```
 
 **Rules:** routes are one-line re-exports; features own their screens; `components/` never imports from
@@ -192,6 +203,8 @@ flowchart TD
   RT -- "Progress" --> G
   P -- "See your progress" --> G
   G -- "a track's level graph" --> K
+  W["Watch & heart rate<br/>/watch"]
+  TR -- "watch icon" --> W
 ```
 
 | Route | Params | Notes |
@@ -201,6 +214,7 @@ flowchart TD
 | `/train` | `kind?` · `at?` | Train tab; `kind` (`flexibility` · `isometric` · `strength`) opens that kind (deep links) |
 | `/track/[id]` | `id` = `tr_…` | **root stack** route: level test, levels, Start |
 | `/progress` | — | **root stack** route; a finished session replaces itself with it, so Back never reopens the player |
+| `/watch` | — | **root stack** route; a running session shows the same panel as a sheet (a window of its own, so the session's 3D view stays untouched) |
 | `/structure/[id]` | `id`, `trp?` | **root stack** route, pushable repeatedly |
 | `/session/[id]` | `id` = routine `rt_…`, skill `sk_…`, a muscle's Strengthen `st_<id>`, a check plan `ck_<subject>`, a Train track `tr_…` (at your level, else 1) or a Train kind `tk_<kind>` (every track you have a level for); `resume=1` continues a saved session without asking | **root stack** route; Back never closes it without asking (iOS: swipe-back disabled; Android: `useBackPress`) |
 | `/check/[id]` | `id` = muscle/joint (`mus_…`/`jnt_…`) or pain zone (`pz_…`), `view=result` | **root stack** route; `view=result` reopens the saved result |
@@ -497,9 +511,9 @@ imported before three.
 - `check:session` expands every drill and every skill routine and checks the counts, sides, rests and duration, and
   leaves every one of those sessions at every step to check it continues at the right set with nothing lost.
 - **Session log.** Each work step is logged as it ends (`LoggedSet`: exercise, side, set n, reps done or hold
-  seconds, optional RIR, skipped) — Done/auto-advance/Skip record it, Previous + redo overwrites it. A hold let go
+  seconds, optional RIR, skipped) — Done (here or on the watch)/auto-advance/Skip record it, Previous + redo overwrites it. A hold let go
   early has its own button, *Done at 14 s* (*Done after 4* in a hold/relax cycle), which logs the time really held;
-  Skip keeps it out of the graphs. The log keeps the session's name and how many sets it had. The session
+  Skip keeps it out of the graphs, and so does *Done* on the watch within 3 s (or before the first short hold is over). The log keeps the session's name and how many sets it had. The session
   asks pain 0–10 at the start (optional, non-blocking) and pain + RPE at the end (`annotateSession`, keyed by the
   `completedAt` that `logSession` returns), and compares pain before → after.
 - **Check rules** (`applyCheckRules`, pure, in `buildSession.ts`), applied to every session source from the
@@ -554,8 +568,11 @@ imported before three.
   (`PanResponder` claims horizontal moves only, so the page still scrolls). For screen readers it is one adjustable
   element that says that day. Right and left use a blue and an orange checked for colour-blind separation and contrast
   on the card's background.
+- **Heart** appears once a session has been measured: the average (sessions on a day weighted by how long each was
+  measured) and the highest. A session's own curve is under *History*. Both axes start just below the lowest value —
+  a heart rate is never near zero.
 - **How much is kept** (`src/store/history.ts`): 500 sessions or 8,000 sets, whichever comes first, and 50 levels per
-  track. All of it is one stored row and Android can't read a row over 2 MB back; the fullest history is about 1.1 MB
+  track. All of it is one stored row and Android can't read a row over 2 MB back; the fullest history is about 1.3 MB
   (`check:progress` builds it).
 
 ### 7.3 Find your cause (guided check)
@@ -592,6 +609,48 @@ imported before three.
   pattern, a pain-zone start, skip fallbacks) and every structure and zone twice (all-neutral, all-positive): every
   run finishes, nothing is asked twice, at most 16 questions, plans ≤ 25 min.
 
+### 7.4 Watch and heart rate
+
+```
+ player ──▶ cues.ts (pure) ──▶ notifications.ts ──▶ Android ──▶ Garmin Connect ──▶ wrist: buzz, Done / Start now
+   ▲                                                                                        │
+   └──────────── same code as the buttons on the phone ◀── session + step of the cue ◀──────┘
+ strap / broadcasting watch ──▶ modules/heart-rate-sensor (Kotlin) ──▶ sensorLink.ts (pure) ──▶ header · log · rests
+```
+
+Nothing is installed on the watch. A Connect IQ app could do more, but needs its own code per watch and the store.
+
+- **What is said** (`cueAt`, `leadCue`): every work step once, with **Done**. A rest over 10 s first says how long and
+  what comes next, with **Start now**, and calls the next set 3 s before it ends — the way to the wrist takes a second
+  or two. Shorter rests (switching sides, moving the ball) leave time for one buzz only: it names what comes next, and
+  that step gets none of its own. After a tap on the phone only a set that waits for *Done* is sent, and a cue for a step
+  that is behind is taken away. `Session complete` closes it; locking the phone sends `Session paused`, because no timer
+  runs in the background. Going on brings the step back to the watch — in a rest, with what is left of it.
+- **Notifications** need care to reach a watch: Garmin Connect passes on neither silent nor ongoing ones. The channel
+  has *default* importance with no sound and a 60 ms buzz (*high* would drop a banner over the session), and each cue
+  gets a new ID, as watches buzz for new notifications and not for changed ones. One is up at a time: the handler, which
+  Android asks right before showing one, turns away any that was replaced or cleared on its way.
+- **A button** arrives as a broadcast without opening the app, and carries the session (`run`) and the step it was for:
+  a press on an old cue, on another session's, or the second of two does nothing.
+- **The Kotlin module** only does what needs Android: scan for the Heart Rate service (0x180D), connect, switch on the
+  updates of 0x2A37, hand over the raw bytes. Everything runs on the main thread, every connection ends exactly once,
+  and before it hangs up it switches the updates off — the phone may stay connected to a watch for the watch's own app.
+- **`sensorLink`** decides: it connects to the chosen sensor only, by address or, when that has changed, by name. Lost →
+  it looks again at once, for a minute at a time as long as a screen needs it; never seen → one search, then it waits for
+  *Search again*. Three failed tries in a row are enough, and it stays under Android's limit of five scans in 30 s
+  (past that, Android silently finds nothing).
+- **The Fenix 8's fault:** on many of them the heart-rate broadcast goes out over ANT+ but isn't announced over Bluetooth.
+  When a search finds nothing in 8 s, the panel offers the devices the phone is connected to anyway — the watch is one
+  of them, for Garmin Connect — and tries for the service there. The help text has the other ways around it.
+- **Readings:** one byte or two, "no skin contact" and values outside 30–240 are no reading, and one older than 5 s
+  isn't shown. The session keeps an average per 30 s (coarser past 45 minutes, 90 values at most) plus the highest; it
+  is saved with an unfinished session and goes on from there.
+- **Rest until recovered** holds a rest between sets or exercises 4 s before its end while the heart rate is at or over
+  the limit, so the usual 3-2-1 still follows. It lets go once and for all when the rate drops, the reading stops, or
+  two minutes have been added.
+- **Permissions** are asked for when a feature is switched on: notifications, and *Nearby devices* (declared
+  `neverForLocation`; location only on Android 11 and older). The libraries load on first use.
+
 ## 8. State management & offline
 
 | Data | Where | Why |
@@ -599,6 +658,7 @@ imported before three.
 | Content + 3D scene | Bundled TS modules → in-memory indexes; scene unpacked once per session | Instant, offline, type-checked. |
 | User data (favourites, recent, routines, finished sessions with their sets, pain and RPE, check answers + up to 10 earlier checks per subject, Train level per track, now and over time) | Zustand + `persist` → AsyncStorage | Persists **IDs only** (and each session's name, since routines get renamed and deleted); a check stores its answers and is re-scored on read. **Version 4** — `src/store/migrate.ts` brings any earlier state up (never throws; malformed parts become empty defaults; v1 sessions keep their fields, `checkHistory` starts empty; v3 adds `trackLevels` — `{ level, updatedAt, testedAt? }` per track, entries with a level outside 1–3 are dropped; v4 adds `levelHistory`, started from each track's current level). |
 | Sessions left before the end (one per source, offered for 7 days, then logged) | A second small Zustand store, `src/store/useSavedSessions.ts` → its own AsyncStorage key | Written after every step, so it stays apart from the main store: cheap to write, and nothing here can touch routines, levels or history. |
+| Watch settings (buzz on or off, the chosen sensor, the limit for rests) | `src/store/useWatchSettings.ts` → its own AsyncStorage key | They belong to this phone and its watch, not to the training. |
 | UI state (mode, selection, x-ray, camera) | Component state; camera in refs (60 fps without React renders) | Screen-local. |
 
 **Scaling path:** when content outgrows the bundle, move the dataset into **expo-sqlite** behind the same
@@ -644,14 +704,16 @@ tap a driver for "Possible cause n of N" · mechanism · evidence · self-test �
 |---|---|
 | GitHub Actions (`.github/workflows/ci.yml` in the repo) | on every push to `app/`: builds the app from the kit with `setup.sh` (the same steps as the EAS build) and runs every check below |
 | Crash reporting | `expo-observe`: release builds send uncaught JS errors and native crashes to Expo Observe on their own; `src/lib/report.ts` adds handled ones (the root error screen, a 3D view that couldn't start). Off in Expo Go and the web preview |
-| Build numbers | EAS gives every build the next number (`appVersionSource: remote` + `autoIncrement` in `eas.json`). Crash reports carry it (`appBuildNumber`), and `src/lib/appInfo.ts` shows it at the bottom of Progress and on the error screen: crash → build number → the build on expo.dev → its commit. The version (1.1.0) is set in the repo's `app/app.json` |
+| Build numbers | EAS gives every build the next number (`appVersionSource: remote` + `autoIncrement` in `eas.json`). Crash reports carry it (`appBuildNumber`), and `src/lib/appInfo.ts` shows it at the bottom of Progress and on the error screen: crash → build number → the build on expo.dev → its commit. The version (1.2.0) is set in the repo's `app/app.json` |
 | `npm run typecheck` | strict TypeScript, `noUncheckedIndexedAccess` |
 | `npm run validate:data` | IDs, references, TrP/zone/skill/routine/Train-track rules (as before) **+** every anchor is on a real segment and in range, every structure has a model, every zone has volumes, every structure meshes, every trigger-point X lands on its own muscle, the shipped scene and any imported atlas are not stale, every muscle has a strengthening drill or note, and the check's movement questions and conditions reference real zones, structures, flags and tests (weights −3…3) |
 | `npm run build:scene` | regenerates `src/anatomy3d/generated/scene.ts` (run after editing any 3D data) |
 | `npm run check:3d` | pack round-trip (≤ 0.006 cm, identical triangles), picking smoke test, every zone heats the body, timings |
 | `npm run check:demos` | every drill, self-test and movement question has a demo; 48 solved frames each: no NaNs, nothing through the floor, planted limbs stay put, cues ≤ 52 chars, arrows and ghosts on real keys; the 3D human skinned at every key pose: finite bones, its lowest point near the mannequin's floor contact (warns past +6 / −8 cm) |
 | `npm run check:session` | every drill alone, every skill routine, every muscle's Strengthen session and every Train level (plus each kind's combined session): right step count per side/set/spot, rests only between work, sane timers and length; each left at every step and continued; edited routines, expired and malformed saves; check rules; v1 → v3 migration |
-| `npm run check:progress` | history: own keys, order, limits, the fullest history under 1.3 MB; graphs: calendar days and ranges in six time zones over two years, best / total / sides, skipped and release sets left out, pain, levels; axes: at most five clean ticks from zero; every session source has a name; v3 → v4 migration |
+| `npm run check:progress` | history: own keys, order, limits, the fullest history under 1.35 MB; graphs: calendar days and ranges in six time zones over two years, best / total / sides, skipped and release sets left out, pain, levels; axes: at most five clean ticks from zero; every session source has a name; v3 → v4 migration |
+| `npm run check:watch` | every heart-rate message (contact, one or two bytes, cut short); curves over 1–400 minutes, also in two parts; in each of ~340 sessions, hands free: every set announced once and in order, its *Done* button up while it runs, a buzz whenever a timer ends, one buzz in short rests and two in long ones; the sensor connection through some thirty situations on a clock of its own |
+| `npm run check:native` | the heart-rate module and expo-notifications are linked into the Android build, every call and event `src` uses exists in the Kotlin code, the notification icon is there |
 | `npm run check:checks` | the guided check lands where scripted answers should (source, drivers, plan, stops, assess-first); every structure and zone runs to a result, no question twice, ≤ 16 questions, plans ≤ 25 min |
 | `npm run check:atlas` | atlas pipeline on a synthetic atlas: every structure matched, segments from the skeleton, trigger points within 4 cm and zones within 6 cm of the built-in body, file round-trip, picking and heat; also a smaller body with "Right …" names and one with no skeleton |
 
@@ -692,7 +754,15 @@ yet). What was checked:
    caught). The browser test lets a hold go early, finishes a session early, logs, expires and replaces saved sessions,
    then reads every graph over 200 days of made-up training: taps, slides, scrolls over a graph, opens and deletes a
    session, and checks that nothing is cut off on a 340 px wide phone.
-10. **Atlas import:** `check:atlas` passes, and a synthetic atlas imported with the real CLI loaded in the app
+10. **Watch and heart rate:** `check:watch` passes, and was itself tested by breaking the code in 60 small ways (each one
+   is caught). The browser test runs whole sessions hands free and from the watch, against what `cues.ts` says should be
+   sent, with a sensor that comes and goes. The **release build ran on Android 15 and 16 emulators** with a simulated
+   sensor on the emulator's Bluetooth (Google's Bumble) and a small notification listener in Garmin Connect's place, which
+   presses the buttons: permissions, finding the sensor, Bluetooth off and on, a sensor that is connected but doesn't
+   announce itself, a session from the watch with its timers measured, a rest that waits, the app left, closed by the
+   phone and opened again. **Not yet tried on a real watch:** whether Garmin Connect passes the buttons on, and the
+   Fenix 8's broadcast. (The device test isn't part of this kit either.)
+11. **Atlas import:** `check:atlas` passes, and a synthetic atlas imported with the real CLI loaded in the app
    (Body Map, picking, *Under it here*, the 3D referral card, credit line). The real Z-Anatomy file couldn't be
    downloaded in the sandbox: the Blender exporter is syntax-checked only, and the first real import should be
    read through its report (missing structures → `atlas/names.ts`). On device, check the atlas load time and frame
@@ -711,7 +781,8 @@ protocols and red flags. Everything is positioned as education, not diagnosis.
 2. **Atlas on device:** run the Z-Anatomy import (§5.1), tune the name rules from its report and the triangle
    budget per device class; optionally ship both bodies behind a setting.
 3. **Labels in 3D:** tap-and-hold for a floating name tag; search → fly-to.
-4. **Sessions:** optional voice/sound cues, and progression suggestions from logged sessions — e.g. offer the next
+4. **Watch:** a Connect IQ app (start and log a session from the wrist), sleep and recovery from Health Connect.
+5. **Sessions:** optional voice/sound cues, and progression suggestions from logged sessions — e.g. offer the next
    Train level when the logged reps and holds reach the level's top dose.
-5. **Backup:** export and import of the history — it lives on one phone only.
-6. **Tests:** Jest for repository, validator and `src/anatomy3d` (pure TS); Maestro for the Body Map flows.
+6. **Backup:** export and import of the history — it lives on one phone only.
+7. **Tests:** Jest for repository, validator and `src/anatomy3d` (pure TS); Maestro for the Body Map flows.
