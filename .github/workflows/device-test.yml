@@ -54,6 +54,10 @@ jobs:
 
   device:
     needs: apk
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [35, 36] # Android 15 and 16
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -76,7 +80,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
@@ -88,7 +92,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: device-test
+          name: device-test-${{ matrix.api }}
           path: device-test/out
           if-no-files-found: warn
       - name: Keep the pictures and logs on a branch of their own
@@ -97,5 +101,5 @@ jobs:
           mkdir -p /tmp/results && cp -R device-test/out/. /tmp/results/ && cp apk/AndroidManifest.xml /tmp/results/ || true
           cd /tmp/results && gzip -f logcat.txt || true
           git init -q && git checkout -q -b results && git add -A
-          git -c user.name=Claude -c user.email=noreply@anthropic.com commit -q -m "Device test ${{ github.run_id }}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" results:refs/heads/test-results/watch
+          git -c user.name=Claude -c user.email=noreply@anthropic.com commit -q -m "Device test ${{ github.run_id }}, API ${{ matrix.api }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" results:refs/heads/test-results/watch-${{ matrix.api }}

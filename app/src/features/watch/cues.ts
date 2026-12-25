@@ -52,8 +52,10 @@ export function cueAt(steps: readonly SessionStep[], index: number, moved: Moved
   if (step.kind === 'work') return quiet ? null : goCue(work, next, exercise(work));
   const seconds = Math.ceil(left ?? step.seconds);
   if (seconds <= SHORT_REST) {
-    // What changes is in the title: the side, the spot, or just the set.
-    return quiet ? null : { ...goCue(work, next, exercise(work)), title: step.reason === 'side' || step.reason === 'spot' ? REST_TITLE[step.reason] : `Rest ${seconds} s` };
+    if (quiet) return null;
+    const go = goCue(work, next, exercise(work));
+    // Within an exercise its name says nothing new: the side, the spot or the rest does.
+    return { ...go, title: step.reason === 'exercise' ? go.title : step.reason === 'set' ? `Rest ${seconds} s` : REST_TITLE[step.reason] };
   }
   return moved === 'phone' ? null : { title: `Rest ${seconds} s`, body: `Next: ${exercise(work)} · ${details(work)}`, button: 'start', step: next };
 }

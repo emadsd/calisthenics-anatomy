@@ -286,9 +286,10 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
       replaces,
       /** Names this run on its cues: a button pressed on an earlier session's cue is not for this one. */
       run: now,
-      /** The last step the watch has announced, and where the session was at its last cue. */
+      /** The last step the watch has announced, where the session was at its last cue, and the step that one is about. */
       told: -1,
       saidAt: -1,
+      about: -1,
       /** Something happened while the session stood still: going on, the watch may need its cue again. */
       quiet: false,
       heart: newHeartLog(from?.heart),
@@ -339,6 +340,7 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
     if (!cue || !useWatchSettings.getState().buzz) return;
     st.told = announces(cue) ?? st.told;
     st.saidAt = st.index;
+    st.about = cue.step ?? -1;
     sendCue(cue, st.run);
   };
 
@@ -386,8 +388,11 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
     st.lastPhase = -1;
     st.hold = 'no';
     save();
-    if (st.pausedAt === null) tell(cueAt(steps, st.index, moved, st.told, nameOf));
-    else st.quiet = true;
+    const cue = st.pausedAt === null ? cueAt(steps, st.index, moved, st.told, nameOf) : null;
+    if (st.pausedAt !== null) st.quiet = true;
+    if (cue) tell(cue);
+    // Nothing to say — but a step that’s behind shouldn’t stay on the watch with a button that does nothing.
+    else if (st.about !== workAt(steps, st.index)) clearCue(st.run);
     if (moved === 'phone') tapFeedback();
     else doneFeedback();
     const s = steps[st.index] as SessionStep;

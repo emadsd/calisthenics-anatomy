@@ -177,6 +177,14 @@ for (const { label, steps } of sessions) {
   same([whole?.title, cueAt(sided, at, 'start', -1, nameOf, 31.2)?.title, cueAt(sided, at, 'start', -1, nameOf, 31.2)?.body === whole?.body], [`Rest ${(sided[at] as { seconds: number }).seconds} s`, 'Rest 32 s', true], 'a rest that has begun says how long it still is');
   const nearly = cueAt(sided, at, 'start', -1, nameOf, 6.5);
   check(nearly?.title === 'Rest 7 s' && nearly.button === 'done' && announces(nearly) === at + 1, `a rest that is nearly over: ${JSON.stringify(nearly)}`);
+  // What a buzz in a short rest is called: by what changes.
+  for (const { steps } of sessions)
+    steps.forEach((s, i) => {
+      if (s.kind !== 'rest') return;
+      const next = steps[i + 1] as WorkStep;
+      const title = { side: 'Switch sides', spot: 'Move to the next spot', set: 'Rest 5 s', exercise: nameOf(next) }[s.reason];
+      same(cueAt(steps, i, 'timer', -1, nameOf, 5)?.title, title, `the title of a short rest (${s.reason})`);
+    });
   const one = { kind: 'work', mode: 'reps', reps: 1, exerciseId: dataset.exercises[0]!.id, category: 'stability', item: 0, unit: 'set', n: 1, of: 1 } as WorkStep;
   same([goCue(one, 0, 'X').body, goCue({ ...one, reps: { min: 1, max: 1 } } as WorkStep, 0, 'X').body, goCue({ ...one, reps: { min: 1, max: 3 } } as WorkStep, 0, 'X').body], ['1 rep', '1 rep', '1–3 reps'], 'one rep');
   same([finishedCue(2040, 12).body, finishedCue(2040, 1, 118).body], ['34 min · 12 sets', '34 min · 1 set · average 118 bpm'], 'the end');
