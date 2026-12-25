@@ -86,6 +86,11 @@ class Sensor:
     def said(self, text):
         return text in self.log.read_text()
 
+    def last(self, *texts):
+        """Which of these its log said last."""
+        log = self.log.read_text()
+        return max(texts, key=log.rfind) if any(t in log for t in texts) else None
+
 
 # ── The watch's own app ───────────────────────────────────────────────────
 def heard(since=0):
@@ -287,6 +292,40 @@ def sensor():
     check(sees("Test once, train your level", 10), "Back closes the panel")
 
 
+def own_link():
+    """A watch that is connected to the phone for its own app, and doesn't announce its heart rate."""
+    tap("Watch and heart rate")
+    strap.set(on=False)
+    until(lambda: bpm_on_screen(), 30)
+    tap("Forget it")
+    check(sees("Find my watch or strap", 10), "forgotten")
+    until(lambda: fenix.last("announcing", "connected:") == "announcing", 15)
+    shell("pm grant test.watch android.permission.BLUETOOTH_CONNECT")
+    link = lambda: re.findall(r"link\|(\w+)", adb("logcat", "-d", "-s", "WATCH:I"))
+    shell("am broadcast -n test.watch/.Link -a test.watch.LINK --es address C0:FF:EE:00:00:01")
+    check(until(lambda: link()[-1:] == ["connected"], 30), "the watch's own app is connected to it")
+    tap("Find my watch or strap")
+    offered = sees("Nothing is broadcasting a heart rate yet", 30)
+    shot("offered")
+    check(offered, "nothing announces itself: what the phone is connected to is offered")
+    row = next((n for n in ("Use fenix 8 Pro", "Use Sensor 00:01") if named(n)), None)
+    check(row, f"the watch among it ({row})")
+    tap(row)
+    check(until(lambda: bpm_on_screen() == 97, 30), "and its heart rate comes over that connection")
+    d.press("back")
+    check(until(lambda: fenix.last("updates on", "updates off") == "updates off", 15), "off the screen: the watch is told to stop sending")
+    check(fenix.last("disconnected", "connected:") == "connected:", "and stays connected to its own app")
+    tap("Watch and heart rate")
+    check(until(lambda: bpm_on_screen() == 97, 20), "back on the screen: there again, without a tap")
+    shell("am broadcast -n test.watch/.Link -a test.watch.LINK --ez on false")
+    fenix.set(on=False)
+    check(sees("Looking for", 20), "all gone: the app looks for it")
+    fenix.set(on=True)
+    check(until(lambda: bpm_on_screen() == 97, 60), "it announces itself again: found")
+    d.press("back")
+    time.sleep(1)
+
+
 def session():
     """A session."""
     tap("Skills")
@@ -481,7 +520,8 @@ def in_session():
 try:
     run(start)
     run(buzz)
-    run(sensor)
+    if run(sensor):
+        run(own_link)
     if run(session, in_session) or named("Leave the session"):
         run(put_away, in_session)
         run(waiting_rest, in_session)

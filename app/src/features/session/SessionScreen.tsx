@@ -583,65 +583,71 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
     const done = setsDone();
     const heart = heartSummary(st.heart);
     return (
-      <View className="flex-1 items-center justify-center gap-5 bg-ink-950 px-6" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
-        <View className="h-20 w-20 items-center justify-center rounded-full bg-mob/15">
-          <Icon name="checkmark-done" size={40} color={toneHex.mob} />
-        </View>
-        <Text accessibilityRole="header" className="text-center text-2xl font-bold text-fg">
-          Session complete
-        </Text>
-        <Text className="text-center text-sm text-fg-muted">
-          {source.title} · {minutes} · {done < workTotal ? `${done} of ${workTotal}` : done} set{workTotal === 1 ? '' : 's'}
-        </Text>
-        {heart ? (
-          <View className="flex-row items-center gap-1.5">
-            <Icon name="heart" size={14} color={palette.fg.muted} />
-            <Text className="text-sm text-fg-muted">
-              Average {heart.avg} · highest {heart.max} bpm
-            </Text>
+      // A key of its own: this scroll view isn't the player's, and starts at the top.
+      <View key="finish" className="flex-1 bg-ink-950">
+        {/* Centred, and scrolls when it doesn't fit: a small phone, or large text. */}
+        <ScrollView
+          contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 20, paddingHorizontal: 24, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }}
+        >
+          <View className="h-20 w-20 items-center justify-center rounded-full bg-mob/15">
+            <Icon name="checkmark-done" size={40} color={toneHex.mob} />
           </View>
-        ) : null}
-        <Text className="text-center text-xs leading-4 text-fg-faint">
-          Re-test a stiff or sore spot now — the change right after release is the best sign you worked the right place.
-        </Text>
-        <ScoreRow
-          label="Pain now (0–10)"
-          from={0}
-          to={10}
-          value={notes.painAfter}
-          onPick={(v) => {
-            setNotes((n) => ({ ...n, painAfter: v }));
-            if (st.logKey !== null) annotateSession(st.logKey, { painAfter: v });
-          }}
-        />
-        <ScoreRow
-          label="How hard was it? (RPE 1–10)"
-          from={1}
-          to={10}
-          value={notes.rpe}
-          onPick={(v) => {
-            setNotes((n) => ({ ...n, rpe: v }));
-            if (st.logKey !== null) annotateSession(st.logKey, { rpe: v });
-          }}
-        />
-        {st.painBefore !== undefined && notes.painAfter !== undefined ? (
-          <Text className="text-center text-xs text-fg-muted">
-            Pain {st.painBefore} → {notes.painAfter}
-            {notes.painAfter > st.painBefore ? ' · worse: ease off the dose next time, and redo the check if it keeps rising.' : notes.painAfter < st.painBefore ? ' · better.' : ' · no change.'}
+          <Text accessibilityRole="header" className="text-center text-2xl font-bold text-fg">
+            Session complete
           </Text>
-        ) : null}
-        <View className="mt-2 flex-row items-center gap-3">
-          <Pressable
-            onPress={() => openProgress({ replace: true })}
-            accessibilityRole="button"
-            className="rounded-full border border-ink-600 px-5 py-3 active:opacity-70"
-          >
-            <Text className="text-base font-semibold text-fg-muted">See your progress</Text>
-          </Pressable>
-          <Pressable onPress={goBack} accessibilityRole="button" className="rounded-full bg-stab px-8 py-3 active:opacity-80">
-            <Text className="text-base font-bold text-ink-950">Done</Text>
-          </Pressable>
-        </View>
+          <Text className="text-center text-sm text-fg-muted">
+            {source.title} · {minutes} · {done < workTotal ? `${done} of ${workTotal}` : done} set{workTotal === 1 ? '' : 's'}
+          </Text>
+          {heart ? (
+            <View className="flex-row items-center gap-1.5">
+              <Icon name="heart" size={14} color={palette.fg.muted} />
+              <Text className="text-sm text-fg-muted">
+                Average {heart.avg} · highest {heart.max} bpm
+              </Text>
+            </View>
+          ) : null}
+          <Text className="text-center text-xs leading-4 text-fg-faint">
+            Re-test a stiff or sore spot now — the change right after release is the best sign you worked the right place.
+          </Text>
+          <ScoreRow
+            label="Pain now (0–10)"
+            from={0}
+            to={10}
+            value={notes.painAfter}
+            onPick={(v) => {
+              setNotes((n) => ({ ...n, painAfter: v }));
+              if (st.logKey !== null) annotateSession(st.logKey, { painAfter: v });
+            }}
+          />
+          <ScoreRow
+            label="How hard was it? (RPE 1–10)"
+            from={1}
+            to={10}
+            value={notes.rpe}
+            onPick={(v) => {
+              setNotes((n) => ({ ...n, rpe: v }));
+              if (st.logKey !== null) annotateSession(st.logKey, { rpe: v });
+            }}
+          />
+          {st.painBefore !== undefined && notes.painAfter !== undefined ? (
+            <Text className="text-center text-xs text-fg-muted">
+              Pain {st.painBefore} → {notes.painAfter}
+              {notes.painAfter > st.painBefore ? ' · worse: ease off the dose next time, and redo the check if it keeps rising.' : notes.painAfter < st.painBefore ? ' · better.' : ' · no change.'}
+            </Text>
+          ) : null}
+          <View className="mt-2 flex-row flex-wrap items-center justify-center gap-3">
+            <Pressable
+              onPress={() => openProgress({ replace: true })}
+              accessibilityRole="button"
+              className="rounded-full border border-ink-600 px-5 py-3 active:opacity-70"
+            >
+              <Text className="text-base font-semibold text-fg-muted">See your progress</Text>
+            </Pressable>
+            <Pressable onPress={goBack} accessibilityRole="button" className="rounded-full bg-stab px-8 py-3 active:opacity-80">
+              <Text className="text-base font-bold text-ink-950">Done</Text>
+            </Pressable>
+          </View>
+        </ScrollView>
       </View>
     );
   }

@@ -62,9 +62,13 @@ async def main(name: str, address: str, control: pathlib.Path) -> None:
         )
         # The name comes in the answer to a scan, as with most sensors.
         answer = bytes(AdvertisingData([(AdvertisingData.COMPLETE_LOCAL_NAME, name.encode())]))
-        announcing = False
+        announcing = sending = False
         while True:
             want = read(control)
+            wanted = any(any(v) for subs in device.gatt_server.subscribers.values() for v in subs.values())
+            if wanted != sending:
+                sending = wanted
+                log.info("updates %s", "on" if sending else "off")
             if want["on"] and not links and not announcing:
                 await device.start_advertising(
                     advertising_data=announcement,
@@ -82,7 +86,7 @@ async def main(name: str, address: str, control: pathlib.Path) -> None:
             if not want["on"]:
                 for link in list(links.values()):
                     await link.disconnect(hci.HCI_REMOTE_USER_TERMINATED_CONNECTION_ERROR)
-            elif any(any(v) for subs in device.gatt_server.subscribers.values() for v in subs.values()):
+            elif sending:
                 flags = 0x06 if want["contact"] else 0x04
                 await device.notify_subscribers(measurement, bytes([flags, want["bpm"]]))
             await asyncio.sleep(1)
