@@ -2,20 +2,24 @@
  * Guided session player: walks a routine (or a skill's prehab routine) set by set — animated demo,
  * timer or rep target, rests and side switches — with haptic cues so the phone can sit on the floor.
  * Timers run on wall-clock timestamps; the session pauses itself when the app goes to the background.
+ * It's saved after every step (./savedSession): leaving asks first, and it can be continued from the same
+ * set later — also when the phone closed the app in between.
  */
 import { useKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, Alert, AppState, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExerciseDemo } from '@/components/exercise/ExerciseDemo';
-import { Badge, EmptyState, Icon } from '@/components/ui/primitives';
+import { Badge, EmptyState, Icon, IconButton } from '@/components/ui/primitives';
 import { TRACK_KINDS, anatomy, check, isCheckSubjectId, isTrackKind, strengthPlan, train, type TrackItem } from '@/data';
 import type { Exercise, ExerciseCategory } from '@/domain/schema';
 import { cx } from '@/lib/cx';
-import { formatAmount, formatDosage } from '@/lib/format';
+import { formatAmount, formatDosage, since } from '@/lib/format';
 import { doneFeedback, tapFeedback, tickFeedback } from '@/lib/haptics';
 import { goBack } from '@/lib/navigation';
+import { useBackPress } from '@/lib/useBackPress';
+import { dropSession, keepSession, savedSessionFor, useSavesReady } from '@/store/useSavedSessions';
 import { useUserStore, type LoggedSet } from '@/store/useUserStore';
 import { categoryLabel, categoryTone, palette, toneClass, toneHex } from '@/theme/semantic';
 import {
@@ -33,6 +37,7 @@ import {
   type SessionStep,
   type WorkStep,
 } from './buildSession';
+import { fromSaved, placeIn, toSaved, type SessionProgress } from './savedSession';
 
 interface Source {
   title: string;
@@ -143,19 +148,30 @@ const timedLength = (s: SessionStep): number | null => (s.kind === 'work' && s.m
 const toneOf = (c: ExerciseCategory) => categoryTone[c] as 'pain' | 'mob' | 'stab';
 
 export default function SessionScreen() {
-  const params = useLocalSearchParams<{ id?: string }>();
-  const id = String(params.id ?? '');
+  const params = useLocalSearchParams<{ id?: string; resume?: string }>();
+  // The saves load within milliseconds, normally long before any session is opened.
+  return useSavesReady() ? <Session id={String(params.id ?? '')} resume={params.resume === '1'} /> : <View className="flex-1 bg-ink-950" />;
+}
+
+function Session({ id, resume }: { id: string; resume: boolean }) {
   const source = useSource(id);
   const steps = useMemo(() => (source ? buildSession(source.items) : []), [source]);
   const insets = useSafeAreaInsets();
   useKeepAwake();
+  // This session, if it was left before the end. Read once: the player's own saves mustn't bring the question back.
+  const [saved] = useState(() => savedSessionFor(id));
+  const [choice, setChoice] = useState<'ask' | 'continue' | 'fresh'>(!saved ? 'fresh' : resume ? 'continue' : 'ask');
+  const from = useMemo((): SessionProgress | null => {
+    if (!saved || !steps.length) return null;
+    return { ...fromSaved(saved, steps), seconds: saved.seconds, painBefore: saved.painBefore };
+  }, [saved, steps]);
 
   if (!source || !steps.length) {
     const ruledOut = !!source?.changes.length;
     return (
       <View className="flex-1 bg-ink-950" style={{ paddingTop: insets.top + 12 }}>
         <View className="px-4">
-          <CloseButton onPress={goBack} />
+          <IconButton icon="chevron-back" onPress={goBack} accessibilityLabel="Back" />
         </View>
         <View className="gap-3 p-4">
           <EmptyState
@@ -174,46 +190,84 @@ export default function SessionScreen() {
       </View>
     );
   }
-  return <Player id={id} source={source} steps={steps} />;
+  if (choice === 'ask' && saved && from) {
+    const place = placeIn(steps, from.index);
+    return (
+      <View className="flex-1 bg-ink-950 px-4" style={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 24 }}>
+        <IconButton icon="chevron-back" onPress={goBack} accessibilityLabel="Back" />
+        <View className="flex-1 items-center justify-center gap-4">
+          <View className="h-20 w-20 items-center justify-center rounded-full bg-stab/15">
+            <Icon name="bookmark" size={36} color={toneHex.stab} />
+          </View>
+          <Text accessibilityRole="header" className="text-center text-2xl font-bold text-fg">
+            Continue where you left off?
+          </Text>
+          <View className="gap-1">
+            <Text className="text-center text-sm font-semibold text-fg-muted">{source.title}</Text>
+            <Text className="text-center text-sm text-fg-muted">
+              Stopped at step {place.at} of {place.of} · about {formatMinutes(place.left)} left · {since(saved.savedAt)}
+            </Text>
+          </View>
+          <View className="mt-2 w-full gap-2.5">
+            <Pressable
+              onPress={() => setChoice('continue')}
+              accessibilityRole="button"
+              className="flex-row items-center justify-center gap-2 rounded-xl bg-stab py-3.5 active:opacity-80"
+            >
+              <Icon name="play" size={18} color={palette.ink['950']} />
+              <Text className="text-base font-bold text-ink-950">Continue</Text>
+            </Pressable>
+            {/* The save stays until the new run has a step of its own, so a stray tap here loses nothing. */}
+            <Pressable
+              onPress={() => setChoice('fresh')}
+              accessibilityRole="button"
+              className="items-center rounded-xl border border-ink-600 py-3.5 active:opacity-70"
+            >
+              <Text className="text-base font-semibold text-fg-muted">Start over</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    );
+  }
+  return <Player id={id} source={source} steps={steps} from={choice === 'continue' ? from : null} />;
 }
 
-function CloseButton({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={10}
-      accessibilityRole="button"
-      accessibilityLabel="Close the session"
-      className="h-10 w-10 items-center justify-center rounded-full border border-ink-700 bg-ink-850 active:opacity-70"
-    >
-      <Icon name="close" size={20} color={palette.fg.DEFAULT} />
-    </Pressable>
-  );
-}
-
-function Player({ id, source, steps }: { id: string; source: Source; steps: SessionStep[] }) {
+function Player({ id, source, steps, from }: { id: string; source: Source; steps: SessionStep[]; from: SessionProgress | null }) {
   const insets = useSafeAreaInsets();
   const logSession = useUserStore((s) => s.logSession);
   const annotateSession = useUserStore((s) => s.annotateSession);
   const [, force] = useState(0);
   const rerender = () => force((n) => n + 1);
   // Mutable session clock (read by the ticking interval without stale closures).
-  const st = useRef({
-    index: 0,
-    startedAt: Date.now(),
-    stepStart: Date.now(),
-    pausedAt: null as number | null,
-    extra: 0,
-    lastBeep: -1,
-    lastPhase: -1,
-    finishedAt: null as number | null,
-    /** Logged work steps by step index (redoing a step after "Previous" overwrites it). */
-    logged: new Map<number, LoggedSet>(),
-    painBefore: undefined as number | undefined,
-    /** `completedAt` of the logged session — the key for the end-of-session notes. */
-    logKey: null as number | null,
-  }).current;
-  const [notes, setNotes] = useState<{ painBefore?: number; painAfter?: number; rpe?: number }>({});
+  const [st] = useState(() => {
+    const now = Date.now();
+    const index = from?.index ?? 0;
+    // A continued session waits for Play before a timer runs; a rep set has no timer to wait for.
+    const waiting = !!from && timedLength(steps[index] as SessionStep) !== null;
+    return {
+      index,
+      /** When the session would have started had there been no pauses. */
+      startedAt: now - (from?.seconds ?? 0) * 1000,
+      stepStart: now,
+      pausedAt: waiting ? now : (null as number | null),
+      waiting,
+      extra: 0,
+      lastBeep: -1,
+      lastPhase: -1,
+      finishedAt: null as number | null,
+      /** Logged work steps by step index (redoing a step after "Previous" overwrites it). */
+      logged: new Map<number, LoggedSet>(from?.logged),
+      painBefore: from?.painBefore,
+      /** `completedAt` of the logged session — the key for the end-of-session notes. */
+      logKey: null as number | null,
+      /** When "Leave the session?" last opened. */
+      askedAt: 0,
+      /** The trainee chose to leave: the screen is closing, nothing more to save. */
+      left: false,
+    };
+  });
+  const [notes, setNotes] = useState<{ painBefore?: number; painAfter?: number; rpe?: number }>({ painBefore: from?.painBefore });
   const [showHow, setShowHow] = useState(false);
 
   const step = steps[st.index] as SessionStep;
@@ -241,11 +295,23 @@ function Player({ id, source, steps }: { id: string; source: Source; steps: Sess
     st.logged.set(st.index, entry);
   };
 
+  /** Time trained so far, pauses left out. */
+  const trainedSeconds = () => ((st.finishedAt ?? st.pausedAt ?? Date.now()) - st.startedAt) / 1000;
+
+  /** Saves the session as it stands, once there is a step to save. */
+  const save = () => {
+    if (st.finishedAt !== null || st.left || !st.logged.size) return;
+    keepSession(
+      toSaved({ id, title: source.title }, steps, { index: st.index, logged: st.logged, seconds: trainedSeconds(), painBefore: st.painBefore }, Date.now()),
+    );
+  };
+
   const goTo = (next: number, auto: boolean) => {
     if (next >= steps.length) {
-      st.finishedAt = Date.now();
+      st.finishedAt = st.pausedAt ?? Date.now();
       const sets = [...st.logged.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
-      st.logKey = logSession(id, (st.finishedAt - st.startedAt) / 1000, { painBefore: st.painBefore, sets });
+      st.logKey = logSession(id, trainedSeconds(), { painBefore: st.painBefore, sets });
+      dropSession(id);
       doneFeedback();
       AccessibilityInfo.announceForAccessibility('Session complete');
       rerender();
@@ -254,10 +320,14 @@ function Player({ id, source, steps }: { id: string; source: Source; steps: Sess
     const now = Date.now();
     st.index = Math.max(0, next);
     st.stepStart = now;
-    if (st.pausedAt !== null) st.pausedAt = now;
+    if (st.pausedAt !== null) {
+      st.startedAt += now - st.pausedAt;
+      st.pausedAt = now;
+    }
     st.extra = 0;
     st.lastBeep = -1;
     st.lastPhase = -1;
+    save();
     if (auto) doneFeedback();
     else tapFeedback();
     const s = steps[st.index] as SessionStep;
@@ -274,9 +344,12 @@ function Player({ id, source, steps }: { id: string; source: Source; steps: Sess
   };
   const resume = () => {
     if (st.pausedAt !== null) {
-      st.stepStart += Date.now() - st.pausedAt;
+      const pausedFor = Date.now() - st.pausedAt;
+      st.stepStart += pausedFor;
+      st.startedAt += pausedFor;
       st.pausedAt = null;
     }
+    st.waiting = false;
     rerender();
   };
 
@@ -314,29 +387,67 @@ function Player({ id, source, steps }: { id: string; source: Source; steps: Sess
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Leaving the app pauses the session (timers would otherwise race on return).
+  // Leaving the app pauses the session (timers would otherwise race on return) and saves it: the phone may
+  // close an app in the background at any time.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') pause();
+      if (state === 'active') return;
+      pause();
+      save();
     });
     return () => sub.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const confirmExit = () => {
-    if (finished || (st.index === 0 && Date.now() - st.startedAt < 15000)) {
-      goBack();
-      return;
-    }
+  /** The back button, and Android's Back (its button or an edge swipe): never closes a session without asking. */
+  const confirmLeave = () => {
+    const now = Date.now();
+    if (now - st.askedAt < 600) return; // a second Back before the question is up
+    st.askedAt = now;
+    const wasPaused = st.pausedAt !== null;
     pause();
-    Alert.alert('End the session?', 'Your progress in this session will not be saved.', [
-      { text: 'Keep going', style: 'cancel', onPress: resume },
-      { text: 'End', style: 'destructive', onPress: goBack },
-    ]);
+    const stay = () => {
+      if (!wasPaused) resume();
+    };
+    const leave = (how: 'save' | 'discard' | 'nothing to save') => {
+      if (how === 'save') save();
+      if (how === 'discard') dropSession(id);
+      st.left = true;
+      goBack();
+    };
+    const { at, of } = placeIn(steps, st.index);
+    // Android shows at most three buttons, the last one as the main action.
+    if (st.logged.size) {
+      Alert.alert(
+        'Leave the session?',
+        `You’re at step ${at} of ${of}. Save it to continue from here later — it waits in Train and My Routines.`,
+        [
+          { text: 'Discard', style: 'destructive', onPress: () => leave('discard') },
+          { text: 'Keep going', style: 'cancel', onPress: stay },
+          { text: 'Save & leave', onPress: () => leave('save') },
+        ],
+        { cancelable: true, onDismiss: stay },
+      );
+    } else {
+      Alert.alert(
+        'Leave the session?',
+        'No step is done yet, so there’s nothing to save.',
+        [
+          { text: 'Keep going', style: 'cancel', onPress: stay },
+          { text: 'Leave', onPress: () => leave('nothing to save') },
+        ],
+        { cancelable: true, onDismiss: stay },
+      );
+    }
   };
+  useBackPress(() => {
+    if (finished) return false;
+    confirmLeave();
+    return true;
+  });
 
   if (finished) {
-    const minutes = formatMinutes(((st.finishedAt as number) - st.startedAt) / 1000);
+    const minutes = formatMinutes(trainedSeconds());
     return (
       <View className="flex-1 items-center justify-center gap-5 bg-ink-950 px-6" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
         <View className="h-20 w-20 items-center justify-center rounded-full bg-mob/15">
@@ -401,7 +512,7 @@ function Player({ id, source, steps }: { id: string; source: Source; steps: Sess
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 24, paddingHorizontal: 16, gap: 14 }}>
         {/* Header */}
         <View className="flex-row items-center gap-3">
-          <CloseButton onPress={confirmExit} />
+          <IconButton icon="chevron-back" onPress={confirmLeave} accessibilityLabel="Leave the session" />
           <View className="flex-1">
             <Text numberOfLines={1} className="text-base font-bold text-fg">
               {source.title}
@@ -508,7 +619,9 @@ function Player({ id, source, steps }: { id: string; source: Source; steps: Sess
             <Text className="text-xs font-semibold text-fg-muted">+15 s</Text>
           </Pressable>
         ) : null}
-        {paused ? <Text className="text-center text-xs font-semibold text-caution">Paused</Text> : null}
+        {paused ? (
+          <Text className="text-center text-xs font-semibold text-caution">{st.waiting ? 'Welcome back — press play when you’re ready' : 'Paused'}</Text>
+        ) : null}
 
         {/* How to */}
         <Pressable

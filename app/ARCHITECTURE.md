@@ -46,7 +46,8 @@ calisthenics-anatomy/
 │  ├─ check-3d.ts             pack round-trip, picking, heat coverage, timings (npm run check:3d)
 │  ├─ check-demos.ts          every drill has a demo that solves cleanly over its loop (npm run check:demos)
 │  ├─ check-session.ts        every drill, skill routine, Strengthen card and Train level expands into a sane
-│  │                          session; check rules; saved-data migration (npm run check:session)
+│  │                          session, and continues from any step; check rules; saved-data migration
+│  │                          (npm run check:session)
 │  ├─ check-checks.ts         guided-check scenarios + every subject runs to a result (npm run check:checks)
 │  ├─ demo-sheets.ts          contact sheets of the demos' key poses (npm run demo:sheets)
 │  ├─ import-atlas.ts         Blender export → assets/anatomy/atlas.bin + generated/atlas.ts (npm run import:atlas)
@@ -118,7 +119,8 @@ calisthenics-anatomy/
    ├─ features/
    │  ├─ body-map/            BodyMapScreen (3D) · BodyMapList (accessible list twin)
    │  ├─ structure-detail/    StructureDetailScreen, components (ReferralMap3DCard, KineticChainGraph, …)
-   │  ├─ session/             buildSession (pure: dosage → steps) · SessionScreen (player)
+   │  ├─ session/             buildSession (pure: dosage → steps) · SessionScreen (player) · savedSession (pure: leave
+   │  │                       and continue) · SavedSessions (the Continue cards on Train and My Routines)
 │  ├─ check/               CheckScreen · QuestionCard · PressView (3D) · ResultView · FindCauseCard
    │  ├─ train/               TrainScreen (kinds, today's session, track cards) · TrackScreen (level test, levels)
    │  │                       · trainUi (level dots, track links used on skill and muscle pages)
@@ -130,9 +132,11 @@ calisthenics-anatomy/
    │  │                        view presets, freeze on a step, ½×, full screen) · AssessmentCard
    │  ├─ safety/ · ui/
    ├─ store/useUserStore.ts   Zustand + AsyncStorage (favourites, history, routines, finished sessions, checks,
-   │                          Train levels) · migrate.ts (pure: any saved version → current)
+   │                          Train levels) · migrate.ts (pure: any saved version → current) · useSavedSessions.ts
+   │                          (sessions left before the end)
    ├─ theme/                  palette.json (single source) + semantic.ts
-   └─ lib/                    format, navigation, haptics, cx, report (crash/error reporting via expo-observe)
+   └─ lib/                    format, navigation, haptics, cx, useBackPress (Android's Back and edge swipe),
+                              report (crash/error reporting via expo-observe)
 ```
 
 **Rules:** routes are one-line re-exports; features own their screens; `components/` never imports from
@@ -185,7 +189,7 @@ flowchart TD
 | `/train` | `kind?` · `at?` | Train tab; `kind` (`flexibility` · `isometric` · `strength`) opens that kind (deep links) |
 | `/track/[id]` | `id` = `tr_…` | **root stack** route: level test, levels, Start |
 | `/structure/[id]` | `id`, `trp?` | **root stack** route, pushable repeatedly |
-| `/session/[id]` | `id` = routine `rt_…`, skill `sk_…`, a muscle's Strengthen `st_<id>`, a check plan `ck_<subject>`, a Train track `tr_…` (at your level, else 1) or a Train kind `tk_<kind>` (every track you have a level for) | **root stack** route; swipe-back disabled so a stray edge swipe can't end a set |
+| `/session/[id]` | `id` = routine `rt_…`, skill `sk_…`, a muscle's Strengthen `st_<id>`, a check plan `ck_<subject>`, a Train track `tr_…` (at your level, else 1) or a Train kind `tk_<kind>` (every track you have a level for); `resume=1` continues a saved session without asking | **root stack** route; Back never closes it without asking (iOS: swipe-back disabled; Android: `useBackPress`) |
 | `/check/[id]` | `id` = muscle/joint (`mus_…`/`jnt_…`) or pain zone (`pz_…`), `view=result` | **root stack** route; `view=result` reopens the saved result |
 
 ---
@@ -457,8 +461,24 @@ imported before three.
   GL context live from the first step to the last instead of being rebuilt at every exercise and side switch. It
   shows a countdown or the rep target with **Done**, the next drill during rests, and back / pause / skip. Timers run on wall-clock timestamps (a 200 ms tick only
   repaints), haptics mark 3-2-1 and each change, `expo-keep-awake` keeps the screen on, and leaving the app pauses
-  the session. Finished sessions are logged (`sessions` in the store) and the routine card shows when you last did it.
-- `check:session` expands every drill and every skill routine and checks the counts, sides, rests and duration.
+  the session. Finished sessions are logged (`sessions` in the store, with the time trained — pauses left out) and the
+  routine card shows when you last did it.
+- **Leaving asks first.** The back button on screen and Android's Back (its button or an edge swipe) open the same
+  question: *Discard · Keep going · Save & leave*, or just *Keep going · Leave* before the first step is done. The
+  timer stands still while it's open; Back again (or a tap outside) means keep going. `gestureEnabled: false` stops
+  iOS's swipe only — on Android the navigator pops the screen on every Back unless a later `BackHandler` listener
+  answers first, which is what `useBackPress` adds for the screen on top. The guided check uses it too: there Back
+  returns to the previous question.
+- **Saved as you go.** The player saves after every step and when the app goes to the background
+  (`useSavedSessions`, one save per source), so a session also survives the phone closing the app. A save keeps the
+  sets done, pain before, the time trained and the **set** to continue with (exercise, side, number) — not a step
+  number: `fromSaved` puts it onto the steps as they are built today, so an edited routine, a new level, a check rule
+  or an app update can't bring you back on the wrong exercise. Left during a rest, it continues at the set after it; a
+  timed set waits for Play. *Continue* cards sit on Train and My Routines; starting the same session again asks
+  *Continue / Start over* (the old save stays until the new run has a step of its own). Finishing, *Discard* or
+  deleting the routine removes the save; after 7 days it's no longer offered.
+- `check:session` expands every drill and every skill routine and checks the counts, sides, rests and duration, and
+  leaves every one of those sessions at every step to check it continues at the right set with nothing lost.
 - **Session log.** Each work step is logged as it ends (`LoggedSet`: exercise, side, set n, reps done or hold
   seconds, optional RIR, skipped) — Done/auto-advance/Skip record it, Previous + redo overwrites it. The session
   asks pain 0–10 at the start (optional, non-blocking) and pain + RPE at the end (`annotateSession`, keyed by the
@@ -532,6 +552,7 @@ imported before three.
 |---|---|---|
 | Content + 3D scene | Bundled TS modules → in-memory indexes; scene unpacked once per session | Instant, offline, type-checked. |
 | User data (favourites, recent, routines, finished sessions with their sets, pain and RPE, check answers + up to 10 earlier checks per subject, Train level per track) | Zustand + `persist` → AsyncStorage | Persists **IDs only**; a check stores its answers and is re-scored on read. **Version 3** — `src/store/migrate.ts` brings any earlier state up (never throws; malformed parts become empty defaults; v1 sessions keep their fields, `checkHistory` starts empty; v3 adds `trackLevels` — `{ level, updatedAt, testedAt? }` per track, entries with a level outside 1–3 are dropped). |
+| Sessions left before the end (one per source, offered for 7 days) | A second small Zustand store, `src/store/useSavedSessions.ts` → its own AsyncStorage key | Written after every step, so it stays apart from the main store: cheap to write, and nothing here can touch routines, levels or history. |
 | UI state (mode, selection, x-ray, camera) | Component state; camera in refs (60 fps without React renders) | Screen-local. |
 
 **Scaling path:** when content outgrows the bundle, move the dataset into **expo-sqlite** behind the same
@@ -582,7 +603,7 @@ tap a driver for "Possible cause n of N" · mechanism · evidence · self-test �
 | `npm run build:scene` | regenerates `src/anatomy3d/generated/scene.ts` (run after editing any 3D data) |
 | `npm run check:3d` | pack round-trip (≤ 0.006 cm, identical triangles), picking smoke test, every zone heats the body, timings |
 | `npm run check:demos` | every drill, self-test and movement question has a demo; 48 solved frames each: no NaNs, nothing through the floor, planted limbs stay put, cues ≤ 52 chars, arrows and ghosts on real keys; the 3D human skinned at every key pose: finite bones, its lowest point near the mannequin's floor contact (warns past +6 / −8 cm) |
-| `npm run check:session` | every drill alone, every skill routine, every muscle's Strengthen session and every Train level (plus each kind's combined session): right step count per side/set/spot, rests only between work, sane timers and length; check rules; v1 → v3 migration |
+| `npm run check:session` | every drill alone, every skill routine, every muscle's Strengthen session and every Train level (plus each kind's combined session): right step count per side/set/spot, rests only between work, sane timers and length; each left at every step and continued; edited routines, expired and malformed saves; check rules; v1 → v3 migration |
 | `npm run check:checks` | the guided check lands where scripted answers should (source, drivers, plan, stops, assess-first); every structure and zone runs to a result, no question twice, ≤ 16 questions, plans ≤ 25 min |
 | `npm run check:atlas` | atlas pipeline on a synthetic atlas: every structure matched, segments from the skeleton, trigger points within 4 cm and zones within 6 cm of the built-in body, file round-trip, picking and heat; also a smaller body with "Right …" names and one with no skeleton |
 

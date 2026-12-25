@@ -41,3 +41,9 @@ export function ago(ms: number): string {
   const days = Math.floor((Date.now() - ms) / 86400000);
   return days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
 }
+
+/** Like `ago`, but exact within the first day: "just now", "12 min ago", "3 h ago". */
+export function since(ms: number): string {
+  const minutes = Math.floor((Date.now() - ms) / 60000);
+  return minutes < 1 ? 'just now' : minutes < 60 ? `${minutes} min ago` : minutes < 1440 ? `${Math.floor(minutes / 60)} h ago` : ago(ms);
+}

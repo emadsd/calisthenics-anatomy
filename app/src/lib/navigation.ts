@@ -43,9 +43,10 @@ export function openTrack(id: string): void {
 }
 
 /** Start the guided set-by-set player: a routine (rt_…), skill prehab (sk_…), Strengthen (st_…), check
- *  plan (ck_…), Train track at the trainee's level (tr_…) or every tested track of a kind (tk_<kind>). */
-export function startSession(id: string): void {
-  router.push({ pathname: '/session/[id]', params: { id } });
+ *  plan (ck_…), Train track at the trainee's level (tr_…) or every tested track of a kind (tk_<kind>).
+ *  `resume` goes straight to where a saved session stopped; without it the player asks first. */
+export function startSession(id: string, opts: { resume?: boolean } = {}): void {
+  router.push({ pathname: '/session/[id]', params: opts.resume ? { id, resume: '1' } : { id } });
 }
 
 /** The guided "Find your cause" check for a muscle/joint (mus_…/jnt_…) or a pain zone (pz_…). */

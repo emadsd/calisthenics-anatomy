@@ -8,10 +8,12 @@ import { ExerciseCard } from '@/components/exercise/ExerciseCard';
 import { Card, EmptyState, Icon, IconButton } from '@/components/ui/primitives';
 import { anatomy } from '@/data';
 import type { ExerciseCategory } from '@/domain/schema';
+import { SavedSessions } from '@/features/session/SavedSessions';
 import { buildSession, formatMinutes, sessionSeconds } from '@/features/session/buildSession';
 import { cx } from '@/lib/cx';
 import { ago } from '@/lib/format';
 import { startSession } from '@/lib/navigation';
+import { dropSession } from '@/store/useSavedSessions';
 import { useLastSession, useUserStore, type Routine } from '@/store/useUserStore';
 import { categoryLabel, categoryTone, palette, toneClass } from '@/theme/semantic';
 
@@ -31,6 +33,7 @@ export default function RoutinesScreen() {
           </Text>
           <Text className="text-sm text-fg-faint">Saved on this device — works offline in the gym.</Text>
         </View>
+        <SavedSessions />
         {!hasHydrated ? null : routines.some((r) => r.items.length) ? (
           routines.map((r) => <RoutineCard key={r.id} routine={r} />)
         ) : (
@@ -57,7 +60,14 @@ function RoutineCard({ routine }: { routine: Routine }) {
   const confirmDelete = () =>
     Alert.alert('Delete routine?', `“${routine.name}” and its ${routine.items.length} exercises will be removed.`, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => deleteRoutine(routine.id) },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          deleteRoutine(routine.id);
+          dropSession(routine.id); // nothing left to continue
+        },
+      },
     ]);
 
   return (

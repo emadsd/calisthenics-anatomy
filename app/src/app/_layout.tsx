@@ -42,7 +42,8 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" />
           {/* Root-level so it can be pushed from any tab and stacked (muscle → muscle → …). */}
           <Stack.Screen name="structure/[id]" />
-          {/* Guided player: no swipe-back, so a stray edge swipe can't end a set. */}
+          {/* Guided player: no swipe-back, so a stray edge swipe can't end a set. This option is iOS only —
+              on Android the player answers Back itself (useBackPress in SessionScreen). */}
           <Stack.Screen name="session/[id]" options={{ gestureEnabled: false, animation: 'slide_from_bottom' }} />
           {/* A Train track (level test, levels, exercises) — pushed from the Train tab, skills or muscles. */}
           <Stack.Screen name="track/[id]" />

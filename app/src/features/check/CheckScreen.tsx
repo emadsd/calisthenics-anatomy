@@ -8,7 +8,8 @@
  *  └ Result: likely source with reasons · what overloads it · plan (start / save) · redo
  *
  * The question sequence is re-derived from the answers on every change (src/data/check.ts), so
- * Back just drops the last answer. Finishing saves the answers; the result is re-scored on read.
+ * Back just drops the last answer — the phone's Back too, so an edge swipe can't throw the check away.
+ * Finishing saves the answers; the result is re-scored on read.
  */
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -19,6 +20,7 @@ import { check, isCheckSubjectId, type CheckWalk } from '@/data';
 import { cx } from '@/lib/cx';
 import { doneFeedback, tapFeedback } from '@/lib/haptics';
 import { goBack } from '@/lib/navigation';
+import { useBackPress } from '@/lib/useBackPress';
 import { useSavedCheck, useUserStore } from '@/store/useUserStore';
 import { palette, toneHex } from '@/theme/semantic';
 import { QuestionCard } from './components/QuestionCard';
@@ -64,6 +66,20 @@ export default function CheckScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [walk?.done, answers]);
 
+  /** Back one question: keep only the answers before the last one asked (stale branches go too).
+   *  False when there's no question to go back to. */
+  const stepBack = (): boolean => {
+    const last = walk?.asked[walk.asked.length - 1];
+    if (!walk || !last) return false;
+    tapFeedback();
+    if (answers[last.id] !== undefined) undone.current[last.id] = answers[last.id]!;
+    const keep = walk.asked.slice(0, -1).map((q) => q.id);
+    setAnswers((a) => Object.fromEntries(keep.flatMap((k) => (a[k] !== undefined ? [[k, a[k]!]] : []))));
+    return true;
+  };
+  // Android's Back steps back through the questions; on the first one and on the (saved) result it closes.
+  useBackPress(() => !!walk?.next && stepBack());
+
   if (!subjectId || !walk) {
     return (
       <View className="flex-1 bg-ink-950 px-4" style={{ paddingTop: insets.top + 8 }}>
@@ -79,14 +95,8 @@ export default function CheckScreen() {
     tapFeedback();
     setAnswers((a) => ({ ...a, [qid]: optionId }));
   };
-  /** Back one question: keep only the answers before the last one asked (stale branches go too). */
   const back = () => {
-    if (!walk.asked.length) return goBack();
-    tapFeedback();
-    const last = walk.asked[walk.asked.length - 1];
-    if (last && answers[last.id] !== undefined) undone.current[last.id] = answers[last.id]!;
-    const keep = walk.asked.slice(0, -1).map((q) => q.id);
-    setAnswers((a) => Object.fromEntries(keep.flatMap((k) => (a[k] !== undefined ? [[k, a[k]!]] : []))));
+    if (!stepBack()) goBack();
   };
   const side = answers.side === 'left' ? 'left' : 'right';
   const lastAnswer = walk.next ? undone.current[walk.next.id] : undefined;

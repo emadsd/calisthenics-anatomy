@@ -2,7 +2,8 @@
  * Guided-session QA: every exercise (alone, inside each skill's prehab routine, in each muscle's
  * Strengthen session and in every level of every Train track) expands into a
  * sane step list — every side, set and spot present, rests only between sets, positive timers,
- * and a plausible total time. Run: npm run check:session
+ * and a plausible total time. Each of those sessions is also left at every step and continued.
+ * Run: npm run check:session
  */
 import { TRACK_KINDS, dataset, retestDueAt, strengthPlan, train } from '../src/data';
 import {
@@ -17,14 +18,48 @@ import {
   type SessionItem,
   type SessionStep,
 } from '../src/features/session/buildSession';
+import { SAVED_MAX_AGE_DAYS, fromSaved, placeIn, toSaved, usableSaves, type SavedSession } from '../src/features/session/savedSession';
 import { migrateUserState } from '../src/store/migrate';
+import type { LoggedSet } from '../src/store/useUserStore';
 
 const errors: string[] = [];
 const check = (ok: boolean, msg: string) => {
   if (!ok) errors.push(msg);
 };
 
+// ── Leaving and continuing ──────────────────────────────────────────────────────────────────
+/** What the player has logged when it reaches step `index`. */
+const loggedUpTo = (steps: SessionStep[], index: number): Map<number, LoggedSet> =>
+  new Map(
+    steps.slice(0, index).flatMap((s, i): [number, LoggedSet][] =>
+      s.kind === 'work' ? [[i, { exerciseId: s.exerciseId, n: s.n, ...(s.side ? { side: s.side } : {}), reps: i + 1 }]] : [],
+    ),
+  );
+/** Leaves at step `index`; the save goes through JSON as it does on the phone. */
+const leaveAt = (steps: SessionStep[], index: number): SavedSession =>
+  JSON.parse(JSON.stringify(toSaved({ id: 'rt_t', title: 'T' }, steps, { index, logged: loggedUpTo(steps, index), seconds: 61.4, painBefore: 3 }, 1000))) as SavedSession;
+
+let continued = 0;
+/** Left at any step, a session continues at that set (or the set after that rest) with everything done so far. */
+function verifyContinue(label: string, steps: SessionStep[]) {
+  const names = steps.flatMap((s) => (s.kind === 'work' ? [`${s.exerciseId}|${s.side ?? ''}|${s.n}`] : []));
+  check(new Set(names).size === names.length, `${label}: two steps share an exercise, side and number — a saved place would be ambiguous`);
+  for (let i = 0; i < steps.length; i++) {
+    const want = steps[i]?.kind === 'work' ? i : i + 1;
+    const saved = leaveAt(steps, i);
+    const back = fromSaved(saved, steps);
+    const before = [...loggedUpTo(steps, i)];
+    check(back.index === want, `${label}: left at step ${i}, continues at ${back.index} instead of ${want}`);
+    check(JSON.stringify([...back.logged]) === JSON.stringify(before), `${label}: left at step ${i}, logged sets changed`);
+    const place = placeIn(steps, back.index);
+    check(place.at === before.length + 1 && place.of === names.length && place.left > 0, `${label}: left at step ${i}, shown as ${place.at} of ${place.of}`);
+    check(saved.at === place.at && saved.of === place.of && saved.left === place.left, `${label}: the Continue card disagrees with the session at step ${i}`);
+    continued++;
+  }
+}
+
 function verify(label: string, items: SessionItem[], steps: SessionStep[]) {
+  verifyContinue(label, steps);
   check(steps.length > 0, `${label}: no steps`);
   check(steps[0]?.kind === 'work', `${label}: starts with a rest`);
   check(steps[steps.length - 1]?.kind === 'work', `${label}: ends with a rest`);
@@ -214,6 +249,51 @@ console.log(`  Strengthen: ${strengthSessions} muscles can start a session · lo
   const m3 = migrateUserState(v2, 2);
   check(m3.trackLevels.tr_flex_pike?.level === 2 && m3.trackLevels.tr_flex_pike?.testedAt === 9, 'migration keeps valid track levels');
   check(!('tr_bad' in m3.trackLevels) && !('tr_worse' in m3.trackLevels), 'migration drops malformed track levels');
+}
+
+// ── Continuing after the routine changed, and old or broken saves ───────────────────────────
+{
+  const three = dataset.exercises.filter((e) => e.dosage.kind !== 'release' && lo(e.dosage.sets) >= 2).slice(0, 4).map((exercise) => ({ exercise, dosage: exercise.dosage }));
+  const [a, b, c, d] = three as [SessionItem, SessionItem, SessionItem, SessionItem];
+  const steps = buildSession([a, b, c]);
+  const idOf = (list: SessionStep[], i: number) => (list[i] as SessionStep).exerciseId;
+  const secondOfB = steps.findIndex((s) => s.kind === 'work' && s.exerciseId === b.exercise.id && s.n === 2);
+  const saved = leaveAt(steps, secondOfB);
+  const setsOf = (id: string) => saved.sets.filter((x) => x.exerciseId === id).length;
+  check(saved.seconds === 61 && saved.painBefore === 3 && setsOf(a.exercise.id) > 0 && setsOf(b.exercise.id) > 0, 'saving keeps time, pain and every set');
+
+  const added = buildSession([d, a, b, c]);
+  const r1 = fromSaved(saved, added);
+  const at1 = added[r1.index];
+  check(at1?.kind === 'work' && at1.exerciseId === b.exercise.id && at1.n === 2 && r1.logged.size === saved.sets.length, 'an exercise added in front: continues at the same set, nothing lost');
+
+  const removedDone = buildSession([b, c]);
+  const r2 = fromSaved(saved, removedDone);
+  check(idOf(removedDone, r2.index) === b.exercise.id && r2.logged.size === setsOf(b.exercise.id), 'a finished exercise removed: continues at the same set');
+
+  const removedCurrent = buildSession([a, c]);
+  const r3 = fromSaved(saved, removedCurrent);
+  const at3 = removedCurrent[r3.index];
+  check(at3?.kind === 'work' && at3.exerciseId === c.exercise.id && at3.n === 1 && r3.logged.size === setsOf(a.exercise.id), 'the current exercise removed: continues at the first set not done');
+
+  const onlyDone = buildSession([a]);
+  const r4 = fromSaved(saved, onlyDone);
+  check(r4.index === onlyDone.length - 1 && onlyDone[r4.index]?.kind === 'work', 'only finished exercises left: opens on the last set');
+
+  // "Previous" back to an earlier set, then leave: that set comes back, and the later ones stay logged.
+  const back = toSaved({ id: 'rt_t', title: 'T' }, steps, { index: 0, logged: loggedUpTo(steps, secondOfB), seconds: 5 }, 1);
+  const r5 = fromSaved(back, steps);
+  check(r5.index === 0 && r5.logged.size === loggedUpTo(steps, secondOfB).size && back.painBefore === undefined, 'left after going back: continues at that set');
+
+  const day = 86_400_000;
+  const now = 100 * day;
+  const old = { ...saved, sourceId: 'rt_old', savedAt: now - SAVED_MAX_AGE_DAYS * day - 1 };
+  const fresh = { ...saved, sourceId: 'rt_fresh', savedAt: now - 2 * day };
+  const newest = { ...saved, sourceId: 'rt_new', savedAt: now - 1 };
+  const list = usableSaves({ rt_old: old, rt_fresh: fresh, rt_new: newest, bad: null, worse: { sourceId: 'x' }, worst: 'x' } as never, now);
+  check(list.map((x) => x.sourceId).join() === 'rt_new,rt_fresh', 'saves: newest first, without the expired and the malformed');
+  check(usableSaves(null, now).length === 0 && usableSaves(undefined, now).length === 0, 'saves: nothing stored is an empty list');
+  console.log(`  Continue: ${continued} places left and picked up again · edited routines · expired and malformed saves`);
 }
 
 for (const e of errors) console.error(`✖ ${e}`);

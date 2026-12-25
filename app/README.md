@@ -19,6 +19,7 @@ Expo · TypeScript · Expo Router · NativeWind v4 · three.js on expo-gl · rea
 | Drills | **66 new drills with demos** — push (knee, diamond, pike, archer, pseudo-planche push-ups), pull (chin-up, tuck front lever), dips and support (bench, negative and bar dips, support hold, support shrugs), hanging core (lying, knee and leg raises, toes-to-bar), handstand (box pike, wall L, chest-to-wall, toe pulls), core (arch hold, L-sit, hollow rock), legs (reverse lunge, step-up, Cossack, Bulgarian split and shrimp squats, horse stance), glutes and hamstrings (bridge, hinge, single-leg RDL, hip thrust, sliding curl), wrists, upper back, hip rotation and more stretches; for the shoulders: slow shoulder circles (CARs), cross-body and sleeper stretches, the towel behind-back stretch, 90/90 turn-in and turn-out, behind-back and prone lift-offs, the doorway turn-out, wall angels, band pass-throughs, Cuban rotations, the behind-back chest opener, the bench shoulder-extension stretch, reverse tabletop, the feet-down German hang and the deep dip hold | `src/data/seed/train/upper.ts`, `lower.ts`, `mobility.ts`, `shoulder.ts`, `src/data/seed/demos/trainMore.ts`, `trainShoulder.ts` |
 | Level tests | **6 new self-tests** with demos: support hold, wall handstand, max dips, hanging leg raise, lying 90/90 turn-out, behind-back arm lift (with an angle guide); the internal-rotation track uses the hand-behind-back reach | `src/data/seed/train/assessments.ts` |
 | Today's session | Now a balanced pick of about **40 minutes**: each tested track adds its next exercise in turn (stretches and strength first); the rest stay in each track's own session | `src/data/train.ts` |
+| Leaving a session | **Never by accident, never lost**: the back button and Android's Back (or an edge swipe) ask first — *Keep going · Save & leave · Discard*. A session is saved after every step, also if the phone closes the app; *Continue* on Train or My Routines picks it up at the same set. In the guided check, Back returns to the previous question | `src/features/session/SessionScreen.tsx`, `savedSession.ts`, `SavedSessions.tsx`, `src/store/useSavedSessions.ts`, `src/lib/useBackPress.ts` |
 
 ## Milestone 6 — the Train tab
 
@@ -130,7 +131,7 @@ npm pkg set main=expo-router/entry
 | `npm run build:scene` | regenerate the shipped 3D scene after editing models, anchors or zone volumes |
 | `npm run check:3d` | pack round-trip, picking smoke test, zone heat coverage, timings |
 | `npm run check:demos` | every drill, self-test and movement question has a demo; every demo solves over its whole loop — nothing through the floor, planted hands and feet stay put, cues fit |
-| `npm run check:session` | every drill, skill routine, Strengthen card and Train level expands into a sane set-by-set session; check rules; saved-data migration |
+| `npm run check:session` | every drill, skill routine, Strengthen card and Train level expands into a sane set-by-set session and continues from any step; check rules; saved-data migration |
 | `npm run check:checks` | the guided check: scripted answer sets land where they should (source, drivers, plan, red-flag stops, assess-first), and every muscle, joint and pain zone runs to a result with no repeated question and a plan under 25 min |
 | `npm run demo:sheets` | contact sheets of the demos (key poses + cues) as SVG, PNG too if `rsvg-convert` is installed; `-- pv_,as_` for the check's |
 | `npm run import:atlas -- <dir>` | import a Blender export of Z-Anatomy (see `tools/atlas/README.md`); `-- --remove` goes back to the built-in body |
@@ -169,6 +170,8 @@ npm pkg set main=expo-router/entry
   shows what failing looks like — the blade's inner edge lifting off the ribs, in amber.
 - **My Routines → Start:** the same player for your own routine, ordered release → mobility → stability. The card
   then shows when you last finished it.
+- **In a session → swipe from the edge → Save & leave:** a *Continue* card appears on Train and My Routines and opens
+  the same set. Close the app in the middle of a session instead, and the card is there too.
 - **Body Map → Explore → Back → tap the top of the shoulder blade:** the trapezius (or the back of the deltoid)
   covers the supraspinatus there, so the card adds *Under it here: Supraspinatus*; tap it and the depth switches to
   Deep to show it. The same works anywhere — on the calf it offers the soleus, plantaris and tibialis posterior.

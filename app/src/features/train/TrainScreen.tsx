@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Badge, Icon, SegmentedControl, type SegmentOption } from '@/components/ui/primitives';
 import { TRACK_KINDS, anatomy, isTrackKind, train } from '@/data';
 import type { TrackKind, TrainingTrack } from '@/domain/schema';
+import { SavedSessions } from '@/features/session/SavedSessions';
 import { buildSession, formatMinutes, orderItems, sessionSeconds } from '@/features/session/buildSession';
 import { cx } from '@/lib/cx';
 import { openTrack, startSession } from '@/lib/navigation';
@@ -40,6 +41,8 @@ export default function TrainScreen() {
           </Text>
           <Text className="text-sm text-fg-faint">Test once, train your level, retest every few weeks.</Text>
         </View>
+
+        <SavedSessions />
 
         <SegmentedControl options={KIND_OPTIONS} value={kind} onChange={setKind} />
         <Text className="-mt-1 text-sm leading-5 text-fg-muted">{blurb}</Text>
