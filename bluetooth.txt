@@ -1,0 +1,1254 @@
+Bluetooth Status
+  enabled: true
+  state: ON
+  address: XX:XX:XX:XX:BB:BB
+  name: sdk_gphone64_x86_64
+  time since enabled: 00:04:27.517
+
+Enable log:
+  12-25 20:36:46.325 	Package [android] requested to [Enable]. 	Reason is SYSTEM_BOOT
+  12-25 20:37:47.435 	Package [android] requested to [Disable]. 	Reason is APPLICATION_REQUEST
+  12-25 20:37:48.930 	Package [android] requested to [Enable]. 	Reason is APPLICATION_REQUEST
+  12-25 20:37:49.418 	Package [android] requested to [Enable]. 	Reason is RESTARTED
+  12-25 20:37:49.635 	Package [android] requested to [Enable]. 	Reason is RESTARTED
+
+Bluetooth crashed 0 times
+
+0 BLE apps registered
+
+BluetoothManagerService:
+  mEnable:true
+  mQuietEnable:false
+  mEnableExternal:true
+  mQuietEnableExternal:false
+
+🚩Flag dump:
+	[■]: a2dpAsyncAllowLowLatency                               a2dp_async_allow_low_latency
+	[■]: a2dpConcurrentSourceSink                               a2dp_concurrent_source_sink
+	[ ]: a2dpIgnoreStartedWhenResponder                         a2dp_ignore_started_when_responder
+	[■]: a2dpOffloadCodecExtensibility                          a2dp_offload_codec_extensibility
+	[ ]: a2dpServiceLooper                                      a2dp_service_looper
+	[ ]: absVolumeSdpConflict                                   abs_volume_sdp_conflict
+	[■]: airplaneModeXBleOn                                     airplane_mode_x_ble_on
+	[■]: allowSwitchingHidAndHogp                               allow_switching_hid_and_hogp
+	[■]: androidHeadtrackerService                              android_headtracker_service
+	[■]: apiGetConnectionStateUsingIdentityAddress              api_get_connection_state_using_identity_address
+	[■]: ashaAsrc                                               asha_asrc
+	[■]: asymmetricPhyForUnidirectionalCis                      asymmetric_phy_for_unidirectional_cis
+	[ ]: audioPortBinderInheritRt                               audio_port_binder_inherit_rt
+	[ ]: audioRoutingCentralization                             audio_routing_centralization
+	[■]: autoConnectOnHfpWhenNoA2dpDevice                       auto_connect_on_hfp_when_no_a2dp_device
+	[ ]: autoConnectOnMultipleHfpWhenNoA2dpDevice               auto_connect_on_multiple_hfp_when_no_a2dp_device
+	[■]: autoOnFeature                                          auto_on_feature
+	[ ]: avdtpErrorCodes                                        avdtp_error_codes
+	[ ]: avoidStaticLoadingOfNative                             avoid_static_loading_of_native
+	[ ]: avrcpConnectA2dpDelayed                                avrcp_connect_a2dp_delayed
+	[ ]: avrcpSdpRecords                                        avrcp_sdp_records
+	[■]: bleCheckDataLengthOnLegacyAdvertising                  ble_check_data_length_on_legacy_advertising
+	[ ]: bleContextMapRemoveFix                                 ble_context_map_remove_fix
+	[■]: bleGattServerUseAddressTypeInConnection                ble_gatt_server_use_address_type_in_connection
+	[ ]: bleScanAdvMetricsRedesign                              ble_scan_adv_metrics_redesign
+	[ ]: bluetoothPowerTelemetry                                bluetooth_power_telemetry
+	[■]: bluffsMitigation                                       bluffs_mitigation
+	[■]: breakUhidPollingEarly                                  break_uhid_polling_early
+	[ ]: browsingRefactor                                       browsing_refactor
+	[ ]: btSocketApiL2capCid                                    bt_socket_api_l2cap_cid
+	[■]: btSystemContextReport                                  bt_system_context_report
+	[ ]: btaAgCmdBrsfAllowUint32                                bta_ag_cmd_brsf_allow_uint32
+	[ ]: btaAvSetconfigRejTypeConfusion                         bta_av_setconfig_rej_type_confusion
+	[ ]: btaAvUsePeerCodec                                      bta_av_use_peer_codec
+	[ ]: btaDmDeferDeviceDiscoveryStateChangeUntilRnrComplete   bta_dm_defer_device_discovery_state_change_until_rnr_complete
+	[■]: btaDmDiscStuckInCancellingFix                          bta_dm_disc_stuck_in_cancelling_fix
+	[ ]: btaDmDiscoverBoth                                      bta_dm_discover_both
+	[ ]: cancelPairingOnlyOnDisconnectedTransport               cancel_pairing_only_on_disconnected_transport
+	[■]: channelSounding                                        channel_sounding
+	[ ]: channelSoundingInStack                                 channel_sounding_in_stack
+	[■]: cleanupLeOnlyDeviceType                                cleanup_le_only_device_type
+	[ ]: clearCollisionStateOnPairingComplete                   clear_collision_state_on_pairing_complete
+	[■]: closeRfcommInsteadOfReset                              close_rfcomm_instead_of_reset
+	[■]: connectHidAfterServiceDiscovery                        connect_hid_after_service_discovery
+	[ ]: continueServiceDiscoveryWhenCancelDeviceDiscovery      continue_service_discovery_when_cancel_device_discovery
+	[■]: correctBondTypeOfLoadedDevices                         correct_bond_type_of_loaded_devices
+	[■]: delayBondingWhenBusy                                   delay_bonding_when_busy
+	[ ]: deviceIotConfigLogging                                 device_iot_config_logging
+	[■]: divideLongSingleGapData                                divide_long_single_gap_data
+	[■]: doNotReplaceExistingCodWithUncategorizedCod            do_not_replace_existing_cod_with_uncategorized_cod
+	[■]: dumpsysAcquireStackWhenExecuting                       dumpsys_acquire_stack_when_executing
+	[■]: dumpsysUsePassedInFd                                   dumpsys_use_passed_in_fd
+	[ ]: enableSniffOffload                                     enable_sniff_offload
+	[ ]: encryptedAdvertisingData                               encrypted_advertising_data
+	[■]: ensureValidAdvFlag                                     ensure_valid_adv_flag
+	[■]: enumerateGattErrors                                    enumerate_gatt_errors
+	[ ]: explicitKillFromSystemServer                           explicit_kill_from_system_server
+	[ ]: fastBindToApp                                          fast_bind_to_app
+	[ ]: fixHfpQual19                                           fix_hfp_qual19
+	[■]: fixLeOobPairingBypass                                  fix_le_oob_pairing_bypass
+	[■]: fixLePairingPasskeyEntryBypass                         fix_le_pairing_passkey_entry_bypass
+	[■]: fixNonconnectableScannableAdvertisement                fix_nonconnectable_scannable_advertisement
+	[■]: fixPairingFailureReasonFromRemote                      fix_pairing_failure_reason_from_remote
+	[ ]: flossSeparateHostPrivacyAndLlprivacy                   floss_separate_host_privacy_and_llprivacy
+	[■]: forceBredrForSdpRetry                                  force_bredr_for_sdp_retry
+	[■]: gattCleanupRestrictedHandles                           gatt_cleanup_restricted_handles
+	[■]: gattDropAclOnOutOfResourcesFix                         gatt_drop_acl_on_out_of_resources_fix
+	[■]: gattFixDeviceBusy                                      gatt_fix_device_busy
+	[■]: gattReconnectOnBtOnFix                                 gatt_reconnect_on_bt_on_fix
+	[■]: gattRediscoverOnCanceled                               gatt_rediscover_on_canceled
+	[ ]: gdxDeviceDiscovery                                     gdx_device_discovery
+	[ ]: gdxServiceDiscovery                                    gdx_service_discovery
+	[■]: getAddressTypeApi                                      get_address_type_api
+	[ ]: handleDeliverySendingFailureEvents                     handle_delivery_sending_failure_events
+	[ ]: headsetClientAmHfVolumeSymmetric                       headset_client_am_hf_volume_symmetric
+	[■]: headtrackerCodecCapability                             headtracker_codec_capability
+	[■]: hfpCodecAptxVoice                                      hfp_codec_aptx_voice
+	[ ]: higherL2capFlushThreshold                              higher_l2cap_flush_threshold
+	[ ]: identityAddressNullIfUnknown                           identity_address_null_if_unknown
+	[■]: ignoreBondTypeForLe                                    ignore_bond_type_for_le
+	[ ]: isScoManagedByAudio                                    is_sco_managed_by_audio
+	[■]: keepHfpActiveDuringLeaudioHandover                     keep_hfp_active_during_leaudio_handover
+	[■]: keepStoppedMediaBrowserService                         keep_stopped_media_browser_service
+	[■]: keyMissingBroadcast                                    key_missing_broadcast
+	[ ]: keyMissingClassicDevice                                key_missing_classic_device
+	[ ]: killInsteadOfExit                                      kill_instead_of_exit
+	[ ]: l2capPCcbCheckRewrite                                  l2cap_p_ccb_check_rewrite
+	[ ]: l2capTxCompleteCbInfo                                  l2cap_tx_complete_cb_info
+	[ ]: leAudioBaseEcosystemInterval                           le_audio_base_ecosystem_interval
+	[■]: leAudioDevTypeDetectionFix                             le_audio_dev_type_detection_fix
+	[■]: leAudioFastBondParams                                  le_audio_fast_bond_params
+	[ ]: leAudioSupportUnidirectionalVoiceAssistant             le_audio_support_unidirectional_voice_assistant
+	[■]: lePeriodicScanningReassembler                          le_periodic_scanning_reassembler
+	[■]: leScanFixRemoteException                               le_scan_fix_remote_exception
+	[■]: leScanParametersFix                                    le_scan_parameters_fix
+	[ ]: leScanUseAddressType                                   le_scan_use_address_type
+	[■]: leScanUseUidForImportance                              le_scan_use_uid_for_importance
+	[■]: leaudioActiveDeviceManagerGroupHandlingFix             leaudio_active_device_manager_group_handling_fix
+	[■]: leaudioAddSamplingFrequencies                          leaudio_add_sampling_frequencies
+	[ ]: leaudioAllowLeaudioOnlyDevices                         leaudio_allow_leaudio_only_devices
+	[ ]: leaudioAllowedContextMask                              leaudio_allowed_context_mask
+	[■]: leaudioApiSynchronizedBlockFix                         leaudio_api_synchronized_block_fix
+	[■]: leaudioBroadcastAssistantHandleCommandStatuses         leaudio_broadcast_assistant_handle_command_statuses
+	[ ]: leaudioBroadcastAssistantPeripheralEntrustment         leaudio_broadcast_assistant_peripheral_entrustment
+	[■]: leaudioBroadcastAudioHandoverPolicies                  leaudio_broadcast_audio_handover_policies
+	[ ]: leaudioBroadcastDestroyAfterTimeout                    leaudio_broadcast_destroy_after_timeout
+	[ ]: leaudioBroadcastExtractPeriodicScannerFromStateMachine leaudio_broadcast_extract_periodic_scanner_from_state_machine
+	[■]: leaudioBroadcastFeatureSupport                         leaudio_broadcast_feature_support
+	[■]: leaudioBroadcastMonitorSourceSyncStatus                leaudio_broadcast_monitor_source_sync_status
+	[ ]: leaudioBroadcastStopOnStreamingRequest                 leaudio_broadcast_stop_on_streaming_request
+	[■]: leaudioBroadcastVolumeControlForConnectedDevices       leaudio_broadcast_volume_control_for_connected_devices
+	[ ]: leaudioBroadcastVolumeControlWithSetVolume             leaudio_broadcast_volume_control_with_set_volume
+	[■]: leaudioCallbackOnGroupStreamStatus                     leaudio_callback_on_group_stream_status
+	[ ]: leaudioCodecConfigCallbackOrderFix                     leaudio_codec_config_callback_order_fix
+	[■]: leaudioDynamicSpatialAudio                             leaudio_dynamic_spatial_audio
+	[■]: leaudioEnableHealthBasedActions                        leaudio_enable_health_based_actions
+	[ ]: leaudioGettingActiveStateSupport                       leaudio_getting_active_state_support
+	[■]: leaudioHalClientAsrc                                   leaudio_hal_client_asrc
+	[■]: leaudioMcsTbsAuthorizationRebondFix                    leaudio_mcs_tbs_authorization_rebond_fix
+	[ ]: leaudioMonoLocationErrata                              leaudio_mono_location_errata
+	[ ]: leaudioMulticodecAidlSupport                           leaudio_multicodec_aidl_support
+	[■]: leaudioMultipleVocsInstancesApi                        leaudio_multiple_vocs_instances_api
+	[ ]: leaudioNoContextValidateStreamingRequest               leaudio_no_context_validate_streaming_request
+	[■]: leaudioQuickLeaudioToggleSwitchFix                     leaudio_quick_leaudio_toggle_switch_fix
+	[■]: leaudioResumeActiveAfterHfpHandover                    leaudio_resume_active_after_hfp_handover
+	[ ]: leaudioStartRequestStateMutexCheck                     leaudio_start_request_state_mutex_check
+	[■]: leaudioStartStreamRaceFix                              leaudio_start_stream_race_fix
+	[■]: leaudioUnicastInactivateDeviceBasedOnContext           leaudio_unicast_inactivate_device_based_on_context
+	[ ]: leaudioUseAudioModeListener                            leaudio_use_audio_mode_listener
+	[■]: leaudioVolumeChangeOnRingtoneFix                       leaudio_volume_change_on_ringtone_fix
+	[■]: loadDidConfigFromSysprops                              load_did_config_from_sysprops
+	[ ]: mapLimitNotification                                   map_limit_notification
+	[ ]: mcpAllowPlayWithoutActivePlayer                        mcp_allow_play_without_active_player
+	[■]: metadataApiInactiveAudioDeviceUponConnection           metadata_api_inactive_audio_device_upon_connection
+	[■]: mfiHasUuid                                             mfi_has_uuid
+	[ ]: msftAddrTrackingQuirk                                  msft_addr_tracking_quirk
+	[ ]: nrpaNonConnectableAdv                                  nrpa_non_connectable_adv
+	[■]: oppFixMultipleNotificationsIssues                      opp_fix_multiple_notifications_issues
+	[■]: oppStartActivityDirectlyFromNotification               opp_start_activity_directly_from_notification
+	[■]: pairingOnUnknownTransport                              pairing_on_unknown_transport
+	[ ]: phyToNative                                            phy_to_native
+	[■]: pretendNetworkService                                  pretend_network_service
+	[■]: preventHogpReconnectWhenConnected                      prevent_hogp_reconnect_when_connected
+	[ ]: randomizeDeviceLevelMediaIds                           randomize_device_level_media_ids
+	[■]: readModelNumFix                                        read_model_num_fix
+	[■]: removeAddressMapOnUnbond                               remove_address_map_on_unbond
+	[■]: reportVscDataFromTheGdController                       report_vsc_data_from_the_gd_controller
+	[■]: resetAfterCollision                                    reset_after_collision
+	[ ]: resetAgStateOnCollision                                reset_ag_state_on_collision
+	[■]: resetPairingOnlyForRelatedServiceDiscovery             reset_pairing_only_for_related_service_discovery
+	[ ]: respectBleScanSetting                                  respect_ble_scan_setting
+	[ ]: retryEscoWithZeroRetransmissionEffort                  retry_esco_with_zero_retransmission_effort
+	[ ]: rfcommAlwaysUseMitm                                    rfcomm_always_use_mitm
+	[■]: rnrCancelBeforeEventRace                               rnr_cancel_before_event_race
+	[■]: rnrPresentDuringServiceDiscovery                       rnr_present_during_service_discovery
+	[■]: rnrResetStateAtCancel                                  rnr_reset_state_at_cancel
+	[ ]: rnrStoreDeviceType                                     rnr_store_device_type
+	[ ]: runBleAudioTicksInWorkerThread                         run_ble_audio_ticks_in_worker_thread
+	[ ]: runClockRecoveryInWorkerThread                         run_clock_recovery_in_worker_thread
+	[■]: saveInitialHidConnectionPolicy                         save_initial_hid_connection_policy
+	[ ]: scanManagerRefactor                                    scan_manager_refactor
+	[ ]: scanRecordManufacturerDataMerge                        scan_record_manufacturer_data_merge
+	[ ]: secDontClearKeysOnEncryptionErr                        sec_dont_clear_keys_on_encryption_err
+	[■]: separateServiceAndDeviceDiscovery                      separate_service_and_device_discovery
+	[■]: settingsCanControlHapPreset                            settings_can_control_hap_preset
+	[■]: sinkAudioPolicyHandover                                sink_audio_policy_handover
+	[ ]: skipUnknownRobustCaching                               skip_unknown_robust_caching
+	[ ]: stackSdpDetectNilPropertyType                          stack_sdp_detect_nil_property_type
+	[ ]: stackSdpDisconnectWhenCancelInPendingState             stack_sdp_disconnect_when_cancel_in_pending_state
+	[■]: supportExclusiveManager                                support_exclusive_manager
+	[ ]: supportMetadataDeviceTypesApis                         support_metadata_device_types_apis
+	[ ]: suppressHidRejectionBroadcast                          suppress_hid_rejection_broadcast
+	[■]: synchronousBtaSec                                      synchronous_bta_sec
+	[ ]: systemServerMessenger                                  system_server_messenger
+	[■]: temporaryPairingDeviceProperties                       temporary_pairing_device_properties
+	[ ]: uncachePlayerWhenBrowsedPlayerChanges                  uncache_player_when_browsed_player_changes
+	[■]: unixFileSocketCreationFailure                          unix_file_socket_creation_failure
+	[■]: updateInquiryResultOnFlagChange                        update_inquiry_result_on_flag_change
+	[■]: useDspCodecWhenControllerDoesNotSupport                use_dsp_codec_when_controller_does_not_support
+	[ ]: useEntireMessageHandle                                 use_entire_message_handle
+	[ ]: useLeShimConnectionMapGuard                            use_le_shim_connection_map_guard
+	[■]: useLocalOobExtendedCommand                             use_local_oob_extended_command
+	[ ]: vcpMuteUnmute                                          vcp_mute_unmute
+	[ ]: verifyHandleBeforeAddAcceptList                        verify_handle_before_add_accept_list
+
+
+AdapterProperties
+  Name: sdk_gphone64_x86_64
+  Address: 01:00:00:BB:BB:BB
+  ScanMode: SCAN_MODE_CONNECTABLE
+  ConnectionState: STATE_DISCONNECTED
+  State: ON
+  MaxConnectedAudioDevices: 5
+  A2dpOffloadEnabled: false
+  Discovering: false
+  DiscoveryEndMs: 0
+  Bonded devices:
+
+  Scan Mode Changes:
+    12-25 20:37:49.885 (uid/pid=1002/4797) SCAN_MODE_CONNECTABLE
+sSnoopLogSettingAtEnable = EMPTY
+sDefaultSnoopLogSettingAtEnable = null
+
+Enabled Profile Services:
+  A2DP
+  AVRCP
+  HEADSET
+  HEARING_AID
+  HID_DEVICE
+  HID_HOST
+  GATT
+  MAP
+  MCP_SERVER
+  OPP
+  PAN
+  PBAP
+
+AdapterState:
+ total records=4
+ rec[0]: time=12-25 20:37:49.694 processed=OffState org=OffState dest=TurningBleOnState what=3(0x3) BLE_TURN_ON
+ rec[1]: time=12-25 20:37:49.749 processed=TurningBleOnState org=TurningBleOnState dest=BleOnState what=7(0x7) BLE_STARTED
+ rec[2]: time=12-25 20:37:49.754 processed=BleOnState org=BleOnState dest=TurningOnState what=1(0x1) USER_TURN_ON
+ rec[3]: time=12-25 20:37:49.899 processed=TurningOnState org=TurningOnState dest=OnState what=5(0x5) BREDR_STARTED
+curState=OnState
+
+SilenceDeviceManager:
+  Address            | Is silenced?
+
+BluetoothDatabase:
+  Metadata Changes:
+    12-25 20:37:50.259 (uid/pid=1002/4797) XX:XX:XX:XX:00:01 Metadata created
+
+Metadata:
+    XX:XX:XX:XX:00:01 last_active_time=2 {profile connection policy(A2DP=-1|A2DP_SINK=-1|CSIP_SET_COORDINATOR=-1|HEADSET=-1|HEADSET_CLIENT=-1|HID_HOST=-1|PAN=-1|PBAP=-1|PBAP_CLIENT=-1|MAP=-1|MAP_CLIENT=-1|SAP=-1|HAP=-1|HEARING_AID=-1|LE_AUDIO=-1|VOLUME_CONTROL=-1|LE_CALL_CONTROL=-1|LE_BROADCAST_ASSISTANT=-1|BATTERY=-1), optional codec(support=-1|enabled=-1), isActiveHfpDevice (false), custom metadata(manufacturer_name=null|model_name=null|software_version=null|hardware_version=null|companion_app=null|main_icon=null|is_untethered_headset=null|untethered_left_icon=null|untethered_right_icon=null|untethered_case_icon=null|untethered_left_battery=null|untethered_right_battery=null|untethered_case_battery=null|untethered_left_charging=null|untethered_right_charging=null|untethered_case_charging=null|enhanced_settings_ui_uri=null|device_type=null|main_battery=null|main_charging=null|main_low_battery_threshold=null|untethered_left_low_battery_threshold=null|untethered_right_low_battery_threshold=null|untethered_case_low_battery_threshold=null|spatial_audio=null|fastpair_customized=null|le_audio=null|gmcs_cccd=null|gtbs_cccd=null|exclusive_manager=null), hfp client audio policy(callEstablishAudioPolicy=0|connectingTimeAudioPolicy=0|inBandRingtoneAudioPolicy=0)}
+
+Profile: GattService
+  mAdvertisingServiceUuids:
+
+Registered App
+  Scanner:
+      app_if: 1, appName: com.google.uid.shared:10143
+  Client:
+  Server:
+      app_if: 6, appName: android.uid.bluetooth:1002
+
+
+GATT Scanner Map
+  Entries: 2
+
+  com.calisthenicsanatomy.app
+  LE scans (started/stopped)                                  : 3 / 3
+  Scan time in ms (active/suspend/total)                      : 637 / 0 / 637
+  Scan time with mode in ms (Opp/LowPower/Balanced/LowLatency/AmbientDiscovery):0 / 0 / 0 / 637 / 0
+  Scan mode counter (Opp/LowPower/Balanced/LowLatency/AmbientDiscovery):0 / 0 / 0 / 3 / 0
+  Score                                                       : 637
+  Total number of results                                     : 10
+  Last 3 scans                                                :
+    12-25 20:37:49 - 173ms Filter 2 results (1) CB Regular Scan
+      └ Scan Config: [ ScanMode=LOW_LATENCY, callbackType=ALL_MATCHES ]
+      └ BluetoothLeScanFilter [ ServiceUuid=0000180d-0000-1000-8000-00805f9b34fb ]
+    12-25 20:38:04 - 275ms Filter 4 results (2) CB Regular Scan
+      └ Scan Config: [ ScanMode=LOW_LATENCY, callbackType=ALL_MATCHES ]
+      └ BluetoothLeScanFilter [ ServiceUuid=0000180d-0000-1000-8000-00805f9b34fb ]
+    12-25 20:42:04 - 189ms Filter 4 results (2) CB Regular Scan
+      └ Scan Config: [ ScanMode=LOW_LATENCY, callbackType=ALL_MATCHES ]
+      └ BluetoothLeScanFilter [ ServiceUuid=0000180d-0000-1000-8000-00805f9b34fb ]
+
+  com.google.uid.shared:10143 (Registered)
+  LE scans (started/stopped)                                  : 3 / 2
+  Scan time in ms (active/suspend/total)                      : 266256 / 0 / 266256
+  Scan time with mode in ms (Opp/LowPower/Balanced/LowLatency/AmbientDiscovery):0 / 0 / 260231 / 6025 / 0
+  Scan mode counter (Opp/LowPower/Balanced/LowLatency/AmbientDiscovery):0 / 0 / 1 / 2 / 0
+  Score                                                       : 71082
+  Total number of results                                     : 0
+  Last 2 scans                                                :
+    12-25 20:37:50 - 8ms Filter 0 results (1) CB Regular Scan
+      └ Scan Config: [ ScanMode=LOW_LATENCY, callbackType=ALL_MATCHES ]
+      └ BluetoothLeScanFilter [ ServiceDataUuid=0000fff6-0000-1000-8000-00805f9b34fb ServiceData=[0] ServiceDataMask=[0] ]
+      └ BluetoothLeScanFilter [ ServiceDataUuid=0000fe2c-0000-1000-8000-00805f9b34fb ServiceData=[0] ServiceDataMask=[0] ]
+    12-25 20:37:50 - 6017ms Filter 0 results (1) CB Regular Scan
+      └ Scan Config: [ ScanMode=LOW_LATENCY, callbackType=ALL_MATCHES ]
+      └ BluetoothLeScanFilter [ ServiceDataUuid=0000fff6-0000-1000-8000-00805f9b34fb ServiceData=[0] ServiceDataMask=[0] ]
+      └ BluetoothLeScanFilter [ ServiceDataUuid=0000fe2c-0000-1000-8000-00805f9b34fb ServiceData=[0] ServiceDataMask=[0] ]
+  Ongoing scans                                               :
+    12-25 20:37:56 - 260231ms Filter 0 results (1) CB Regular Scan
+      └ Scan Config: [ ScanMode=BALANCED, callbackType=ALL_MATCHES ]
+      └ BluetoothLeScanFilter [ ServiceDataUuid=0000fff6-0000-1000-8000-00805f9b34fb ServiceData=[0] ServiceDataMask=[0] ]
+      └ BluetoothLeScanFilter [ ServiceDataUuid=0000fe2c-0000-1000-8000-00805f9b34fb ServiceData=[0] ServiceDataMask=[0] ]
+  Application ID                     : 1
+  UUID                               : 3abcf9ca-4391-4cfe-9067-ae424bedeafa
+  Connections: 0
+
+GATT Advertiser Map
+
+GATT Client Map
+  Entries: 1
+
+  com.calisthenicsanatomy.app
+  LE scans (started/stopped)                                  : 0 / 0
+  Scan time in ms (active/suspend/total)                      : 0 / 0 / 0
+  Scan time with mode in ms (Opp/LowPower/Balanced/LowLatency/AmbientDiscovery):0 / 0 / 0 / 0 / 0
+  Scan mode counter (Opp/LowPower/Balanced/LowLatency/AmbientDiscovery):0 / 0 / 0 / 0 / 0
+  Score                                                       : 0
+  Total number of results                                     : 0
+
+GATT Server Map
+  Entries: 1
+
+  android.uid.bluetooth:1002 (Registered)
+  LE scans (started/stopped)                                  : 0 / 0
+  Scan time in ms (active/suspend/total)                      : 0 / 0 / 0
+  Scan time with mode in ms (Opp/LowPower/Balanced/LowLatency/AmbientDiscovery):0 / 0 / 0 / 0 / 0
+  Scan mode counter (Opp/LowPower/Balanced/LowLatency/AmbientDiscovery):0 / 0 / 0 / 0 / 0
+  Score                                                       : 0
+  Total number of results                                     : 0
+  Application ID                     : 6
+  UUID                               : 1912d617-8517-416d-a283-e7be7388b0b3
+  Connections: 0
+
+GATT Handle Map
+  Entries: 25
+  Requests: 0
+  6: [40] Service 00001849-0000-1000-8000-00805f9b34fb, started true
+  6: [42]   Characteristic 00002b93-0000-1000-8000-00805f9b34fb
+  6: [43]     Descriptor 00002902-0000-1000-8000-00805f9b34fb
+  6: [45]   Characteristic 00002b96-0000-1000-8000-00805f9b34fb
+  6: [46]     Descriptor 00002902-0000-1000-8000-00805f9b34fb
+  6: [48]   Characteristic 00002b97-0000-1000-8000-00805f9b34fb
+  6: [49]     Descriptor 00002902-0000-1000-8000-00805f9b34fb
+  6: [51]   Characteristic 00002b98-0000-1000-8000-00805f9b34fb
+  6: [52]     Descriptor 00002902-0000-1000-8000-00805f9b34fb
+  6: [54]   Characteristic 00002b99-0000-1000-8000-00805f9b34fb
+  6: [55]     Descriptor 00002902-0000-1000-8000-00805f9b34fb
+  6: [57]   Characteristic 00002b9a-0000-1000-8000-00805f9b34fb
+  6: [58]     Descriptor 00002902-0000-1000-8000-00805f9b34fb
+  6: [60]   Characteristic 00002b9b-0000-1000-8000-00805f9b34fb
+  6: [61]     Descriptor 00002902-0000-1000-8000-00805f9b34fb
+  6: [63]   Characteristic 00002ba1-0000-1000-8000-00805f9b34fb
+  6: [64]     Descriptor 00002902-0000-1000-8000-00805f9b34fb
+  6: [66]   Characteristic 00002ba2-0000-1000-8000-00805f9b34fb
+  6: [68]   Characteristic 00002ba3-0000-1000-8000-00805f9b34fb
+  6: [69]     Descriptor 00002902-0000-1000-8000-00805f9b34fb
+  6: [71]   Characteristic 00002ba4-0000-1000-8000-00805f9b34fb
+  6: [72]     Descriptor 00002902-0000-1000-8000-00805f9b34fb
+  6: [74]   Characteristic 00002ba5-0000-1000-8000-00805f9b34fb
+  6: [75]     Descriptor 00002902-0000-1000-8000-00805f9b34fb
+  6: [77]   Characteristic 00002bba-0000-1000-8000-00805f9b34fb
+
+Profile: A2dpService
+  mActiveDevice: null
+  mMaxConnectedAudioDevices: 5
+  codecConfigPriorities:
+    SBC: 1001
+    AAC: 2001
+    aptX: 3001
+    aptX HD: 4001
+    LDAC: 5001
+    Opus: 7001
+  mA2dpOffloadEnabled: false
+
+Profile: AvrcpTargetService:
+  AVRCP version: 1.5
+  List of MediaControllers: size=1
+  <Active>   Media Player 1: com.google.android.googlequicksearchbox
+    MediaController (com.google.android.googlequicksearchbox@d7a13af) null, null, null
+    Current Data:
+      Song: { mediaId="currsong" title="Not Provided" artist="" album="" duration=0 trackPosition=1/1 image=null }
+      PlayState: PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=30018, actions=2616839, custom actions=[], active item id=-1, error=null}
+      Queue: size=1
+        { mediaId="currsong" title="Not Provided" artist="" album="" duration=0 trackPosition=1/1 image=null }
+    BTAudio Playback State change Event:
+  
+  List of Browsers: size=0
+  BTAudio Active Player Events:
+    12-25 20:37:49.947 setActivePlayer(): setting player to com.google.android.googlequicksearchbox
+  
+  BTAudio Audio Playback State Events:
+  
+  BTAudio Media Key Events:
+  
+  AvrcpVolumeManager:
+    mCurrentDevice: null
+    Current System Volume: 5
+    Device Volume Memory Map:
+      Device Address    : Device Name    : Vol : AbsVol
+    BTAudio Volume Events:
+
+Profile: HeadsetService
+  mMaxHeadsetConnections: 5
+  DefaultMaxHeadsetConnections: 5
+  mActiveDevice: null
+  isInbandRingingEnabled: true
+  isInbandRingingSupported: true
+  mInbandRingingRuntimeDisable: false
+  mAudioRouteAllowed: true
+  mVoiceRecognitionStarted: false
+  mVoiceRecognitionTimeoutEvent: null
+  mVirtualCallStarted: false
+  mDialingOutTimeoutEvent: null
+  mForceScoAudio: false
+  AudioManager.isBluetoothScoOn(): false
+  Telecom.isInCall(): false
+  Telecom.isRinging(): false
+
+Profile: HearingAidService
+
+Profile: HidDeviceService
+
+Profile: HidHostService
+  mTargetDevice: null
+  mInputDevices:
+
+Profile: BluetoothMapService
+  mRemoteDevice: null
+  sRemoteDeviceName: null
+  mState: 0
+  mAppObserver: com.android.bluetooth.map.BluetoothMapAppObserver@753e3bc
+  mIsWaitingAuthorization: false
+  mRemoveTimeoutMsg: false
+  mPermission: 0
+  mAccountChanged: false
+  mBluetoothMnsObexClient: null
+  mMasInstanceMap:
+    null : MasId: 0 Uri:null SMS/MMS:true
+  mEnabledAccounts:
+
+Profile: McpService
+Media Control Service instance list:
+	MediaControlService instance current state:
+		Ccid = 1
+		Features:
+			PLAYER_NAME(BIT 1)
+			TRACK_CHANGED(BIT 4)
+			TRACK_TITLE(BIT 5)
+			TRACK_DURATION(BIT 6)
+			TRACK_POSITION(BIT 7)
+			PLAYBACK_SPEED(BIT 8)
+			SEEKING_SPEED(BIT 9)
+			PLAYING_ORDER(BIT 15)
+			PLAYING_ORDER_SUPPORTED(BIT 16)
+			MEDIA_STATE(BIT 17)
+			MEDIA_CONTROL_POINT(BIT 18)
+			MEDIA_CONTROL_POINT_OPCODES_SUPPORTED(BIT 19)
+			CONTENT_CONTROL_ID(BIT 22)
+			PLAYER_NAME(BIT 1)
+			TRACK_TITLE(BIT 5)
+			TRACK_DURATION(BIT 6)
+			TRACK_POSITION(BIT 7)
+			PLAYBACK_SPEED(BIT 8)
+			SEEKING_SPEED(BIT 9)
+			PLAYING_ORDER(BIT 15)
+			MEDIA_CONTROL_POINT_OPCODES_SUPPORTED(BIT 19)
+		Player name: Google
+		CurrentPlaybackState = INACTIVE
+
+MediaControlGattService instance (CCID= 1) event log:
+  12-25 20:37:49.860 Initializing
+  12-25 20:37:49.860 initGattService: uuid= 00001849-0000-1000-8000-00805f9b34fb
+  12-25 20:37:49.883 setInitialCharacteristicValues
+  12-25 20:37:49.883 updateMediaStateChar: state= INACTIVE(0x00)
+  12-25 20:37:49.884 updatePlayerNameChar: name= ''
+  12-25 20:37:49.885 updateTrackTitleChar: title= ''
+  12-25 20:37:49.885 updateTrackDurationChar: durationMs= -1, duration= -1
+  12-25 20:37:49.885 updateTrackPositionChar: positionMs= -1, position= -1
+  12-25 20:37:49.886 updatePlaybackSpeedChar: intSpeed=0, speed= 1.0
+  12-25 20:37:49.887 updateSeekingSpeedChar: intSpeed=0, speed= 1.0
+  12-25 20:37:49.887 updatePlayingOrderSupportedChar: order= 1
+  12-25 20:37:49.887 updatePlayingOrderChar: order= SINGLE_ONCE
+  12-25 20:37:49.887 updateSupportedOpcodesChar: opcodes= 0x181f (PLAY | PAUSE | FAST_REWIND | FAST_FORWARD | STOP | PREVIOUS_TRACK | NEXT_TRACK)
+  12-25 20:37:49.966 setInitialCharacteristicValues
+  12-25 20:37:49.966 updateMediaStateChar: state= INACTIVE(0x00)
+  12-25 20:37:49.981 updatePlayerNameChar: name= ''
+  12-25 20:37:49.981 updateTrackTitleChar: title= ''
+  12-25 20:37:49.981 updateTrackDurationChar: durationMs= -1, duration= -1
+  12-25 20:37:49.981 updateTrackPositionChar: positionMs= -1, position= -1
+  12-25 20:37:49.981 updatePlayingOrderSupportedChar: order= 1
+  12-25 20:37:49.982 updateTrackPositionChar: positionMs= 0, position= 0
+  12-25 20:37:49.982 updatePlayerNameChar: name= 'Google'
+  12-25 20:37:49.982 updateTrackTitleChar: title= 'Not Provided'
+  12-25 20:37:49.982 updateTrackDurationChar: durationMs= 0, duration= 0
+  12-25 20:37:49.984 updatePlayingOrderSupportedChar: order= 4
+  12-25 20:37:49.985 updatePlayingOrderChar: order= IN_ORDER_ONCE
+
+MediaControlProfile event log:
+  12-25 20:37:49.852 Register MediaControlGattService instance ccid= 1, features= 
+			PLAYER_NAME(BIT 1)
+			TRACK_CHANGED(BIT 4)
+			TRACK_TITLE(BIT 5)
+			TRACK_DURATION(BIT 6)
+			TRACK_POSITION(BIT 7)
+			PLAYBACK_SPEED(BIT 8)
+			SEEKING_SPEED(BIT 9)
+			PLAYING_ORDER(BIT 15)
+			PLAYING_ORDER_SUPPORTED(BIT 16)
+			MEDIA_STATE(BIT 17)
+			MEDIA_CONTROL_POINT(BIT 18)
+			MEDIA_CONTROL_POINT_OPCODES_SUPPORTED(BIT 19)
+			CONTENT_CONTROL_ID(BIT 22)
+			PLAYER_NAME(BIT 1)
+			TRACK_TITLE(BIT 5)
+			TRACK_DURATION(BIT 6)
+			TRACK_POSITION(BIT 7)
+			PLAYBACK_SPEED(BIT 8)
+			SEEKING_SPEED(BIT 9)
+			PLAYING_ORDER(BIT 15)
+			MEDIA_CONTROL_POINT_OPCODES_SUPPORTED(BIT 19)
+  12-25 20:37:49.883 onServiceInstanceRegistered: status= OK
+  12-25 20:37:49.950 onMediaUpdated: track_changed=true state_changed=true queue_changed=true
+  12-25 20:37:49.965 onCurrentPlayerStateUpdated: base actions not supported, player actions= 27ee07, expected at least= 7f
+  12-25 20:37:49.965 onCurrentPlayerStateUpdated state= INACTIVE, supported opcodes= 0x181f (PLAY | PAUSE | FAST_REWIND | FAST_FORWARD | STOP | PREVIOUS_TRACK | NEXT_TRACK), track position= 0 (0)
+  12-25 20:37:49.966 onCurrentPlayerStateUpdated metadata: title= 'Not Provided', duration= 0
+
+
+Profile: BluetoothOppService
+
+Profile: PanService
+  mMaxPanDevices: 5
+  mPanIfName: bt-pan
+  mTetherOn: false
+  mPanDevices:
+
+Profile: BluetoothPbapService
+
+Connection Events:
+  12-25 20:42:09.485 DISCONNECTED xx:xx:xx:xx:00:01 reason=0
+  12-25 20:42:09.485 DISCONNECTED xx:xx:xx:xx:00:01 reason=0
+  12-25 20:42:09.485 DISCONNECTED xx:xx:xx:xx:00:01 reason=0
+  12-25 20:42:09.485 DISCONNECTED xx:xx:xx:xx:00:01 reason=0
+  12-25 20:42:05.299 CONNECTED    xx:xx:xx:xx:00:01
+  12-25 20:42:05.298 CONNECTED    xx:xx:xx:xx:00:01
+  12-25 20:42:05.298 CONNECTED    xx:xx:xx:xx:00:01
+  12-25 20:42:05.298 CONNECTED    xx:xx:xx:xx:00:01
+  12-25 20:42:05.298 CONNECTED    xx:xx:xx:xx:00:01
+  12-25 20:41:59.666 DISCONNECTED xx:xx:xx:xx:00:01 reason=0
+  12-25 20:41:59.666 DISCONNECTED xx:xx:xx:xx:00:01 reason=0
+  12-25 20:41:59.666 DISCONNECTED xx:xx:xx:xx:00:01 reason=0
+  12-25 20:41:59.666 DISCONNECTED xx:xx:xx:xx:00:01 reason=0
+  12-25 20:38:04.447 CONNECTED    xx:xx:xx:xx:00:01
+  12-25 20:38:04.447 CONNECTED    xx:xx:xx:xx:00:01
+  12-25 20:38:04.447 CONNECTED    xx:xx:xx:xx:00:01
+
+Bond Events: 
+  Total Number of events: 0
+
+Link Key Types:
+
+AVRCP Native State:
+  Devices (0 / 5):
+
+A2DP State:
+  TxQueue:
+  Counts (enqueue/dequeue/readbuf)                        : 0 / 0 / 0
+  Last update time ago in ms (enqueue/dequeue/readbuf)    : 0 / 0 / 0
+  Frames per packet (total/max/ave)                       : 0 / 0 / 0
+  Counts (flushed/dropped/dropouts)                       : 0 / 0 / 0
+  Counts (max dropped)                                    : 0
+  Last update time ago in ms (flushed/dropped)            : 0 / 0
+  Counts (underflow)                                      : 0
+  Bytes (underflow)                                       : 0
+  Last update time ago in ms (underflow)                  : 0
+  Enqueue deviation counts (overdue/premature)            : 0 / 0
+  Enqueue overdue scheduling time in ms (total/max/ave)   : 0 / 0 / 0
+  Enqueue premature scheduling time in ms (total/max/ave) : 0 / 0 / 0
+  Dequeue deviation counts (overdue/premature)            : 0 / 0
+  Dequeue overdue scheduling time in ms (total/max/ave)   : 0 / 0 / 0
+  Dequeue premature scheduling time in ms (total/max/ave) : 0 / 0 / 0
+
+A2DP Peers State:
+  Active peer: null
+  Source: active peer: null
+  Sink: active peer: null
+
+A2DP Source State: Enabled
+  Active peer: 00:00:00:00:00:00
+
+A2DP Sink State: Disabled
+
+BTA AV State:
+  State Machine State: INIT
+  SDP A2DP source handle: 65539
+  SDP A2DP sink handle: 0
+  Features: 0x865b
+  SDP handle: 0
+  Disabling: false
+  SCO occupied: false
+  Connected audio channels: 0
+  Connected audio channels mask: 0x0
+  Registered audio channels mask: 0x3f
+  Connected LCBs mask: 0x0
+  Offload start pending handle: 0
+  Offload started handle: 0
+
+AVDTP Stack State:
+  AVDTP signalling L2CAP channel MTU: 672
+
+Socket Events: 
+  Time        	Address          	State             	Role              	Channel   	Type     	ServerName
+  20:37:49.850	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN      	-2         	RFCOMM	
+  20:37:49.850	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN      	4         	RFCOMM	
+  20:37:49.851	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN      	-2         	L2CAP	
+  20:37:49.851	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN      	4097         	L2CAP	
+  20:37:49.851	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN      	-2         	RFCOMM	
+  20:37:49.860	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN      	-2         	L2CAP	
+  20:37:49.879	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN      	5         	RFCOMM	
+  20:37:49.879	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN      	4099         	L2CAP	
+  20:37:49.936	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN      	-2         	RFCOMM	
+  20:37:49.936	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN      	6         	RFCOMM	
+  20:37:49.937	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN      	-2         	L2CAP	
+  20:37:49.937	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN      	4101         	L2CAP	
+
+
+AVRCP Target Native Service: 0 devices
+TCB (GATT_MAX_PHY_CHANNEL: 8) in_use: 0
+
+BTA_GATTC_CB state BTA_GATTC_STATE_ENABLED 
+ ->conn_track (GATT_MAX_PHY_CHANNEL=16)
+  -- used: 0
+ ->bg_track (BTA_GATTC_KNOWN_SR_MAX=255)
+  -- used: 0
+ ->cl_rcb (BTA_GATTC_CL_MAX=32)
+  client_if: 3  app uuids: 43fb1f12-2b52-cdfd-8cd2-c5da000db14f  clcb_num: 0
+  client_if: 4  app uuids: b41159ec-8cb3-4652-bd12-5ec72a19e29c  clcb_num: 0
+  client_if: 5  app uuids: 3867cacf-ed6b-f14f-ead7-e48dfcd97553  clcb_num: 0
+  -- used: 3
+ ->clcb (BTA_GATTC_CLCB_MAX=512)
+  -- used: 0
+ ->known_server (BTA_GATTC_KNOWN_SR_MAX=255)
+  server_address: xx:xx:xx:xx:00:01  mtu: 0  blocked_conn_id: 000000  pending_discovery:   num_clcb: 0  state: BTA_GATTC_SERV_IDLE  connected: 0  srvc_disc_count: 
+
+Bluetooth HF Client BTA Statistics
+
+Bluetooth Wakelock Statistics:
+  Is acquired                    : false
+  Acquired/released count        : 4 / 4
+  Acquired/released error count  : 0 / 0
+  Last acquire/release error code: 0 / 0
+  Last acquired time (ms)        : 1000
+  Acquired time min/max/avg (ms) : 25 / 1000 / 756
+  Total acquired time (ms)       : 3025
+  Total run time (ms)            : 266741
+
+Bluetooth Alarms Statistics:
+  Total Alarms: 0
+
+Coordinated Set Service Client:
+
+Hearing Access Service Client:
+  no instance
+
+Hearing Aid Manager:
+  Hearing Aid Audio HAL:
+    Counts (underflow)                                      : 0
+    Bytes (underflow)                                       : 0
+    Last update time ago in ms (underflow)                  : 0
+
+Device Groups Manager:
+  Not initialized 
+LeAudio Manager: 
+  Not initialized 
+  LE AudioHalClient:
+    Counts (underflow)                                      : 0
+    Bytes (underflow)                                       : 0
+    Last update time ago in ms (underflow)                  : 0
+
+ AudioSetConfigurationProvider not initialized: config provider: 0, pimpl: 0 
+  ----------------
+   ISO Manager:
+    Available credits: 12
+    Controller buffer size: 1021
+    Num of ISO traffic callbacks: 1
+    CISes:
+    BISes:
+  ----------------
+ 
+Le Audio Broadcaster:
+
+Volume Control Manager:
+
+
+connection_manager state:
+	no Low Energy connection attempts
+
+BT Quality Report Events: 
+Event queue is empty.
+ ----- shim::legacy::pan -----
+shim::legacy::pan Connections:0 roles configured:C.N[0x5] current:...[0x0] previous:...[0x0]
+shim::legacy::pan service_name_user:"Android Network User"
+shim::legacy::pan service_name_nap:"Android Network Access Point"
+ ----- shim::legacy::hid -----
+shim::legacy::hid status:BTIF_HH_ENABLED num_devices:0
+shim::legacy::hid status:BTIF_HH_ENABLED
+ ----- shim::legacy::bta::dm -----
+shim::legacy::bta::dm  last 0 discovery state transitions
+shim::legacy::bta::dm  current bta_dm_discovery_state:BTA_DM_DISCOVER_IDLE
+shim::legacy::bta::dm  last 0 search state transitions
+shim::legacy::bta::dm  current bta_dm_search_state:BTA_DM_SEARCH_IDLE
+shim::legacy::bta::dm  last 0 gatt history entries
+shim::legacy::dumpsys Dumping shim legacy targets:1
+ ----- shim::legacy::record -----
+shim::legacy::record 001 xx:xx:xx:xx:00:01    BLE cod:0-0-0 remote_info:12-00000-00224 sm4:0x00 SecureConn:F name:""sec_prop:bredr_linkkey_known:F,le_linkkey_known:F,bond_type:BOND_TYPE_UNKNOWN,bredr_linkkey_type:COMBINATION,ble_enc_key_size:0,bredr_authenticated:F,le_authenticated:F,16_digit_key_authenticated:F,bredr_encrypted:F,le_encrypted:F
+shim::legacy::stack Stack information ᛒᚼ
+shim::legacy::stack Classic inquiry:disabled
+shim::legacy::stack Le scan:enabled duration_s:11.329 results:164
+shim::legacy::stack Last 0 inquiry scans:
+ ----- shim::legacy::acl -----
+shim::acl peer:c0:ff:ee:00:00:01[RANDOM_DEVICE_ADDRESS(0x01)] handle:0x0200 is_locally_initiated:true creation_time:2026-12-25 20:37:50.217 teardown_time:2026-12-25 20:37:56.981 disconnect_reason:CONNECTION_TERMINATED_BY_LOCAL_HOST(0x16)
+shim::acl peer:c0:ff:ee:00:00:01[RANDOM_DEVICE_ADDRESS(0x01)] handle:0x0201 is_locally_initiated:true creation_time:2026-12-25 20:38:04.401 teardown_time:2026-12-25 20:41:59.665 disconnect_reason:CONNECTION_TERMINATED_BY_LOCAL_HOST(0x16)
+shim::acl peer:c0:ff:ee:00:00:01[RANDOM_DEVICE_ADDRESS(0x01)] handle:0x0202 is_locally_initiated:true creation_time:2026-12-25 20:42:05.214 teardown_time:2026-12-25 20:42:09.485 disconnect_reason:CONNECTION_TERMINATED_BY_LOCAL_HOST(0x16)
+shim::acl Le sources of initiated disconnects
+shim::acl   stack::l2cap::l2c_link::l2c_link_timeout All channels closed:3
+shim::acl Shadow le accept list              size:0   controller_max_size:16
+shim::acl Shadow le address resolution list  size:0   controller_max_size:16
+ ----- shim::legacy::l2cap -----
+ ----- shim::legacy::btm -----
+shim::legacy::btm  2026-12-25 20:37:49.713 Initialized btm history
+shim::legacy::btm  2026-12-25 20:37:49.807 RFCOMM Server started           : ff:ff:ff:ff:ff:ff handle:2 scn:2 dlci:4 mtu:256
+shim::legacy::btm  2026-12-25 20:37:49.807 RFCOMM Server started           : ff:ff:ff:ff:ff:ff handle:3 scn:3 dlci:6 mtu:256
+shim::legacy::btm  2026-12-25 20:37:49.807 RFCOMM Server started           : ff:ff:ff:ff:ff:ff handle:4 scn:2 dlci:4 mtu:256
+shim::legacy::btm  2026-12-25 20:37:49.807 RFCOMM Server started           : ff:ff:ff:ff:ff:ff handle:5 scn:3 dlci:6 mtu:256
+shim::legacy::btm  2026-12-25 20:37:49.807 RFCOMM Server started           : ff:ff:ff:ff:ff:ff handle:6 scn:2 dlci:4 mtu:256
+shim::legacy::btm  2026-12-25 20:37:49.807 RFCOMM Server started           : ff:ff:ff:ff:ff:ff handle:7 scn:3 dlci:6 mtu:256
+shim::legacy::btm  2026-12-25 20:37:49.808 RFCOMM Server started           : ff:ff:ff:ff:ff:ff handle:8 scn:2 dlci:4 mtu:256
+shim::legacy::btm  2026-12-25 20:37:49.808 RFCOMM Server started           : ff:ff:ff:ff:ff:ff handle:9 scn:3 dlci:6 mtu:256
+shim::legacy::btm  2026-12-25 20:37:49.808 RFCOMM Server started           : ff:ff:ff:ff:ff:ff handle:10 scn:2 dlci:4 mtu:256
+shim::legacy::btm  2026-12-25 20:37:49.808 RFCOMM Server started           : ff:ff:ff:ff:ff:ff handle:11 scn:3 dlci:6 mtu:256
+shim::legacy::btm  2026-12-25 20:37:49.808 RFCOMM Server started           : ff:ff:ff:ff:ff:ff handle:12 scn:2 dlci:4 mtu:256
+shim::legacy::btm  2026-12-25 20:37:49.808 RFCOMM Server started           : ff:ff:ff:ff:ff:ff handle:13 scn:3 dlci:6 mtu:256
+shim::legacy::btm  2026-12-25 20:37:49.834 PAN    Registered               : 00:00:00:00:00:00 
+shim::legacy::btm  2026-12-25 20:37:49.834 PAN    Role change              : 00:00:00:00:00:00 role:0x5
+shim::legacy::btm  2026-12-25 20:37:49.850 RFCOMM Server started           : ff:ff:ff:ff:ff:ff handle:14 scn:4 dlci:8 mtu:990
+shim::legacy::btm  2026-12-25 20:37:49.879 RFCOMM Server started           : ff:ff:ff:ff:ff:ff handle:15 scn:5 dlci:10 mtu:990
+shim::legacy::btm  2026-12-25 20:37:49.886 SCAN   Classic updated          : 00:00:00:00:00:00 inquiry_scan_enable:F page_scan_enable:F
+shim::legacy::btm  2026-12-25 20:37:49.886 SCAN   Classic updated          : 00:00:00:00:00:00 inquiry_scan_enable:F page_scan_enable:T
+shim::legacy::btm  2026-12-25 20:37:49.936 RFCOMM Server started           : ff:ff:ff:ff:ff:ff handle:16 scn:6 dlci:12 mtu:990
+shim::legacy::btm  2026-12-25 20:37:49.938 SCAN   Le scan started          : 00:00:00:00:00:00 
+shim::legacy::btm  2026-12-25 20:37:49.940 SCAN   Le scan stopped          : 00:00:00:00:00:00 duration_s: 0.001 results:0  
+shim::legacy::btm  2026-12-25 20:37:49.940 SCAN   Le scan started          : 00:00:00:00:00:00 
+shim::legacy::btm  2026-12-25 20:37:50.099 SCAN   Le scan stopped          : 00:00:00:00:00:00 duration_s: 0.159 results:2  
+shim::legacy::btm  2026-12-25 20:37:50.103 ACL    Allow connection from    : xx:xx:xx:xx:00:01[random] Le
+shim::legacy::btm  2026-12-25 20:37:50.188 SCAN   Le scan started          : 00:00:00:00:00:00 
+shim::legacy::btm  2026-12-25 20:37:50.188 SCAN   Le scan stopped          : 00:00:00:00:00:00 duration_s: 0.000 results:0  
+shim::legacy::btm  2026-12-25 20:37:50.188 SCAN   Le scan started          : 00:00:00:00:00:00 
+shim::legacy::btm  2026-12-25 20:37:50.189 SCAN   Le scan stopped          : 00:00:00:00:00:00 duration_s: 0.001 results:0  
+shim::legacy::btm  2026-12-25 20:37:50.203 SCAN   Le scan started          : 00:00:00:00:00:00 
+shim::legacy::btm  2026-12-25 20:37:50.204 SCAN   Le scan stopped          : 00:00:00:00:00:00 duration_s: 0.001 results:0  
+shim::legacy::btm  2026-12-25 20:37:50.204 SCAN   Le scan started          : 00:00:00:00:00:00 
+shim::legacy::btm  2026-12-25 20:37:50.218 ACL    Connection successful    : xx:xx:xx:xx:00:01[random] Le
+shim::legacy::btm  2026-12-25 20:37:56.218 SCAN   Le scan stopped          : 00:00:00:00:00:00 duration_s: 6.014 results:54 
+shim::legacy::btm  2026-12-25 20:37:56.224 SCAN   Le scan started          : 00:00:00:00:00:00 
+shim::legacy::btm  2026-12-25 20:37:56.225 SCAN   Le scan stopped          : 00:00:00:00:00:00 duration_s: 0.001 results:0  
+shim::legacy::btm  2026-12-25 20:37:56.225 SCAN   Le scan started          : 00:00:00:00:00:00 
+shim::legacy::btm  2026-12-25 20:37:56.969 ACL    Disconnection initiated  : xx:xx:xx:xx:00:01[random] Le reason:HCI_ERR_PEER_USER comment:stack::l2cap::l2c_link::l2c_link_timeout All channels closed
+shim::legacy::btm  2026-12-25 20:37:56.981 ACL    Disconnected             : xx:xx:xx:xx:00:01[random] Le reason:CONNECTION_TERMINATED_BY_LOCAL_HOST(0x16)
+shim::legacy::btm  2026-12-25 20:38:04.033 SCAN   Le scan stopped          : 00:00:00:00:00:00 duration_s: 7.808 results:133
+shim::legacy::btm  2026-12-25 20:38:04.033 SCAN   Le scan started          : 00:00:00:00:00:00 
+shim::legacy::btm  2026-12-25 20:38:04.308 SCAN   Le scan stopped          : 00:00:00:00:00:00 duration_s: 0.275 results:4  
+shim::legacy::btm  2026-12-25 20:38:04.308 SCAN   Le scan started          : 00:00:00:00:00:00 
+shim::legacy::btm  2026-12-25 20:38:04.316 ACL    Allow connection from    : xx:xx:xx:xx:00:01[random] Le
+shim::legacy::btm  2026-12-25 20:38:04.401 ACL    Connection successful    : xx:xx:xx:xx:00:01[random] Le
+shim::legacy::btm  2026-12-25 20:41:59.656 ACL    Disconnection initiated  : xx:xx:xx:xx:00:01[random] Le reason:HCI_ERR_PEER_USER comment:stack::l2cap::l2c_link::l2c_link_timeout All channels closed
+shim::legacy::btm  2026-12-25 20:41:59.665 ACL    Disconnected             : xx:xx:xx:xx:00:01[random] Le reason:CONNECTION_TERMINATED_BY_LOCAL_HOST(0x16)
+shim::legacy::btm  2026-12-25 20:42:04.937 SCAN   Le scan stopped          : 00:00:00:00:00:00 duration_s:240.629 results:2225
+shim::legacy::btm  2026-12-25 20:42:04.937 SCAN   Le scan started          : 00:00:00:00:00:00 
+shim::legacy::btm  2026-12-25 20:42:05.126 SCAN   Le scan stopped          : 00:00:00:00:00:00 duration_s: 0.189 results:4  
+shim::legacy::btm  2026-12-25 20:42:05.126 SCAN   Le scan started          : 00:00:00:00:00:00 
+shim::legacy::btm  2026-12-25 20:42:05.158 ACL    Allow connection from    : xx:xx:xx:xx:00:01[random] Le
+shim::legacy::btm  2026-12-25 20:42:05.214 ACL    Connection successful    : xx:xx:xx:xx:00:01[random] Le
+shim::legacy::btm  2026-12-25 20:42:09.484 ACL    Disconnection initiated  : xx:xx:xx:xx:00:01[random] Le reason:HCI_ERR_PEER_USER comment:stack::l2cap::l2c_link::l2c_link_timeout All channels closed
+shim::legacy::btm  2026-12-25 20:42:09.485 ACL    Disconnected             : xx:xx:xx:xx:00:01[random] Le reason:CONNECTION_TERMINATED_BY_LOCAL_HOST(0x16)
+ ----- Filtering as Developer -----
+{
+  title: "----- Gd Dumpsys ------",
+  init_flags: {
+    values: [
+      {
+        flag: "always_send_services_if_gatt_disc_done",
+        value: "true"
+      },
+      {
+        flag: "always_use_private_gatt_for_debugging",
+        value: "false"
+      },
+      {
+        flag: "asha_packet_drop_frequency_threshold",
+        value: "60"
+      },
+      {
+        flag: "asha_phy_update_retry_limit",
+        value: "5"
+      },
+      {
+        flag: "att_mtu_default",
+        value: "517"
+      },
+      {
+        flag: "bluetooth_power_telemetry",
+        value: "false"
+      },
+      {
+        flag: "btm_dm_flush_discovery_queue_on_search_cancel",
+        value: "false"
+      },
+      {
+        flag: "classic_discovery_only",
+        value: "false"
+      },
+      {
+        flag: "dynamic_avrcp_version_enhancement",
+        value: "true"
+      },
+      {
+        flag: "encryption_in_busy_state",
+        value: "true"
+      },
+      {
+        flag: "gatt_robust_caching_server",
+        value: "false"
+      },
+      {
+        flag: "hci_adapter",
+        value: "0"
+      },
+      {
+        flag: "hfp_dynamic_version",
+        value: "true"
+      },
+      {
+        flag: "irk_rotation",
+        value: "false"
+      },
+      {
+        flag: "leaudio_targeted_announcement_reconnection_mode",
+        value: "true"
+      },
+      {
+        flag: "pbap_pse_dynamic_version_upgrade",
+        value: "false"
+      },
+      {
+        flag: "redact_log",
+        value: "true"
+      },
+      {
+        flag: "sco_codec_timeout_clear",
+        value: "false"
+      },
+      {
+        flag: "sdp_return_classic_services_when_le_discovery_fails",
+        value: "true"
+      },
+      {
+        flag: "sdp_serialization",
+        value: "true"
+      },
+      {
+        flag: "sdp_skip_rnr_if_known",
+        value: "true"
+      },
+      {
+        flag: "set_min_encryption",
+        value: "true"
+      },
+      {
+        flag: "subrating",
+        value: "true"
+      },
+      {
+        flag: "use_rsi_from_cached_inqiry_results",
+        value: "false"
+      },
+      {
+        flag: "use_unified_connection_manager",
+        value: "false"
+      }
+    ]
+  },
+  wakelock_manager_data: {
+    title: "Bluetooth Wakelock Statistics",
+    is_acquired: false,
+    is_native: true,
+    acquired_count: 1,
+    released_count: 1,
+    acquired_error_count: 0,
+    released_error_count: 0,
+    last_acquire_error_code: 0,
+    last_release_error_code: 0,
+    last_acquired_timestamp_millis: 79,
+    last_released_timestamp_millis: 88274,
+    last_interval_millis: 79,
+    max_interval_millis: 79,
+    min_interval_millis: 79,
+    avg_interval_millis: 79,
+    total_interval_millis: 79,
+    total_time_since_reset_millis: 266880
+  },
+  shim_dumpsys_data: {
+    title: "----- Shim Dumpsys -----",
+    number_of_bundled_schemas: 7
+  },
+  hci_acl_manager_dumpsys_data: {
+    title: "----- Acl Manager Dumpsys -----",
+    le_filter_accept_list_count: 0,
+    le_filter_accept_list: [
+
+    ],
+    le_connectability_state: "ConnectabilityState::DISARMED",
+    le_create_connection_timeout_alarms_count: 0
+  },
+  hci_controller_dumpsys_data: {
+    title: "----- Hci Controller Dumpsys -----",
+    local_version_information: {
+      hci_version: "V_5_3(0x0c)",
+      hci_revision: 0,
+      lmp_version: "V_5_3(0x0c)",
+      manufacturer_name: 224,
+      lmp_subversion: 0
+    },
+    acl_buffer_size: {
+      data_packet_length: 1023,
+      total_num_packets: 10
+    },
+    sco_buffer_size: {
+      data_packet_length: 255,
+      total_num_packets: 10
+    },
+    iso_buffer_size: {
+      data_packet_length: 1021,
+      total_num_packets: 12
+    },
+    le_buffer_size: {
+      data_packet_length: 27,
+      total_num_packets: 20
+    },
+    le_accept_list_size: 16,
+    le_resolving_list_size: 16,
+    le_maximum_data_length: {
+      supported_max_tx_octets: 74,
+      supported_max_tx_time: 338,
+      supported_max_rx_octets: 64,
+      supported_max_rx_time: 328
+    },
+    le_maximum_advertising_data_length: 512,
+    le_suggested_default_data_length: 27,
+    le_number_supported_advertising_sets: 16,
+    le_periodic_advertiser_list_size: 8,
+    local_supported_commands: [
+      {
+        index: 0,
+        value: 243
+      },
+      {
+        index: 1,
+        value: 255
+      },
+      {
+        index: 2,
+        value: 239
+      },
+      {
+        index: 3,
+        value: 3
+      },
+      {
+        index: 4,
+        value: 206
+      },
+      {
+        index: 5,
+        value: 255
+      },
+      {
+        index: 6,
+        value: 131
+      },
+      {
+        index: 7,
+        value: 255
+      },
+      {
+        index: 8,
+        value: 63
+      },
+      {
+        index: 9,
+        value: 63
+      },
+      {
+        index: 10,
+        value: 255
+      },
+      {
+        index: 11,
+        value: 31
+      },
+      {
+        index: 12,
+        value: 254
+      },
+      {
+        index: 13,
+        value: 15
+      },
+      {
+        index: 14,
+        value: 232
+      },
+      {
+        index: 15,
+        value: 110
+      },
+      {
+        index: 16,
+        value: 255
+      },
+      {
+        index: 17,
+        value: 247
+      },
+      {
+        index: 18,
+        value: 131
+      },
+      {
+        index: 19,
+        value: 255
+      },
+      {
+        index: 20,
+        value: 252
+      },
+      {
+        index: 21,
+        value: 0
+      },
+      {
+        index: 22,
+        value: 4
+      },
+      {
+        index: 23,
+        value: 24
+      },
+      {
+        index: 24,
+        value: 227
+      },
+      {
+        index: 25,
+        value: 247
+      },
+      {
+        index: 26,
+        value: 255
+      },
+      {
+        index: 27,
+        value: 255
+      },
+      {
+        index: 28,
+        value: 127
+      },
+      {
+        index: 29,
+        value: 63
+      },
+      {
+        index: 30,
+        value: 0
+      },
+      {
+        index: 31,
+        value: 0
+      },
+      {
+        index: 32,
+        value: 254
+      },
+      {
+        index: 33,
+        value: 240
+      },
+      {
+        index: 34,
+        value: 251
+      },
+      {
+        index: 35,
+        value: 127
+      },
+      {
+        index: 36,
+        value: 254
+      },
+      {
+        index: 37,
+        value: 255
+      },
+      {
+        index: 38,
+        value: 255
+      },
+      {
+        index: 39,
+        value: 7
+      },
+      {
+        index: 40,
+        value: 192
+      },
+      {
+        index: 41,
+        value: 163
+      },
+      {
+        index: 42,
+        value: 255
+      },
+      {
+        index: 43,
+        value: 31
+      },
+      {
+        index: 44,
+        value: 154
+      },
+      {
+        index: 45,
+        value: 1
+      },
+      {
+        index: 46,
+        value: 3
+      },
+      {
+        index: 47,
+        value: 0
+      },
+      {
+        index: 48,
+        value: 0
+      },
+      {
+        index: 49,
+        value: 0
+      },
+      {
+        index: 50,
+        value: 0
+      },
+      {
+        index: 51,
+        value: 0
+      },
+      {
+        index: 52,
+        value: 0
+      },
+      {
+        index: 53,
+        value: 0
+      },
+      {
+        index: 54,
+        value: 0
+      },
+      {
+        index: 55,
+        value: 0
+      },
+      {
+        index: 56,
+        value: 0
+      },
+      {
+        index: 57,
+        value: 0
+      },
+      {
+        index: 58,
+        value: 0
+      },
+      {
+        index: 59,
+        value: 0
+      },
+      {
+        index: 60,
+        value: 0
+      },
+      {
+        index: 61,
+        value: 0
+      },
+      {
+        index: 62,
+        value: 0
+      },
+      {
+        index: 63,
+        value: 0
+      }
+    ],
+    extended_lmp_features_array: [
+      9735656339825229567,
+      2,
+      768
+    ],
+    le_local_supported_features: 70518849944063,
+    le_supported_states: 4398046511103,
+    vendor_capabilities: {
+      is_supported: 1,
+      max_advt_instances: 0,
+      offloaded_resolution_of_private_address: 0,
+      total_scan_results_storage: 0,
+      max_irk_list_sz: 16,
+      filtering_support: 1,
+      max_filter: 16,
+      activity_energy_info_support: 0,
+      version_supported: 262,
+      total_num_of_advt_tracked: 16,
+      extended_scan_support: 0,
+      debug_logging_supported: 0,
+      le_address_generation_offloading_support: 0,
+      a2dp_source_offload_capability_mask: 0,
+      bluetooth_quality_report_support: 0
+    }
+  }
+}

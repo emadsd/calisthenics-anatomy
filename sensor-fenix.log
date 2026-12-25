@@ -1,0 +1,17 @@
+2026-12-25 20:37:31,749 INFO sensor: announcing as 'fenix 8 Pro'
+2026-12-25 20:37:38,143 INFO sensor: connected: 50:12:2F:B9:EA:65
+2026-12-25 20:37:42,772 INFO sensor: disconnected: 22
+2026-12-25 20:37:46,780 INFO sensor: announcing as 'fenix 8 Pro'
+2026-12-25 20:37:46,913 INFO sensor: connected: 50:12:2F:B9:EA:65
+2026-12-25 20:37:48,493 WARNING bumble.gatt_client: !!! received indication with no subscriber
+2026-12-25 20:37:49,623 INFO sensor: disconnected: 19
+2026-12-25 20:37:49,791 INFO sensor: announcing as 'fenix 8 Pro'
+2026-12-25 20:37:50,923 INFO sensor: connected: 40:93:17:3E:4C:90
+2026-12-25 20:37:57,716 INFO sensor: disconnected: 19
+2026-12-25 20:37:57,809 INFO sensor: announcing as 'fenix 8 Pro'
+2026-12-25 20:38:05,106 INFO sensor: connected: 40:93:17:3E:4C:90
+2026-12-25 20:42:00,396 INFO sensor: disconnected: 19
+2026-12-25 20:42:01,365 INFO sensor: announcing as 'fenix 8 Pro'
+2026-12-25 20:42:05,926 INFO sensor: connected: 40:93:17:3E:4C:90
+2026-12-25 20:42:10,212 INFO sensor: disconnected: 19
+2026-12-25 20:42:10,380 INFO sensor: announcing as 'fenix 8 Pro'
