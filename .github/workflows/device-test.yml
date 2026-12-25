@@ -17,7 +17,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: apk
-          key: apk-${{ hashFiles('app/**') }}
+          key: apk-2-${{ hashFiles('app/**') }}
       - if: steps.built.outputs.cache-hit != 'true'
         uses: actions/setup-node@v4
         with:
@@ -39,6 +39,8 @@ jobs:
         env:
           CI: '1'
         run: |
+          # Crash reporting won't start without a project id. Not the real one: this phone is make-believe too.
+          node -e "const fs=require('fs'),a=JSON.parse(fs.readFileSync('app.json'));a.expo.extra={eas:{projectId:'00000000-0000-4000-8000-000000000000'}};fs.writeFileSync('app.json',JSON.stringify(a,null,2))"
           npx expo prebuild --platform android --no-install
           cd android
           ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --console=plain

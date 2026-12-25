@@ -94,7 +94,8 @@ class HeartRateSensorModule : Module() {
 
     OnCreate {
       // Sent by the Bluetooth process, not by the system server: marked "not exported" it would never arrive.
-      context.registerReceiver(adapterReceiver, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED))
+      // This runs while the app starts, so nothing may go wrong here: without it, only "Bluetooth is on again" is missed.
+      runCatching { context.registerReceiver(adapterReceiver, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED)) }
     }
 
     OnDestroy {
