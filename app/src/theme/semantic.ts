@@ -21,6 +21,9 @@ export const toneHex: Record<Tone, string> = {
   neutral: palette.fg.muted,
 };
 
+/** Lines that share a chart. Right and left are told apart with every kind of colour vision (checked on ink-900). */
+export const seriesHex = { right: '#0EA5C4', left: '#D97706', before: palette.fg.faint, after: palette.pain.DEFAULT } as const;
+
 export const toneClass: Record<Tone, { text: string; bg: string; border: string; solid: string }> = {
   pain: { text: 'text-pain', bg: 'bg-pain/15', border: 'border-pain/50', solid: 'bg-pain' },
   stab: { text: 'text-stab', bg: 'bg-stab/15', border: 'border-stab/50', solid: 'bg-stab' },

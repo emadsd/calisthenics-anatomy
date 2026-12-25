@@ -6,7 +6,7 @@ import { Alert, Pressable, Text, View } from 'react-native';
 import { Icon, IconButton } from '@/components/ui/primitives';
 import { since } from '@/lib/format';
 import { startSession } from '@/lib/navigation';
-import { dropSession, useSavedList } from '@/store/useSavedSessions';
+import { dropSession, logSavedSession, useSavedList } from '@/store/useSavedSessions';
 import { palette, toneHex } from '@/theme/semantic';
 import { formatMinutes } from './buildSession';
 import type { SavedSession } from './savedSession';
@@ -23,11 +23,20 @@ export function SavedSessions() {
 }
 
 function SavedCard({ saved }: { saved: SavedSession }) {
-  const confirmDelete = () =>
-    Alert.alert('Delete the saved session?', `“${saved.title}”, stopped at step ${saved.at} of ${saved.of}.`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => dropSession(saved.sourceId) },
-    ]);
+  const done = saved.sets.filter((s) => !s.skipped).length;
+  const confirmDelete = () => {
+    const where = `“${saved.title}”, stopped at step ${saved.at} of ${saved.of}.`;
+    const cancel = { text: 'Cancel', style: 'cancel' as const };
+    const remove = { text: 'Delete', style: 'destructive' as const, onPress: () => dropSession(saved.sourceId) };
+    // The last button is the main action on Android: the one that keeps the work, when there is any.
+    if (done)
+      Alert.alert('Not continuing this session?', `${where} Log it to keep the ${done} set${done === 1 ? '' : 's'} you did in your history.`, [
+        remove,
+        cancel,
+        { text: 'Log it', onPress: () => logSavedSession(saved) },
+      ]);
+    else Alert.alert('Delete the saved session?', where, [cancel, remove]);
+  };
   return (
     <View className="gap-3 rounded-2xl border border-stab/40 bg-stab/10 p-3.5">
       <View className="flex-row items-center gap-3">

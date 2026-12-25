@@ -42,6 +42,12 @@ export function openTrack(id: string): void {
   router.push({ pathname: '/track/[id]', params: { id } });
 }
 
+/** Graphs over time and the session history. `replace` puts it in place of the current screen (a finished session). */
+export function openProgress(opts: { replace?: boolean } = {}): void {
+  if (opts.replace) router.replace('/progress');
+  else router.push('/progress');
+}
+
 /** Start the guided set-by-set player: a routine (rt_…), skill prehab (sk_…), Strengthen (st_…), check
  *  plan (ck_…), Train track at the trainee's level (tr_…) or every tested track of a kind (tk_<kind>).
  *  `resume` goes straight to where a saved session stopped; without it the player asks first. */

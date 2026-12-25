@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Badge, Icon, SegmentedControl, type SegmentOption } from '@/components/ui/primitives';
 import { TRACK_KINDS, anatomy, isTrackKind, train } from '@/data';
 import type { TrackKind, TrainingTrack } from '@/domain/schema';
+import { ProgressButton } from '@/features/progress/ProgressButton';
 import { SavedSessions } from '@/features/session/SavedSessions';
 import { buildSession, formatMinutes, orderItems, sessionSeconds } from '@/features/session/buildSession';
 import { cx } from '@/lib/cx';
@@ -36,9 +37,12 @@ export default function TrainScreen() {
     <View className="flex-1 bg-ink-950">
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 32, paddingHorizontal: 16, gap: 14 }}>
         <View className="gap-1">
-          <Text accessibilityRole="header" className="text-3xl font-bold tracking-tight text-fg">
-            Train
-          </Text>
+          <View className="flex-row items-center justify-between">
+            <Text accessibilityRole="header" className="text-3xl font-bold tracking-tight text-fg">
+              Train
+            </Text>
+            <ProgressButton />
+          </View>
           <Text className="text-sm text-fg-faint">Test once, train your level, retest every few weeks.</Text>
         </View>
 

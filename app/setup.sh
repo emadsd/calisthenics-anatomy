@@ -35,7 +35,7 @@ rm -f App.tsx index.ts
 npx expo install react-dom expo-font expo-router expo-linking expo-constants expo-status-bar expo-haptics \
   react-native-screens react-native-safe-area-context react-native-svg \
   react-native-reanimated react-native-worklets expo-gl expo-keep-awake expo-asset expo-file-system \
-  @react-native-async-storage/async-storage @expo/vector-icons expo-observe
+  @react-native-async-storage/async-storage @expo/vector-icons expo-observe expo-application
 npx expo install babel-preset-expo -- --save-dev
 npm install nativewind@^4.2.7 zustand three@^0.187.0
 npm install --save-dev tailwindcss@^3.4.17 prettier-plugin-tailwindcss@^0.5.11 tsx @types/three@^0.187.0 @types/node
@@ -50,6 +50,7 @@ npm pkg set scripts.build:scene="tsx scripts/build-anatomy-scene.ts"
 npm pkg set scripts.check:3d="tsx scripts/check-3d.ts"
 npm pkg set scripts.check:demos="tsx scripts/check-demos.ts"
 npm pkg set scripts.check:session="tsx scripts/check-session.ts"
+npm pkg set scripts.check:progress="tsx scripts/check-progress.ts"
 npm pkg set scripts.check:checks="tsx scripts/check-checks.ts"
 npm pkg set scripts.demo:sheets="tsx scripts/demo-sheets.ts"
 npm pkg set scripts.import:atlas="tsx scripts/import-atlas.ts"
@@ -60,6 +61,7 @@ npm run validate:data
 npm run check:3d
 npm run check:demos
 npm run check:session
+npm run check:progress
 npm run check:checks
 npm run check:atlas
 echo

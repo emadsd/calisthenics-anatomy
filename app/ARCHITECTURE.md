@@ -48,6 +48,7 @@ calisthenics-anatomy/
 │  ├─ check-session.ts        every drill, skill routine, Strengthen card and Train level expands into a sane
 │  │                          session, and continues from any step; check rules; saved-data migration
 │  │                          (npm run check:session)
+│  ├─ check-progress.ts       history limits, graph maths, time zones, migration (npm run check:progress)
 │  ├─ check-checks.ts         guided-check scenarios + every subject runs to a result (npm run check:checks)
 │  ├─ demo-sheets.ts          contact sheets of the demos' key poses (npm run demo:sheets)
 │  ├─ import-atlas.ts         Blender export → assets/anatomy/atlas.bin + generated/atlas.ts (npm run import:atlas)
@@ -60,6 +61,7 @@ calisthenics-anatomy/
    │  ├─ (tabs)/index.tsx     → features/body-map   ★ 3D Body Map (Mode A + Mode B)
    │  ├─ (tabs)/skills.tsx · train.tsx · routines.tsx · search.tsx
    │  ├─ track/[id].tsx       → features/train   ★ a Train track: level test, levels, Start
+   │  ├─ progress.tsx         → features/progress   ★ graphs over time and the session history
    │  ├─ structure/[id].tsx   → features/structure-detail   ★ Detail & Kinetic Chain (3D referral card)
    │  ├─ session/[id].tsx     → features/session   ★ guided player (routine rt_…, skill sk_…, st_…, check plan ck_…,
    │  │                          Train track tr_…, a Train kind tk_…)
@@ -121,6 +123,9 @@ calisthenics-anatomy/
    │  ├─ structure-detail/    StructureDetailScreen, components (ReferralMap3DCard, KineticChainGraph, …)
    │  ├─ session/             buildSession (pure: dosage → steps) · SessionScreen (player) · savedSession (pure: leave
    │  │                       and continue) · SavedSessions (the Continue cards on Train and My Routines)
+   │  │                       · sourceTitle (what a session's source is called)
+   │  ├─ progress/            ProgressScreen · components (Exercises, Pain, Levels, History tabs) · progress (pure:
+   │  │                       session log → days, series, averages) · ProgressButton
 │  ├─ check/               CheckScreen · QuestionCard · PressView (3D) · ResultView · FindCauseCard
    │  ├─ train/               TrainScreen (kinds, today's session, track cards) · TrackScreen (level test, levels)
    │  │                       · trainUi (level dots, track links used on skill and muscle pages)
@@ -130,13 +135,15 @@ calisthenics-anatomy/
    │  │                       threeScene (three.js meshes/materials) · ViewerControls (x-ray, presets)
    │  ├─ exercise/            ExerciseCard · ExerciseDemo (SVG player: one animation at a time, drag to turn,
    │  │                        view presets, freeze on a step, ½×, full screen) · AssessmentCard
+   │  ├─ charts/              TimeChart (react-native-svg: lines, dots, read-out, tap and slide), Sparkline, Legend
+   │  │                       · scale (pure: ticks, scales, paths)
    │  ├─ safety/ · ui/
    ├─ store/useUserStore.ts   Zustand + AsyncStorage (favourites, history, routines, finished sessions, checks,
-   │                          Train levels) · migrate.ts (pure: any saved version → current) · useSavedSessions.ts
-   │                          (sessions left before the end)
+   │                          Train levels over time) · history.ts (pure: what is kept, and how much) · migrate.ts
+   │                          (pure: any saved version → current) · useSavedSessions.ts (sessions left before the end)
    ├─ theme/                  palette.json (single source) + semantic.ts
    └─ lib/                    format, navigation, haptics, cx, useBackPress (Android's Back and edge swipe),
-                              report (crash/error reporting via expo-observe)
+                              report (crash/error reporting via expo-observe), appInfo (version and build number)
 ```
 
 **Rules:** routes are one-line re-exports; features own their screens; `components/` never imports from
@@ -180,6 +187,11 @@ flowchart TD
   D -- "Strengthen: graded tracks" --> K
   K -- "Start level (tr_…)" --> P
   TR -- "Today's session (tk_…)" --> P
+  G["Progress<br/>/progress"]
+  TR -- "Progress" --> G
+  RT -- "Progress" --> G
+  P -- "See your progress" --> G
+  G -- "a track's level graph" --> K
 ```
 
 | Route | Params | Notes |
@@ -188,6 +200,7 @@ flowchart TD
 | `/skills` | `skill?` | expands that skill |
 | `/train` | `kind?` · `at?` | Train tab; `kind` (`flexibility` · `isometric` · `strength`) opens that kind (deep links) |
 | `/track/[id]` | `id` = `tr_…` | **root stack** route: level test, levels, Start |
+| `/progress` | — | **root stack** route; a finished session replaces itself with it, so Back never reopens the player |
 | `/structure/[id]` | `id`, `trp?` | **root stack** route, pushable repeatedly |
 | `/session/[id]` | `id` = routine `rt_…`, skill `sk_…`, a muscle's Strengthen `st_<id>`, a check plan `ck_<subject>`, a Train track `tr_…` (at your level, else 1) or a Train kind `tk_<kind>` (every track you have a level for); `resume=1` continues a saved session without asking | **root stack** route; Back never closes it without asking (iOS: swipe-back disabled; Android: `useBackPress`) |
 | `/check/[id]` | `id` = muscle/joint (`mus_…`/`jnt_…`) or pain zone (`pz_…`), `view=result` | **root stack** route; `view=result` reopens the saved result |
@@ -475,12 +488,18 @@ imported before three.
   number: `fromSaved` puts it onto the steps as they are built today, so an edited routine, a new level, a check rule
   or an app update can't bring you back on the wrong exercise. Left during a rest, it continues at the set after it; a
   timed set waits for Play. *Continue* cards sit on Train and My Routines; starting the same session again asks
-  *Continue / Start over* (the old save stays until the new run has a step of its own). Finishing, *Discard* or
-  deleting the routine removes the save; after 7 days it's no longer offered.
+  *Continue / Start over* (the old save stays until the new run has a step of its own). Finishing or *Discard*
+  removes the save.
+- **What was done always counts.** A save that won't be continued is closed with `logSavedSession`: its sets go into
+  the history at the time it was left. That happens on *Log it* (the card's bin asks *Delete · Cancel · Log it*), once
+  a *Start over* run has a step of its own, when its routine is deleted, and after 7 days (`useExpiredSaves` in the
+  root layout, whenever the app is opened). *Finish here* ends a session early with the normal finish screen.
 - `check:session` expands every drill and every skill routine and checks the counts, sides, rests and duration, and
   leaves every one of those sessions at every step to check it continues at the right set with nothing lost.
 - **Session log.** Each work step is logged as it ends (`LoggedSet`: exercise, side, set n, reps done or hold
-  seconds, optional RIR, skipped) — Done/auto-advance/Skip record it, Previous + redo overwrites it. The session
+  seconds, optional RIR, skipped) — Done/auto-advance/Skip record it, Previous + redo overwrites it. A hold let go
+  early has its own button, *Done at 14 s* (*Done after 4* in a hold/relax cycle), which logs the time really held;
+  Skip keeps it out of the graphs. The log keeps the session's name and how many sets it had. The session
   asks pain 0–10 at the start (optional, non-blocking) and pain + RPE at the end (`annotateSession`, keyed by the
   `completedAt` that `logSession` returns), and compares pain before → after.
 - **Check rules** (`applyCheckRules`, pure, in `buildSession.ts`), applied to every session source from the
@@ -492,7 +511,7 @@ imported before three.
   A check's own plan (`ck_…`) is never rewritten by its own result. Every change carries a reason, shown on the
   first step ("Adjusted for your checks"); a session emptied by the rules says why.
   `check:session` runs rule 1 for all 21 red flags, rule 2 for every assess-first condition plus a swap case,
-  stale findings, and the v1 → v2 → v3 migration.
+  stale findings, and the v1 → v2 → v3 migration (v4: `check:progress`).
 
 - **Train sessions** (`src/data/train.ts`, pure): `tr_<track>` runs that track's level from the store (level 1 if
   untested); `tk_<kind>` is *Today's session* for a kind: the tested tracks take turns adding their next exercise —
@@ -512,7 +531,34 @@ imported before three.
   while collapsed (`ExerciseCard previewDemo`), **Start** opens `/session/st_<muscleId>`, and the Anatomy tab's
   list ("More drills") leaves out what the card already shows.
 
-### 7.2 Find your cause (guided check)
+### 7.2 Progress
+
+```
+ sessions (sets · pain · effort) ─┐
+ levelHistory (every level set)  ─┴─▶ progress.ts (pure) ──▶ day points · series · averages ──▶ TimeChart / rows
+```
+
+- **One period for the whole screen** (30 days · 90 days · all time, calendar days in local time). Nothing is stored
+  for the graphs: they are worked out from the log on the phone.
+- **One point per training day** and exercise: the best set, or the whole day. A set of repeated holds counts as its
+  time under tension (6 × 3 s = 18 s). Skipped sets never count; release work isn't graphed (time on a ball isn't
+  something to improve). An exercise whose dose changed between reps and seconds keeps to its latest measure — two
+  measures never share an axis. Right and left are two lines only when they differ.
+- **Pain** takes the first number before and the last one after training each day; the sentence under the graph is the
+  average change over the sessions that have both. A chip per source keeps different pains apart.
+- **Levels** step from test to test (filled dot) or to a level picked by hand (outlined), on one time axis for every
+  track. A line that began before the period starts at the level it had then. The same test answered again within ten
+  minutes corrects the last entry.
+- **`TimeChart`** is plain react-native-svg: one y axis from zero, hairline grid, 2 px lines, dots with a ring of the
+  background. The line above the plot reads out one day — the latest, until a tap or a sideways slide picks another
+  (`PanResponder` claims horizontal moves only, so the page still scrolls). For screen readers it is one adjustable
+  element that says that day. Right and left use a blue and an orange checked for colour-blind separation and contrast
+  on the card's background.
+- **How much is kept** (`src/store/history.ts`): 500 sessions or 8,000 sets, whichever comes first, and 50 levels per
+  track. All of it is one stored row and Android can't read a row over 2 MB back; the fullest history is about 1.1 MB
+  (`check:progress` builds it).
+
+### 7.3 Find your cause (guided check)
 
 ```
  side ─▶ safety ─▶ where ─▶ movements (≤5) ─▶ press (≤4) ─▶ [source] ─▶ drivers (one test each) ─▶ result + plan
@@ -551,8 +597,8 @@ imported before three.
 | Data | Where | Why |
 |---|---|---|
 | Content + 3D scene | Bundled TS modules → in-memory indexes; scene unpacked once per session | Instant, offline, type-checked. |
-| User data (favourites, recent, routines, finished sessions with their sets, pain and RPE, check answers + up to 10 earlier checks per subject, Train level per track) | Zustand + `persist` → AsyncStorage | Persists **IDs only**; a check stores its answers and is re-scored on read. **Version 3** — `src/store/migrate.ts` brings any earlier state up (never throws; malformed parts become empty defaults; v1 sessions keep their fields, `checkHistory` starts empty; v3 adds `trackLevels` — `{ level, updatedAt, testedAt? }` per track, entries with a level outside 1–3 are dropped). |
-| Sessions left before the end (one per source, offered for 7 days) | A second small Zustand store, `src/store/useSavedSessions.ts` → its own AsyncStorage key | Written after every step, so it stays apart from the main store: cheap to write, and nothing here can touch routines, levels or history. |
+| User data (favourites, recent, routines, finished sessions with their sets, pain and RPE, check answers + up to 10 earlier checks per subject, Train level per track, now and over time) | Zustand + `persist` → AsyncStorage | Persists **IDs only** (and each session's name, since routines get renamed and deleted); a check stores its answers and is re-scored on read. **Version 4** — `src/store/migrate.ts` brings any earlier state up (never throws; malformed parts become empty defaults; v1 sessions keep their fields, `checkHistory` starts empty; v3 adds `trackLevels` — `{ level, updatedAt, testedAt? }` per track, entries with a level outside 1–3 are dropped; v4 adds `levelHistory`, started from each track's current level). |
+| Sessions left before the end (one per source, offered for 7 days, then logged) | A second small Zustand store, `src/store/useSavedSessions.ts` → its own AsyncStorage key | Written after every step, so it stays apart from the main store: cheap to write, and nothing here can touch routines, levels or history. |
 | UI state (mode, selection, x-ray, camera) | Component state; camera in refs (60 fps without React renders) | Screen-local. |
 
 **Scaling path:** when content outgrows the bundle, move the dataset into **expo-sqlite** behind the same
@@ -598,12 +644,14 @@ tap a driver for "Possible cause n of N" · mechanism · evidence · self-test �
 |---|---|
 | GitHub Actions (`.github/workflows/ci.yml` in the repo) | on every push to `app/`: builds the app from the kit with `setup.sh` (the same steps as the EAS build) and runs every check below |
 | Crash reporting | `expo-observe`: release builds send uncaught JS errors and native crashes to Expo Observe on their own; `src/lib/report.ts` adds handled ones (the root error screen, a 3D view that couldn't start). Off in Expo Go and the web preview |
+| Build numbers | EAS gives every build the next number (`appVersionSource: remote` + `autoIncrement` in `eas.json`). Crash reports carry it (`appBuildNumber`), and `src/lib/appInfo.ts` shows it at the bottom of Progress and on the error screen: crash → build number → the build on expo.dev → its commit. The version (1.1.0) is set in the repo's `app/app.json` |
 | `npm run typecheck` | strict TypeScript, `noUncheckedIndexedAccess` |
 | `npm run validate:data` | IDs, references, TrP/zone/skill/routine/Train-track rules (as before) **+** every anchor is on a real segment and in range, every structure has a model, every zone has volumes, every structure meshes, every trigger-point X lands on its own muscle, the shipped scene and any imported atlas are not stale, every muscle has a strengthening drill or note, and the check's movement questions and conditions reference real zones, structures, flags and tests (weights −3…3) |
 | `npm run build:scene` | regenerates `src/anatomy3d/generated/scene.ts` (run after editing any 3D data) |
 | `npm run check:3d` | pack round-trip (≤ 0.006 cm, identical triangles), picking smoke test, every zone heats the body, timings |
 | `npm run check:demos` | every drill, self-test and movement question has a demo; 48 solved frames each: no NaNs, nothing through the floor, planted limbs stay put, cues ≤ 52 chars, arrows and ghosts on real keys; the 3D human skinned at every key pose: finite bones, its lowest point near the mannequin's floor contact (warns past +6 / −8 cm) |
 | `npm run check:session` | every drill alone, every skill routine, every muscle's Strengthen session and every Train level (plus each kind's combined session): right step count per side/set/spot, rests only between work, sane timers and length; each left at every step and continued; edited routines, expired and malformed saves; check rules; v1 → v3 migration |
+| `npm run check:progress` | history: own keys, order, limits, the fullest history under 1.3 MB; graphs: calendar days and ranges in six time zones over two years, best / total / sides, skipped and release sets left out, pain, levels; axes: at most five clean ticks from zero; every session source has a name; v3 → v4 migration |
 | `npm run check:checks` | the guided check lands where scripted answers should (source, drivers, plan, stops, assess-first); every structure and zone runs to a result, no question twice, ≤ 16 questions, plans ≤ 25 min |
 | `npm run check:atlas` | atlas pipeline on a synthetic atlas: every structure matched, segments from the skeleton, trigger points within 4 cm and zones within 6 cm of the built-in body, file round-trip, picking and heat; also a smaller body with "Right …" names and one with no skeleton |
 
@@ -637,10 +685,14 @@ yet). What was checked:
    supraspinatus' Chain tab — Back keeps the earlier answer marked, the side-raise demo with its gauge, the press test on
    the 3D body, five driver tests, the result (supraspinatus likely, lower trapezius the one likely driver), the plan as
    a session, then ✓ / ✕ on the Chain tab — and starts a check from a body-map pain area.
-8. **Train tab:** the browser test opens a track, answers its level test (level saved, store v3), switches levels,
+8. **Train tab:** the browser test opens a track, answers its level test (level saved, store v4), switches levels,
    starts a level (it becomes your level, the test date kept), runs *Today's session*, lists the Isometric tracks
-   and finds *Train for it* on a skill card; v1 data migrates to v3 with empty Train levels.
-9. **Atlas import:** `check:atlas` passes, and a synthetic atlas imported with the real CLI loaded in the app
+   and finds *Train for it* on a skill card; v1 data migrates to v4 with empty Train levels.
+9. **Progress:** `check:progress` passes, and was itself tested by breaking the code in 27 small ways (each one is
+   caught). The browser test lets a hold go early, finishes a session early, logs, expires and replaces saved sessions,
+   then reads every graph over 200 days of made-up training: taps, slides, scrolls over a graph, opens and deletes a
+   session, and checks that nothing is cut off on a 340 px wide phone.
+10. **Atlas import:** `check:atlas` passes, and a synthetic atlas imported with the real CLI loaded in the app
    (Body Map, picking, *Under it here*, the 3D referral card, credit line). The real Z-Anatomy file couldn't be
    downloaded in the sandbox: the Blender exporter is syntax-checked only, and the first real import should be
    read through its report (missing structures → `atlas/names.ts`). On device, check the atlas load time and frame
@@ -659,6 +711,7 @@ protocols and red flags. Everything is positioned as education, not diagnosis.
 2. **Atlas on device:** run the Z-Anatomy import (§5.1), tune the name rules from its report and the triangle
    budget per device class; optionally ship both bodies behind a setting.
 3. **Labels in 3D:** tap-and-hold for a floating name tag; search → fly-to.
-4. **Sessions:** optional voice/sound cues, a history view, and progression suggestions from logged sessions —
-   e.g. offer the next Train level when the logged reps and holds reach the level's top dose.
-5. **Tests:** Jest for repository, validator and `src/anatomy3d` (pure TS); Maestro for the Body Map flows.
+4. **Sessions:** optional voice/sound cues, and progression suggestions from logged sessions — e.g. offer the next
+   Train level when the logged reps and holds reach the level's top dose.
+5. **Backup:** export and import of the history — it lives on one phone only.
+6. **Tests:** Jest for repository, validator and `src/anatomy3d` (pure TS); Maestro for the Body Map flows.

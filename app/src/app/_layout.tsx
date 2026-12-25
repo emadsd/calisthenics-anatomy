@@ -7,7 +7,9 @@ import { Pressable, ScrollView, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { dataset, validateDataset } from '@/data';
 import { DEMOS, TEST_DEMOS } from '@/data/seed/demos';
+import { appVersion } from '@/lib/appInfo';
 import { reportError } from '@/lib/report';
+import { useExpiredSaves } from '@/store/useSavedSessions';
 import { palette } from '@/theme/semantic';
 
 const theme: Theme = {
@@ -34,6 +36,7 @@ if (__DEV__) {
 }
 
 export default function RootLayout() {
+  useExpiredSaves();
   return (
     <SafeAreaProvider>
       <ThemeProvider value={theme}>
@@ -47,6 +50,8 @@ export default function RootLayout() {
           <Stack.Screen name="session/[id]" options={{ gestureEnabled: false, animation: 'slide_from_bottom' }} />
           {/* A Train track (level test, levels, exercises) — pushed from the Train tab, skills or muscles. */}
           <Stack.Screen name="track/[id]" />
+          {/* Graphs over time and the session history — opened from Train, My Routines or a finished session. */}
+          <Stack.Screen name="progress" />
           {/* Guided "Find your cause" check — a modal-style flow over any screen. */}
           <Stack.Screen name="check/[id]" options={{ animation: 'slide_from_bottom' }} />
         </Stack>
@@ -62,6 +67,8 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
     <ScrollView style={{ flex: 1, backgroundColor: palette.ink['950'] }} contentContainerStyle={{ padding: 24, paddingTop: 64, gap: 12 }}>
       <Text style={{ color: palette.fg.DEFAULT, fontSize: 18, fontWeight: '700' }}>Something went wrong</Text>
       <Text selectable style={{ color: palette.pain.DEFAULT, fontSize: 14 }}>{error.message}</Text>
+      {/* On screen, so a screenshot is enough to find the build. */}
+      {appVersion ? <Text selectable style={{ color: palette.fg.muted, fontSize: 12 }}>{appVersion}</Text> : null}
       <Text selectable style={{ color: palette.fg.faint, fontSize: 11 }}>{(error.stack ?? '').split('\n').slice(0, 12).join('\n')}</Text>
       <Pressable onPress={retry} accessibilityRole="button" style={{ marginTop: 8, padding: 12, borderRadius: 10, backgroundColor: palette.ink['800'] }}>
         <Text style={{ color: palette.fg.DEFAULT, textAlign: 'center', fontWeight: '600' }}>Try again</Text>

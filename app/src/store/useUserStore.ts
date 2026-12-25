@@ -6,6 +6,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { addLevel, addSession } from './history';
 import { migrateUserState } from './migrate';
 import type { Dosage, ExerciseId, SkillId, StructureId, TrackLevelNo } from '@/domain/schema';
 
@@ -51,6 +52,8 @@ export interface LoggedSet {
  *  Train track (tr_…) or Train-tab kind (tk_…) ID. */
 export interface SessionLog {
   sourceId: string;
+  /** Its name at the time ("Pike & Hamstrings · Level 2"): routines get renamed and deleted, levels change. */
+  title?: string;
   completedAt: number;
   seconds: number;
   /** 0–10, asked at the start and the end (both optional). */
@@ -59,6 +62,8 @@ export interface SessionLog {
   /** Session effort, 1–10 (optional). */
   rpe?: number;
   sets?: LoggedSet[];
+  /** How many sets the session had — more than `sets` when it was ended early. */
+  of?: number;
 }
 
 /** Where a trainee stands on a Train track (keyed by track ID). */
@@ -70,6 +75,14 @@ export interface TrackProgress {
   testedAt?: number;
 }
 
+/** A level on a Train track, as it was set — the points of its graph. */
+export interface LevelEntry {
+  at: number;
+  level: TrackLevelNo;
+  /** Placed by the self-test; false when picked by hand (by starting that level). */
+  tested: boolean;
+}
+
 /** What `annotateSession` may fill in after a session is logged. */
 export type SessionNotes = Pick<SessionLog, 'painBefore' | 'painAfter' | 'rpe'>;
 
@@ -79,6 +92,7 @@ interface UserState {
   recent: StructureId[];
   routines: Routine[];
   activeRoutineId: string | null;
+  /** Finished sessions, newest first (how many: src/store/history.ts). */
   sessions: SessionLog[];
   /** Latest finished check per subject (a structure or pain-zone ID). */
   checks: Record<string, SavedCheck>;
@@ -86,6 +100,8 @@ interface UserState {
   checkHistory: Record<string, SavedCheck[]>;
   /** Train tab: the trainee's level on each track they've tested or picked. */
   trackLevels: Record<string, TrackProgress>;
+  /** Every level set on those tracks over time, oldest first. */
+  levelHistory: Record<string, LevelEntry[]>;
 
   setHasHydrated: () => void;
   toggleFavorite: (id: StructureId) => void;
@@ -95,10 +111,12 @@ interface UserState {
   addToRoutine: (exerciseId: ExerciseId, opts?: Pick<RoutineItem, 'dosage' | 'source'>) => void;
   removeFromRoutine: (routineId: string, exerciseId: ExerciseId) => void;
   deleteRoutine: (routineId: string) => void;
-  /** Logs a finished session; returns its `completedAt` (the key for `annotateSession`). */
-  logSession: (sourceId: string, seconds: number, details?: Pick<SessionLog, 'painBefore' | 'sets'>) => number;
+  /** Logs a finished session, now or at an earlier time `at`; returns its `completedAt` (its key below). */
+  logSession: (sourceId: string, seconds: number, details?: Pick<SessionLog, 'title' | 'painBefore' | 'sets' | 'of'>, at?: number) => number;
   /** Adds notes (pain after, RPE…) to a logged session, found by its `completedAt`. */
   annotateSession: (completedAt: number, notes: SessionNotes) => void;
+  /** Removes one session from the history. */
+  deleteSession: (completedAt: number) => void;
   saveCheck: (subjectId: string, answers: Record<string, string>) => void;
   deleteCheck: (subjectId: string) => void;
   /** Sets a track level — `fromTest` when the self-test placed it (starts the retest clock). */
@@ -106,10 +124,9 @@ interface UserState {
 }
 
 const RECENT_LIMIT = 12;
-const SESSION_LIMIT = 60;
 const CHECK_HISTORY_LIMIT = 10;
-/** Persisted-state version: 1 = original · 2 = session details + check history · 3 = Train track levels. */
-export const STORE_VERSION = 3;
+/** Persisted-state version: 1 = original · 2 = session details + check history · 3 = Train track levels · 4 = level history. */
+export const STORE_VERSION = 4;
 const DEFAULT_ROUTINE_NAME = 'My Prehab';
 
 const newId = (): string => `rt_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
@@ -126,6 +143,7 @@ export const useUserStore = create<UserState>()(
       checks: {},
       checkHistory: {},
       trackLevels: {},
+      levelHistory: {},
 
       setHasHydrated: () => set({ hasHydrated: true }),
 
@@ -179,23 +197,18 @@ export const useUserStore = create<UserState>()(
           };
         }),
 
-      logSession: (sourceId, seconds, details) => {
-        // Unique key even for two sessions finished within the same millisecond.
-        const last = get().sessions[0]?.completedAt ?? 0;
-        const completedAt = Math.max(Date.now(), last + 1);
-        set((s) => ({
-          sessions: [
-            {
-              sourceId,
-              completedAt,
-              seconds: Math.round(seconds),
-              ...(details?.painBefore !== undefined ? { painBefore: clampScore(details.painBefore, 0, 10) } : {}),
-              ...(details?.sets?.length ? { sets: details.sets } : {}),
-            },
-            ...s.sessions,
-          ].slice(0, SESSION_LIMIT),
-        }));
-        return completedAt;
+      logSession: (sourceId, seconds, details, at = Date.now()) => {
+        const { sessions, key } = addSession(get().sessions, {
+          sourceId,
+          ...(details?.title ? { title: details.title } : {}),
+          completedAt: at,
+          seconds: Math.round(seconds),
+          ...(details?.painBefore !== undefined ? { painBefore: clampScore(details.painBefore, 0, 10) } : {}),
+          ...(details?.sets?.length ? { sets: details.sets } : {}),
+          ...(details?.of ? { of: details.of } : {}),
+        });
+        set({ sessions });
+        return key;
       },
 
       annotateSession: (completedAt, notes) =>
@@ -211,6 +224,8 @@ export const useUserStore = create<UserState>()(
                 },
           ),
         })),
+
+      deleteSession: (completedAt) => set((s) => ({ sessions: s.sessions.filter((x) => x.completedAt !== completedAt) })),
 
       saveCheck: (subjectId, answers) =>
         set((s) => {
@@ -236,6 +251,7 @@ export const useUserStore = create<UserState>()(
           const testedAt = fromTest ? now : s.trackLevels[trackId]?.testedAt;
           return {
             trackLevels: { ...s.trackLevels, [trackId]: { level, updatedAt: now, ...(testedAt !== undefined ? { testedAt } : {}) } },
+            levelHistory: { ...s.levelHistory, [trackId]: addLevel(s.levelHistory[trackId] ?? [], { at: now, level, tested: fromTest }) },
           };
         }),
     }),
@@ -244,7 +260,7 @@ export const useUserStore = create<UserState>()(
       version: STORE_VERSION,
       storage: createJSONStorage(() => AsyncStorage),
       migrate: (persisted, version) => migrateUserState(persisted, version),
-      partialize: ({ favorites, recent, routines, activeRoutineId, sessions, checks, checkHistory, trackLevels }) => ({
+      partialize: ({ favorites, recent, routines, activeRoutineId, sessions, checks, checkHistory, trackLevels, levelHistory }) => ({
         favorites,
         recent,
         routines,
@@ -253,6 +269,7 @@ export const useUserStore = create<UserState>()(
         checks,
         checkHistory,
         trackLevels,
+        levelHistory,
       }),
       // The callback receives the rehydrated state (actions included) — no self-reference to the store.
       onRehydrateStorage: () => (state) => state?.setHasHydrated(),

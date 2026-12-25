@@ -17,9 +17,9 @@ import type { Exercise, ExerciseCategory } from '@/domain/schema';
 import { cx } from '@/lib/cx';
 import { formatAmount, formatDosage, since } from '@/lib/format';
 import { doneFeedback, tapFeedback, tickFeedback } from '@/lib/haptics';
-import { goBack } from '@/lib/navigation';
+import { goBack, openProgress } from '@/lib/navigation';
 import { useBackPress } from '@/lib/useBackPress';
-import { dropSession, keepSession, savedSessionFor, useSavesReady } from '@/store/useSavedSessions';
+import { dropSession, keepSession, logSavedSession, savedSessionFor, useSavesReady } from '@/store/useSavedSessions';
 import { useUserStore, type LoggedSet } from '@/store/useUserStore';
 import { categoryLabel, categoryTone, palette, toneClass, toneHex } from '@/theme/semantic';
 import {
@@ -37,7 +37,7 @@ import {
   type SessionStep,
   type WorkStep,
 } from './buildSession';
-import { fromSaved, placeIn, toSaved, type SessionProgress } from './savedSession';
+import { fromSaved, placeIn, toSaved, type SavedSession, type SessionProgress } from './savedSession';
 
 interface Source {
   title: string;
@@ -230,10 +230,20 @@ function Session({ id, resume }: { id: string; resume: boolean }) {
       </View>
     );
   }
-  return <Player id={id} source={source} steps={steps} from={choice === 'continue' ? from : null} />;
+  return <Player id={id} source={source} steps={steps} from={choice === 'continue' ? from : null} replaces={choice === 'fresh' ? saved : null} />;
 }
 
-function Player({ id, source, steps, from }: { id: string; source: Source; steps: SessionStep[]; from: SessionProgress | null }) {
+interface PlayerProps {
+  id: string;
+  source: Source;
+  steps: SessionStep[];
+  /** Continue from here. */
+  from: SessionProgress | null;
+  /** The saved session this run was started over: it goes into the history once this run has a step of its own. */
+  replaces: SavedSession | null;
+}
+
+function Player({ id, source, steps, from, replaces }: PlayerProps) {
   const insets = useSafeAreaInsets();
   const logSession = useUserStore((s) => s.logSession);
   const annotateSession = useUserStore((s) => s.annotateSession);
@@ -265,6 +275,7 @@ function Player({ id, source, steps, from }: { id: string; source: Source; steps
       askedAt: 0,
       /** The trainee chose to leave: the screen is closing, nothing more to save. */
       left: false,
+      replaces,
     };
   });
   const [notes, setNotes] = useState<{ painBefore?: number; painAfter?: number; rpe?: number }>({ painBefore: from?.painBefore });
@@ -298,9 +309,14 @@ function Player({ id, source, steps, from }: { id: string; source: Source; steps
   /** Time trained so far, pauses left out. */
   const trainedSeconds = () => ((st.finishedAt ?? st.pausedAt ?? Date.now()) - st.startedAt) / 1000;
 
+  const workTotal = steps.filter((s) => s.kind === 'work').length;
+  const setsDone = () => [...st.logged.values()].filter((x) => !x.skipped).length;
+
   /** Saves the session as it stands, once there is a step to save. */
   const save = () => {
     if (st.finishedAt !== null || st.left || !st.logged.size) return;
+    if (st.replaces) logSavedSession(st.replaces);
+    st.replaces = null;
     keepSession(
       toSaved({ id, title: source.title }, steps, { index: st.index, logged: st.logged, seconds: trainedSeconds(), painBefore: st.painBefore }, Date.now()),
     );
@@ -310,7 +326,8 @@ function Player({ id, source, steps, from }: { id: string; source: Source; steps
     if (next >= steps.length) {
       st.finishedAt = st.pausedAt ?? Date.now();
       const sets = [...st.logged.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
-      st.logKey = logSession(id, trainedSeconds(), { painBefore: st.painBefore, sets });
+      if (st.replaces) logSavedSession(st.replaces);
+      st.logKey = logSession(id, trainedSeconds(), { title: source.title, painBefore: st.painBefore, sets, of: workTotal });
       dropSession(id);
       doneFeedback();
       AccessibilityInfo.announceForAccessibility('Session complete');
@@ -399,8 +416,8 @@ function Player({ id, source, steps, from }: { id: string; source: Source; steps
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** The back button, and Android's Back (its button or an edge swipe): never closes a session without asking. */
-  const confirmLeave = () => {
+  /** Asks with the clock stopped. "Keep going" — or closing the question — goes on as before (`stay`). */
+  const ask = (title: string, message: string, buttons: (stay: () => void) => Parameters<typeof Alert.alert>[2]) => {
     const now = Date.now();
     if (now - st.askedAt < 600) return; // a second Back before the question is up
     st.askedAt = now;
@@ -409,6 +426,11 @@ function Player({ id, source, steps, from }: { id: string; source: Source; steps
     const stay = () => {
       if (!wasPaused) resume();
     };
+    Alert.alert(title, message, buttons(stay), { cancelable: true, onDismiss: stay });
+  };
+
+  /** The back button, and Android's Back (its button or an edge swipe): never closes a session without asking. */
+  const confirmLeave = () => {
     const leave = (how: 'save' | 'discard' | 'nothing to save') => {
       if (how === 'save') save();
       if (how === 'discard') dropSession(id);
@@ -418,28 +440,24 @@ function Player({ id, source, steps, from }: { id: string; source: Source; steps
     const { at, of } = placeIn(steps, st.index);
     // Android shows at most three buttons, the last one as the main action.
     if (st.logged.size) {
-      Alert.alert(
-        'Leave the session?',
-        `You’re at step ${at} of ${of}. Save it to continue from here later — it waits in Train and My Routines.`,
-        [
-          { text: 'Discard', style: 'destructive', onPress: () => leave('discard') },
-          { text: 'Keep going', style: 'cancel', onPress: stay },
-          { text: 'Save & leave', onPress: () => leave('save') },
-        ],
-        { cancelable: true, onDismiss: stay },
-      );
+      ask('Leave the session?', `You’re at step ${at} of ${of}. Save it to continue from here later — it waits in Train and My Routines.`, (stay) => [
+        { text: 'Discard', style: 'destructive', onPress: () => leave('discard') },
+        { text: 'Keep going', style: 'cancel', onPress: stay },
+        { text: 'Save & leave', onPress: () => leave('save') },
+      ]);
     } else {
-      Alert.alert(
-        'Leave the session?',
-        'No step is done yet, so there’s nothing to save.',
-        [
-          { text: 'Keep going', style: 'cancel', onPress: stay },
-          { text: 'Leave', onPress: () => leave('nothing to save') },
-        ],
-        { cancelable: true, onDismiss: stay },
-      );
+      ask('Leave the session?', 'No step is done yet, so there’s nothing to save.', (stay) => [
+        { text: 'Keep going', style: 'cancel', onPress: stay },
+        { text: 'Leave', onPress: () => leave('nothing to save') },
+      ]);
     }
   };
+  /** Ends the session early: the finish screen (pain after, effort), with what was done logged. */
+  const confirmFinish = () =>
+    ask('Finish the session here?', `${setsDone()} of ${workTotal} sets done. They go into your history and graphs.`, (stay) => [
+      { text: 'Keep going', style: 'cancel', onPress: stay },
+      { text: 'Finish', onPress: () => goTo(steps.length, false) },
+    ]);
   useBackPress(() => {
     if (finished) return false;
     confirmLeave();
@@ -448,6 +466,7 @@ function Player({ id, source, steps, from }: { id: string; source: Source; steps
 
   if (finished) {
     const minutes = formatMinutes(trainedSeconds());
+    const done = setsDone();
     return (
       <View className="flex-1 items-center justify-center gap-5 bg-ink-950 px-6" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
         <View className="h-20 w-20 items-center justify-center rounded-full bg-mob/15">
@@ -457,7 +476,7 @@ function Player({ id, source, steps, from }: { id: string; source: Source; steps
           Session complete
         </Text>
         <Text className="text-center text-sm text-fg-muted">
-          {source.title} · {minutes} · {source.items.length} exercise{source.items.length === 1 ? '' : 's'}
+          {source.title} · {minutes} · {done < workTotal ? `${done} of ${workTotal}` : done} set{workTotal === 1 ? '' : 's'}
         </Text>
         <Text className="text-center text-xs leading-4 text-fg-faint">
           Re-test a stiff or sore spot now — the change right after release is the best sign you worked the right place.
@@ -488,9 +507,18 @@ function Player({ id, source, steps, from }: { id: string; source: Source; steps
             {notes.painAfter > st.painBefore ? ' · worse: ease off the dose next time, and redo the check if it keeps rising.' : notes.painAfter < st.painBefore ? ' · better.' : ' · no change.'}
           </Text>
         ) : null}
-        <Pressable onPress={goBack} accessibilityRole="button" className="mt-2 rounded-full bg-stab px-8 py-3 active:opacity-80">
-          <Text className="text-base font-bold text-ink-950">Done</Text>
-        </Pressable>
+        <View className="mt-2 flex-row items-center gap-3">
+          <Pressable
+            onPress={() => openProgress({ replace: true })}
+            accessibilityRole="button"
+            className="rounded-full border border-ink-600 px-5 py-3 active:opacity-70"
+          >
+            <Text className="text-base font-semibold text-fg-muted">See your progress</Text>
+          </Pressable>
+          <Pressable onPress={goBack} accessibilityRole="button" className="rounded-full bg-stab px-8 py-3 active:opacity-80">
+            <Text className="text-base font-bold text-ink-950">Done</Text>
+          </Pressable>
+        </View>
       </View>
     );
   }
@@ -503,9 +531,22 @@ function Player({ id, source, steps, from }: { id: string; source: Source; steps
   const exercise = anatomy.exercise(step.exerciseId) as Exercise;
   const left = sessionSeconds(steps, st.index + 1) + (remaining ?? stepSeconds(step));
   const workIndex = steps.slice(0, st.index + 1).filter((s) => s.kind === 'work').length;
-  const workTotal = steps.filter((s) => s.kind === 'work').length;
   const nextWork = step.kind === 'rest' ? (steps.slice(st.index + 1).find((s) => s.kind === 'work') as WorkStep | undefined) : undefined;
   const tone = toneOf(exercise.category);
+  // A hold let go early: "Done at 14 s" logs the time really held (skipping it would leave it out of the graphs).
+  const heldReps = step.kind === 'work' && step.mode === 'cycle' ? Math.min(step.reps, Math.floor(elapsed / (step.hold + step.relax))) : 0;
+  const early =
+    step.kind !== 'work' || exercise.category === 'release'
+      ? null
+      : step.mode === 'timer' && elapsed >= 3
+        ? `Done at ${Math.round(elapsed)} s`
+        : step.mode === 'cycle' && heldReps > 0
+          ? `Done after ${heldReps}`
+          : null;
+  const doneEarly = () => {
+    record('done');
+    goTo(st.index + 1, false);
+  };
 
   return (
     <View className="flex-1 bg-ink-950">
@@ -606,18 +647,25 @@ function Player({ id, source, steps, from }: { id: string; source: Source; steps
           />
         </View>
         {total !== null && step.kind === 'work' ? (
-          <Pressable
-            onPress={() => {
-              st.extra += 15;
-              tapFeedback();
-              rerender();
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Add 15 seconds"
-            className="self-center rounded-full border border-ink-600 px-4 py-2 active:opacity-70"
-          >
-            <Text className="text-xs font-semibold text-fg-muted">+15 s</Text>
-          </Pressable>
+          <View className="flex-row justify-center gap-2.5">
+            <Pressable
+              onPress={() => {
+                st.extra += 15;
+                tapFeedback();
+                rerender();
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Add 15 seconds"
+              className="rounded-full border border-ink-600 px-4 py-2 active:opacity-70"
+            >
+              <Text className="text-xs font-semibold text-fg-muted">+15 s</Text>
+            </Pressable>
+            {early ? (
+              <Pressable onPress={doneEarly} hitSlop={6} accessibilityRole="button" className="rounded-full border border-ink-600 px-4 py-2 active:opacity-70">
+                <Text className="text-xs font-semibold tabular-nums text-fg-muted">{early}</Text>
+              </Pressable>
+            ) : null}
+          </View>
         ) : null}
         {paused ? (
           <Text className="text-center text-xs font-semibold text-caution">{st.waiting ? 'Welcome back — press play when you’re ready' : 'Paused'}</Text>
@@ -646,6 +694,13 @@ function Player({ id, source, steps, from }: { id: string; source: Source; steps
               </View>
             ))}
           </View>
+        ) : null}
+
+        {st.logged.size ? (
+          <Pressable onPress={confirmFinish} hitSlop={6} accessibilityRole="button" className="flex-row items-center justify-center gap-1.5 py-2 active:opacity-70">
+            <Icon name="flag-outline" size={14} color={palette.fg.faint} />
+            <Text className="text-xs font-semibold text-fg-faint">Finish here</Text>
+          </Pressable>
         ) : null}
       </ScrollView>
     </View>

@@ -1,16 +1,27 @@
-# Calisthenics Anatomy — milestone 7: a real human in the demos, 22 Train tracks
+# Calisthenics Anatomy 1.1 — a real human in the demos, 22 Train tracks, progress over time
 
 Trigger points, referred pain, kinetic chains, strengthening and skill prehab for calisthenics athletes, on an
 interactive 3D body covering head to ankle. A guided check now works out **which** of the possible causes is yours —
 movements with demonstrations, pressing the trigger points, a self-test for every driver — and builds a plan from
 what tested positive. The **Train** tab adds graded flexibility, isometric and strength tracks: a one-minute self-test
 puts you at level 1–3 and the level decides the exercises. Every drill and test is animated — in 3D, by a real human
-body — any plan plays set by set, and the 3D body map can be swapped for the Z-Anatomy atlas.
+body — any plan plays set by set, **Progress** graphs what the sets add up to, and the 3D body map can be swapped for
+the Z-Anatomy atlas.
 Expo · TypeScript · Expo Router · NativeWind v4 · three.js on expo-gl · react-native-svg · Zustand (offline-first).
 
 ![Preview](docs/screenshots/preview-grid.png)
 
-## What's new in milestone 7 — the human demo body and many more exercises
+## What's new in 1.1 — progress over time, and a number on every build
+
+| | Deliverable | Where |
+|---|---|---|
+| Progress | **Graphs over 30 days, 90 days or all time**, from Train, My Routines or the end of a session: *Exercises* (holds and reps, one point per training day — best set or whole day, right and left as two lines when they differ), *Pain* (before and after training, for everything or one programme, and what training does to it on average) and *Levels* (every test on every Train track, and each level picked by hand). Tap or slide on a graph to read a day | `src/features/progress/`, `src/components/charts/` |
+| History | Every session by month, set by set, with pain, effort and reps in reserve; one can be deleted, and leaves the graphs with it. Room for 500 sessions (it was 60) | `src/features/progress/components/HistoryTab.tsx`, `src/store/history.ts` |
+| What counts | **Real numbers, and no lost work**: *Done at 14 s* logs a hold let go early (it used to count as skipped); *Finish here* ends a session early and logs what was done; a saved session that isn't continued goes into the history — by hand (*Log it*), after 7 days, on *Start over*, or when its routine is deleted | `src/features/session/SessionScreen.tsx`, `src/store/useSavedSessions.ts` |
+| Build numbers | **Every build has its own number** (EAS counts it up). It is at the bottom of Progress, on the error screen and in every crash report, so a crash leads to one build | `eas.json`, `src/lib/appInfo.ts` |
+| Saved data | Store **version 4** keeps every level over time; the graphs start from the sessions and levels already on the phone | `src/store/useUserStore.ts`, `src/store/migrate.ts` |
+
+## Milestone 7 — the human demo body and many more exercises
 
 | | Deliverable | Where |
 |---|---|---|
@@ -99,6 +110,9 @@ written into `app.json`, the keystore is kept in your Expo account). The Free pl
 builds a month in a low-priority queue. When it finishes, open the link (or scan the QR code) on the phone, allow
 the browser to install apps, and install. No Expo Go needed — the app is standalone and works offline.
 
+- **Updating:** install the new .apk over the old one; everything saved stays. Every build gets the next build number
+  (`autoIncrement` in `eas.json`; EAS keeps the count), and Android refuses an .apk with a lower number than the
+  installed one. Uninstalling first would get around that, but deletes everything the app saved.
 - **Google Play:** `npx eas-cli@latest build -p android --profile production` (an .aab), then
   `npx eas-cli@latest submit -p android`.
 - **iPhone:** needs a paid Apple Developer account. `npx eas-cli@latest device:create` registers your iPhone, then
@@ -115,7 +129,7 @@ Manual install:
 npx expo install expo-router expo-linking expo-constants expo-status-bar expo-haptics \
   react-native-screens react-native-safe-area-context react-native-svg \
   react-native-reanimated react-native-worklets expo-gl expo-keep-awake expo-asset expo-file-system \
-  @react-native-async-storage/async-storage @expo/vector-icons
+  @react-native-async-storage/async-storage @expo/vector-icons expo-observe expo-application
 npx expo install babel-preset-expo -- --save-dev
 npm install nativewind@^4.2.7 zustand three@^0.187.0
 npm install --save-dev tailwindcss@^3.4.17 prettier-plugin-tailwindcss@^0.5.11 tsx @types/three@^0.187.0 @types/node
@@ -132,6 +146,7 @@ npm pkg set main=expo-router/entry
 | `npm run check:3d` | pack round-trip, picking smoke test, zone heat coverage, timings |
 | `npm run check:demos` | every drill, self-test and movement question has a demo; every demo solves over its whole loop — nothing through the floor, planted hands and feet stay put, cues fit |
 | `npm run check:session` | every drill, skill routine, Strengthen card and Train level expands into a sane set-by-set session and continues from any step; check rules; saved-data migration |
+| `npm run check:progress` | history and graphs: days and ranges across time zones, what counts as a result, pain, levels, limits (a full history fits the phone's storage), axes, saved-data migration |
 | `npm run check:checks` | the guided check: scripted answer sets land where they should (source, drivers, plan, red-flag stops, assess-first), and every muscle, joint and pain zone runs to a result with no repeated question and a plan under 25 min |
 | `npm run demo:sheets` | contact sheets of the demos (key poses + cues) as SVG, PNG too if `rsvg-convert` is installed; `-- pv_,as_` for the check's |
 | `npm run import:atlas -- <dir>` | import a Blender export of Z-Anatomy (see `tools/atlas/README.md`); `-- --remove` goes back to the built-in body |
@@ -170,6 +185,10 @@ npm pkg set main=expo-router/entry
   shows what failing looks like — the blade's inner edge lifting off the ribs, in amber.
 - **My Routines → Start:** the same player for your own routine, ordered release → mobility → stability. The card
   then shows when you last finished it.
+- **Any session → *Finish here* → *See your progress*:** what you did is on the graphs: today's holds and reps, pain
+  before and after. *Whole day* adds the sets up; *History* opens the session set by set.
+- **Train → Progress → Levels:** each tested track's level over time. Tap a track to retest it and come back: the new
+  test is on the graph.
 - **In a session → swipe from the edge → Save & leave:** a *Continue* card appears on Train and My Routines and opens
   the same set. Close the app in the middle of a session instead, and the card is there too.
 - **Body Map → Explore → Back → tap the top of the shoulder blade:** the trapezius (or the back of the deltoid)
@@ -196,14 +215,14 @@ picture, `npm run demo:sheets -- <id-fragment>` writes contact sheets of the key
 
 ## Verification status
 
-Type-checks strictly; `validate:data`, `check:3d`, `check:demos`, `check:session`, `check:checks` and `check:atlas`
-pass with 0 errors. Screens were rendered from the real components in headless Chrome (the 3D views through a WebGL2
+Type-checks strictly; `validate:data`, `check:3d`, `check:demos`, `check:session`, `check:progress`, `check:checks` and
+`check:atlas` pass with 0 errors. Screens were rendered from the real components in headless Chrome (the 3D views through a WebGL2
 stand-in that runs the app's own shaders, picking and packed scene), and a phone-size browser test played demos, ran a
 full guided session, a Strengthen session and a complete “Find your cause” check — Back, every stage, the result, its
 plan as a session, the marks on the Chain tab, and the check from a body-map pain area — the Train tab (level test,
-your level saved, switching levels, a level session and today's session), and used the demo player:
-drag to turn, the view buttons, freezing on a step, half speed and full screen (that test harness is not part of this
-kit). The atlas pipeline was run end to end on
+your level saved, switching levels, a level session and today's session), used the demo player:
+drag to turn, the view buttons, freezing on a step, half speed and full screen, left and continued sessions, and read
+every graph on months of made-up training (that test harness is not part of this kit). The atlas pipeline was run end to end on
 a synthetic atlas, including loading it in the app; **the real Z-Anatomy file could not be downloaded in the build
 environment**, so the Blender exporter has only been syntax-checked — read the import report on your first run.
 The Android build (EAS) has been installed and run on a phone; iOS hasn't been tried. Watch the demo frame rate on

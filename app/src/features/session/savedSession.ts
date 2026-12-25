@@ -30,7 +30,7 @@ export interface SavedSession {
   left: number;
 }
 
-/** Older saves are no longer offered: by then it's a new workout. */
+/** Older saves are no longer offered: by then it's a new workout. What was done moves into the history. */
 export const SAVED_MAX_AGE_DAYS = 7;
 
 const keyOf = (s: SetRef): string => `${s.exerciseId}|${s.side ?? ''}|${s.n}`;
@@ -87,16 +87,17 @@ export function fromSaved(saved: SavedSession, steps: SessionStep[]): { index: n
   return { index, logged };
 }
 
-/** The saves still worth offering — well-formed and recent — newest first. */
-export function usableSaves(saved: Readonly<Record<string, SavedSession>> | null | undefined, now: number): SavedSession[] {
+type Saves = Readonly<Record<string, SavedSession>> | null | undefined;
+
+/** The well-formed saves, newest first. */
+export function validSaves(saved: Saves): SavedSession[] {
   return Object.values(saved ?? {})
-    .filter(
-      (s) =>
-        !!s &&
-        typeof s.sourceId === 'string' &&
-        Array.isArray(s.sets) &&
-        typeof s.next?.exerciseId === 'string' &&
-        now - s.savedAt < SAVED_MAX_AGE_DAYS * 86_400_000,
-    )
+    .filter((s) => !!s && typeof s.sourceId === 'string' && typeof s.savedAt === 'number' && Array.isArray(s.sets) && typeof s.next?.exerciseId === 'string')
     .sort((a, b) => b.savedAt - a.savedAt);
 }
+const isExpired = (s: SavedSession, now: number): boolean => now - s.savedAt >= SAVED_MAX_AGE_DAYS * 86_400_000;
+
+/** The saves still worth offering. */
+export const usableSaves = (saved: Saves, now: number): SavedSession[] => validSaves(saved).filter((s) => !isExpired(s, now));
+/** The ones too old to continue. */
+export const expiredSaves = (saved: Saves, now: number): SavedSession[] => validSaves(saved).filter((s) => isExpired(s, now));

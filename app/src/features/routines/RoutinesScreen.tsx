@@ -8,12 +8,13 @@ import { ExerciseCard } from '@/components/exercise/ExerciseCard';
 import { Card, EmptyState, Icon, IconButton } from '@/components/ui/primitives';
 import { anatomy } from '@/data';
 import type { ExerciseCategory } from '@/domain/schema';
+import { ProgressButton } from '@/features/progress/ProgressButton';
 import { SavedSessions } from '@/features/session/SavedSessions';
 import { buildSession, formatMinutes, sessionSeconds } from '@/features/session/buildSession';
 import { cx } from '@/lib/cx';
 import { ago } from '@/lib/format';
 import { startSession } from '@/lib/navigation';
-import { dropSession } from '@/store/useSavedSessions';
+import { logSavedSession, savedSessionFor } from '@/store/useSavedSessions';
 import { useLastSession, useUserStore, type Routine } from '@/store/useUserStore';
 import { categoryLabel, categoryTone, palette, toneClass } from '@/theme/semantic';
 
@@ -28,9 +29,12 @@ export default function RoutinesScreen() {
     <View className="flex-1 bg-ink-950">
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 32, paddingHorizontal: 16, gap: 16 }}>
         <View className="gap-1">
-          <Text accessibilityRole="header" className="text-3xl font-bold tracking-tight text-fg">
-            My Routines
-          </Text>
+          <View className="flex-row items-center justify-between">
+            <Text accessibilityRole="header" className="text-3xl font-bold tracking-tight text-fg">
+              My Routines
+            </Text>
+            <ProgressButton />
+          </View>
           <Text className="text-sm text-fg-faint">Saved on this device — works offline in the gym.</Text>
         </View>
         <SavedSessions />
@@ -64,8 +68,10 @@ function RoutineCard({ routine }: { routine: Routine }) {
         text: 'Delete',
         style: 'destructive',
         onPress: () => {
+          // Nothing left to continue: what was done of a session left before the end goes into the history.
+          const saved = savedSessionFor(routine.id);
+          if (saved) logSavedSession(saved);
           deleteRoutine(routine.id);
-          dropSession(routine.id); // nothing left to continue
         },
       },
     ]);

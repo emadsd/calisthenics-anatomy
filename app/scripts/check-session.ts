@@ -18,7 +18,7 @@ import {
   type SessionItem,
   type SessionStep,
 } from '../src/features/session/buildSession';
-import { SAVED_MAX_AGE_DAYS, fromSaved, placeIn, toSaved, usableSaves, type SavedSession } from '../src/features/session/savedSession';
+import { SAVED_MAX_AGE_DAYS, expiredSaves, fromSaved, placeIn, toSaved, usableSaves, type SavedSession } from '../src/features/session/savedSession';
 import { migrateUserState } from '../src/store/migrate';
 import type { LoggedSet } from '../src/store/useUserStore';
 
@@ -226,7 +226,7 @@ console.log(`  Strengthen: ${strengthSessions} muscles can start a session · lo
   console.log(`  Check rules: ${flags} red flags · ${dataset.conditions.filter((c) => c.assessFirst).length} assess-first conditions · ${swaps} swaps`);
 }
 
-// ── Saved-state migration (v1 → v2 → v3) ─────────────────────────────────────────────────
+// ── Saved-state migration (v1 → v2 → v3; v4 is in check-progress.ts) ─────────────────────
 {
   const v1 = {
     favorites: ['mus_supraspinatus'],
@@ -290,9 +290,10 @@ console.log(`  Strengthen: ${strengthSessions} muscles can start a session · lo
   const old = { ...saved, sourceId: 'rt_old', savedAt: now - SAVED_MAX_AGE_DAYS * day - 1 };
   const fresh = { ...saved, sourceId: 'rt_fresh', savedAt: now - 2 * day };
   const newest = { ...saved, sourceId: 'rt_new', savedAt: now - 1 };
-  const list = usableSaves({ rt_old: old, rt_fresh: fresh, rt_new: newest, bad: null, worse: { sourceId: 'x' }, worst: 'x' } as never, now);
-  check(list.map((x) => x.sourceId).join() === 'rt_new,rt_fresh', 'saves: newest first, without the expired and the malformed');
-  check(usableSaves(null, now).length === 0 && usableSaves(undefined, now).length === 0, 'saves: nothing stored is an empty list');
+  const stored = { rt_old: old, rt_fresh: fresh, rt_new: newest, bad: null, worse: { sourceId: 'x' }, worst: 'x' } as never;
+  check(usableSaves(stored, now).map((x) => x.sourceId).join() === 'rt_new,rt_fresh', 'saves: newest first, without the expired and the malformed');
+  check(expiredSaves(stored, now).map((x) => x.sourceId).join() === 'rt_old', 'saves: the expired ones move on to the history, never the malformed');
+  check(usableSaves(null, now).length === 0 && usableSaves(undefined, now).length === 0 && expiredSaves(null, now).length === 0, 'saves: nothing stored is an empty list');
   console.log(`  Continue: ${continued} places left and picked up again · edited routines · expired and malformed saves`);
 }
 
