@@ -630,6 +630,8 @@ Nothing is installed on the watch. A Connect IQ app could do more, but needs its
   has *default* importance with no sound and a 60 ms buzz (*high* would drop a banner over the session), and each cue
   gets a new ID, as watches buzz for new notifications and not for changed ones. One is up at a time: the handler, which
   Android asks right before showing one, turns away any that was replaced or cleared on its way.
+  Phones that close apps in the background (Xiaomi, Redmi and POCO on HyperOS) also stop Garmin Connect, and with it
+  the cues: the setup steps say to switch on its Autostart and set its Battery saver to *No restrictions*.
 - **A button** arrives as a broadcast without opening the app, and carries the session (`run`) and the step it was for:
   a press on an old cue, on another session's, or the second of two does nothing.
 - **The Kotlin module** only does what needs Android: scan for the Heart Rate service (0x180D), connect, switch on the

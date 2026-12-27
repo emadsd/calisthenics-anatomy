@@ -116,6 +116,7 @@ function BuzzCard() {
           <Steps
             steps={[
               'On the phone: Garmin Connect → Menu → Settings → Notifications → App Notifications → switch on Calisthenics Anatomy. (Another watch: the same in its own app.)',
+              'On a Xiaomi, Redmi or POCO phone: Settings → Apps → Manage apps → Garmin Connect → switch on Autostart, and set Battery saver to No restrictions. Otherwise the phone closes Garmin Connect in the background and the cues stop reaching the watch.',
               'On the watch: hold the middle-left button → Watch Settings → Connectivity → Phone → Notifications → Status: On.',
               'In the same place, choose the longest Timeout: the Done button then stays on the watch’s screen for more of a set.',
               'Recording an activity meanwhile? Then the watch’s Focus Modes decide whether notifications come through.',
