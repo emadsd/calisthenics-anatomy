@@ -631,7 +631,9 @@ Nothing is installed on the watch. A Connect IQ app could do more, but needs its
   gets a new ID, as watches buzz for new notifications and not for changed ones. One is up at a time: the handler, which
   Android asks right before showing one, turns away any that was replaced or cleared on its way.
   Phones that close apps in the background (Xiaomi, Redmi and POCO on HyperOS) also stop Garmin Connect, and with it
-  the cues: the setup steps say to switch on its Autostart and set its Battery saver to *No restrictions*.
+  the cues: the setup steps say to switch on its autostart and set its battery saver to *No restrictions*. Where these are
+  differs between HyperOS versions (App info, Apps → Background autostart, Apps → Permissions), so the steps go by the
+  search in Settings.
 - **A button** arrives as a broadcast without opening the app, and carries the session (`run`) and the step it was for:
   a press on an old cue, on another session's, or the second of two does nothing.
 - **The Kotlin module** only does what needs Android: scan for the Heart Rate service (0x180D), connect, switch on the
@@ -706,7 +708,7 @@ tap a driver for "Possible cause n of N" · mechanism · evidence · self-test �
 |---|---|
 | GitHub Actions (`.github/workflows/ci.yml` in the repo) | on every push to `app/`: builds the app from the kit with `setup.sh` (the same steps as the EAS build) and runs every check below |
 | Crash reporting | `expo-observe`: release builds send uncaught JS errors and native crashes to Expo Observe on their own; `src/lib/report.ts` adds handled ones (the root error screen, a 3D view that couldn't start). Off in Expo Go and the web preview |
-| Build numbers | EAS gives every build the next number (`appVersionSource: remote` + `autoIncrement` in `eas.json`). Crash reports carry it (`appBuildNumber`), and `src/lib/appInfo.ts` shows it at the bottom of Progress and on the error screen: crash → build number → the build on expo.dev → its commit. The version (1.2.0) is set in the repo's `app/app.json` |
+| Build numbers | EAS gives every build the next number (`appVersionSource: remote` + `autoIncrement` in `eas.json`). Crash reports carry it (`appBuildNumber`), and `src/lib/appInfo.ts` shows it at the bottom of Progress and on the error screen: crash → build number → the build on expo.dev → its commit. The version (1.2.1) is set in the repo's `app/app.json` |
 | `npm run typecheck` | strict TypeScript, `noUncheckedIndexedAccess` |
 | `npm run validate:data` | IDs, references, TrP/zone/skill/routine/Train-track rules (as before) **+** every anchor is on a real segment and in range, every structure has a model, every zone has volumes, every structure meshes, every trigger-point X lands on its own muscle, the shipped scene and any imported atlas are not stale, every muscle has a strengthening drill or note, and the check's movement questions and conditions reference real zones, structures, flags and tests (weights −3…3) |
 | `npm run build:scene` | regenerates `src/anatomy3d/generated/scene.ts` (run after editing any 3D data) |
