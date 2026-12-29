@@ -236,6 +236,12 @@ strap = Sensor("HRM 600", "C0:FF:EE:00:00:02", "strap")
 
 def start():
     """The start."""
+    shell("input keyevent KEYCODE_HOME")
+    time.sleep(3)
+    unblock()
+    time.sleep(1)
+    shot("home")  # the phone itself, before the app: whether its own clock is whole
+    say(f"  status bar: {re.findall(r'(?:mFrame|frame)=.*', shell('dumpsys window StatusBar'))[:2]}")
     open_app()
     check(sees("Flexibility", 90), "the app starts")
     time.sleep(3)
@@ -596,7 +602,8 @@ def places():
     shot("exercise-still")
     if named("Play the demonstration"):
         tap("Play the demonstration")
-    check(sees("Pause the demonstration", 10), "a tap plays it")
+    # Its first 3D picture takes this phone, which draws without a graphics chip, up to half a minute.
+    check(sees("Pause the demonstration", 60), "a tap plays it")
     time.sleep(6)
     check(skin(box) > 0.05, "in 3D")
     shot("exercise-plays")
