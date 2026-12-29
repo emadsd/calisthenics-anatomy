@@ -1,11 +1,14 @@
 /** Demos — neck, upper back and arm. Working side = right. */
-import { arms, hang, hooklying, key, kneel, prone, reach, sideLyingR, sitChair, sp, stand } from '../../../demo/poses';
+import { PALM_DOWN, arms, hang, hooklying, key, kneel, prone, reach, sitChair, sp, stand } from '../../../demo/poses';
 import type { DemoSpec } from '../../../demo/types';
 import type { ExerciseId } from '../../../domain/schema';
-import { BENCH_SEAT, UPPER, WALL_BEHIND_BALL, ball, benchUnder, seatedTable, tableUnder, wallLean } from './common';
+import { BENCH_SEAT, UPPER, WALL_BEHIND_BALL, ball, benchUnder, onRoller, seatedTable, tableUnder, wallLean } from './common';
 
-const PRESS_L = (part: Parameters<typeof reach>[0], s: number, deg: number, tool: 'fingers' | 'thumb' | 'palm' = 'fingers') =>
-  reach(part, s, deg, { tool, elbow: 'down' });
+/** The left hand over the ridge of the right shoulder. */
+const PINCH = reach('chest', 0.07, 112, { tool: 'fingers', elbow: 'front' });
+
+/** The left hand across the chest, elbow up: the fingers slide between the ribs and the right arm into the armpit, toward the floor. */
+const INTO_ARMPIT = reach('chest', 0.38, 71, { tool: 'palm', elbow: 'front', grip: 0.34 });
 
 export const upperDemos: Partial<Record<ExerciseId, DemoSpec>> = {
   ex_rel_upper_trap_pinch: {
@@ -14,9 +17,9 @@ export const upperDemos: Partial<Record<ExerciseId, DemoSpec>> = {
     props: [benchUnder()],
     focus: [{ at: sp('chest', 0.07, 112), len: 8, wid: 5 }],
     keys: [
-      key(sitChair({ reachL: PRESS_L('chest', 0.07, 112) }), 1.2, 1.8, 'Pinch the ridge · hold 30–60 s'),
-      key(sitChair({ reachL: PRESS_L('chest', 0.07, 112), neck: { side: -24 } }), 1.6, 0.6, 'Tip the ear away'),
-      key(sitChair({ reachL: PRESS_L('chest', 0.07, 112) }), 1.4, 0.4, 'Back to centre'),
+      key(sitChair({ reachL: PINCH }), 1.2, 1.8, 'Pinch the ridge · hold 30–60 s'),
+      key(sitChair({ reachL: PINCH, neck: { side: -24 } }), 1.6, 0.6, 'Tip the ear away'),
+      key(sitChair({ reachL: PINCH }), 1.4, 0.4, 'Back to centre'),
     ],
   },
 
@@ -37,11 +40,11 @@ export const upperDemos: Partial<Record<ExerciseId, DemoSpec>> = {
     props: [{ kind: 'ball', id: 'balls', at: sp('head', 0.6, 180), r: 3.2, pair: 2.8 }],
     focus: [{ at: sp('head', 0.62, 165), len: 5, wid: 4 }],
     keys: [
-      key(hooklying({ neck: { flex: -6 } }), 1.2, 2, 'Let the head sink onto the balls'),
-      key(hooklying({ neck: { flex: -6 }, nod: 9 }), 1, 0.2, 'Tiny “yes” nods…'),
-      key(hooklying({ neck: { flex: -6 }, nod: -4 }), 1, 0.2, '…2–3 cm'),
-      key(hooklying({ neck: { flex: -6, rot: 12 } }), 1.1, 0.2, 'Tiny “no” turns'),
-      key(hooklying({ neck: { flex: -6, rot: -12 } }), 1.4, 0.2, 'Tiny “no” turns'),
+      key(hooklying({ neck: { flex: 4.5 } }), 1.2, 2, 'Let the head sink onto the balls'),
+      key(hooklying({ neck: { flex: 4.5 }, nod: 9 }), 1, 0.2, 'Tiny “yes” nods…'),
+      key(hooklying({ neck: { flex: 4.5 }, nod: -4 }), 1, 0.2, '…2–3 cm'),
+      key(hooklying({ neck: { flex: 4.5, rot: 12 } }), 1.1, 0.2, 'Tiny “no” turns'),
+      key(hooklying({ neck: { flex: 4.5, rot: -12 } }), 1.4, 0.2, 'Tiny “no” turns'),
     ],
   },
 
@@ -61,47 +64,47 @@ export const upperDemos: Partial<Record<ExerciseId, DemoSpec>> = {
     view: { yaw: 165, elev: 12, crop: [...UPPER] },
     pin: sp('chest', 0.38, 128),
     props: [ball(sp('chest', 0.38, 128)), WALL_BEHIND_BALL],
+    free: ['armR'],
     focus: [{ at: sp('chest', 0.36, 132), len: 9, wid: 5 }],
     keys: [
-      key(stand({ roll: 6, yaw: -12 }), 1.2, 1.6, 'Ball at the back of the armpit · lean in'),
-      key(stand({ roll: 6, yaw: -12, armR: { abd: 168, el: 8, pron: 30 } }), 1.8, 0.4, 'Raise the arm overhead…'),
-      key(stand({ roll: 6, yaw: -12 }), 1.8, 0.4, '…and down'),
+      key(stand({ roll: 4, yaw: -12, armR: { flex: 62, abd: -4, el: 70, pron: 90 } }), 1.2, 1.6, 'Ball at the back of the armpit · lean in'),
+      key(stand({ roll: 4, yaw: -12, armR: { flex: 166, abd: -6, el: 10, pron: 90 } }), 1.8, 0.4, 'Raise the arm overhead…'),
+      key(stand({ roll: 4, yaw: -12, armR: { flex: 62, abd: -4, el: 70, pron: 90 } }), 1.8, 0.4, '…and down'),
     ],
   },
 
   ex_rel_subscapularis_armpit: {
-    view: { yaw: -60, elev: 42, crop: [...UPPER] },
-    focus: [{ at: sp('chest', 0.3, 112), len: 8, wid: 5 }],
+    view: { yaw: -34, elev: 50, crop: [...UPPER] },
+    focus: [{ at: sp('chest', 0.26, 92), len: 10, wid: 9 }],
     keys: [
-      key(hooklying({ armR: { abd: 45, el: 90, rot: 0, pron: 90 }, reachL: reach('chest', 0.3, 108, { tool: 'fingers', elbow: 'front' }) }), 1.2, 1.6, 'Fingertips into the back wall of the armpit · hold'),
-      key(hooklying({ armR: { abd: 45, el: 90, rot: 45, pron: 90 }, reachL: reach('chest', 0.3, 108, { tool: 'fingers', elbow: 'front' }) }), 1.4, 0.3, 'Rotate the forearm back…'),
-      key(hooklying({ armR: { abd: 45, el: 90, rot: -45, pron: 90 }, reachL: reach('chest', 0.3, 108, { tool: 'fingers', elbow: 'front' }) }), 1.8, 0.3, '…and forward'),
+      key(hooklying({ armR: { plane: -9, flex: 0, abd: 70, el: 90, rot: 0, pron: 90 }, reachL: INTO_ARMPIT }), 1.2, 1.6, 'Fingertips into the back wall of the armpit · hold'),
+      key(hooklying({ armR: { plane: -9, flex: 0, abd: 70, el: 90, rot: 45, pron: 90 }, reachL: INTO_ARMPIT }), 1.4, 0.3, 'Rotate the forearm back…'),
+      key(hooklying({ armR: { plane: -9, flex: 0, abd: 70, el: 90, rot: -45, pron: 90 }, reachL: INTO_ARMPIT }), 1.8, 0.3, '…and forward'),
     ],
   },
 
   ex_rel_pec_major_ball: {
-    view: { yaw: -90, elev: 6, crop: [...UPPER] },
+    view: { yaw: -112, elev: 8, crop: [...UPPER] },
     pin: sp('chest', 0.14, 38),
     props: [ball(sp('chest', 0.14, 38)), WALL_BEHIND_BALL],
     focus: [{ at: sp('chest', 0.18, 32), len: 9, wid: 6 }],
     keys: [
-      key(stand({ pitch: 7, armR: { plane: 20, abd: 70, el: 70, rot: 50, pron: 40 } }), 1.2, 1.6, 'Ball below the collarbone · lean in'),
-      key(stand({ pitch: 7, armR: { plane: 20, abd: 135, el: 40, rot: 50, pron: 40 } }), 1.8, 0.4, 'Slide the hand up the wall…'),
-      key(stand({ pitch: 7, armR: { plane: 20, abd: 70, el: 70, rot: 50, pron: 40 } }), 1.8, 0.4, '…and back down — ribs down'),
+      key(stand({ pitch: 5, armR: { plane: 10, abd: 82, el: 96, rot: 84, pron: 90 } }), 1.2, 1.6, 'Ball below the collarbone · lean in'),
+      key(stand({ pitch: 5, armR: { plane: 10, abd: 142, el: 38, rot: 84, pron: 90 } }), 1.8, 0.4, 'Slide the hand up the wall…'),
+      key(stand({ pitch: 5, armR: { plane: 10, abd: 82, el: 96, rot: 84, pron: 90 } }), 1.8, 0.4, '…and back down — ribs down'),
     ],
   },
 
   ex_rel_triceps_roller: {
     view: { yaw: 0, elev: 18 },
-    balance: { a: ['roller'], b: ['pelvis', 'glutes'], axis: 'roll', range: 35 },
     pin: { anchor: 'roll' },
     props: [{ kind: 'roller', id: 'roller', at: { anchor: 'roll' } }],
     focus: [{ at: { anchor: 'roll' }, len: 10, wid: 6 }],
     keys: [
-      key(sideLyingR({ at: { roll: sp('upperArmR', 0.25, 180) }, armR: { abd: 168, rot: 90, el: 10 }, armL: { flex: 30, el: 30 } }), 1.4, 0.3, 'Roll from the armpit…'),
-      key(sideLyingR({ at: { roll: sp('upperArmR', 0.78, 180) }, armR: { abd: 168, rot: 90, el: 10 }, armL: { flex: 30, el: 30 } }), 2.2, 0.3, '…to just above the elbow'),
-      key(sideLyingR({ at: { roll: sp('upperArmR', 0.55, 180) }, armR: { abd: 168, rot: 90, el: 100 }, armL: { flex: 30, el: 30 } }), 1.6, 0.3, 'Pin a spot · bend the elbow'),
-      key(sideLyingR({ at: { roll: sp('upperArmR', 0.55, 180) }, armR: { abd: 168, rot: 90, el: 10 }, armL: { flex: 30, el: 30 } }), 1.6, 0.3, 'and straighten'),
+      key(onRoller(-20.5, -12, { at: { roll: sp('upperArmR', 0.25, 180) }, armR: { flex: 133, abd: 17, rot: -41, el: 10 } }), 1.4, 0.3, 'Roll from the armpit…'),
+      key(onRoller(-22, -2, { at: { roll: sp('upperArmR', 0.78, 180) }, armR: { flex: 135, abd: 11.5, rot: -46, el: 10 } }), 2.2, 0.3, '…to just above the elbow'),
+      key(onRoller(-18.5, -12, { at: { roll: sp('upperArmR', 0.55, 180) }, armR: { flex: 132, abd: 16, rot: -42, el: 100 } }), 1.6, 0.3, 'Pin a spot · bend the elbow'),
+      key(onRoller(-18.5, -12, { at: { roll: sp('upperArmR', 0.55, 180) }, armR: { flex: 132, abd: 16, rot: -42, el: 10 } }), 1.6, 0.3, 'and straighten'),
     ],
   },
 
@@ -119,14 +122,15 @@ export const upperDemos: Partial<Record<ExerciseId, DemoSpec>> = {
   },
 
   ex_rel_forearm_flexors: {
-    view: { yaw: -48, elev: 30, crop: [...UPPER] },
+    view: { yaw: -48, elev: 16, crop: [...UPPER] },
     ...BENCH_SEAT,
     props: [ball(sp('forearmR', 0.25, 0)), tableUnder(['ball']), benchUnder()],
+    free: ['armR'],
     focus: [{ at: sp('forearmR', 0.25, 5), len: 8, wid: 4 }],
     keys: [
       key(seatedTable(170, { reachL: reach('forearmR', 0.3, 180, { tool: 'palm', elbow: 'out' }) }), 1.2, 1.6, 'Palm down on the ball · press · hold 30 s'),
       key(seatedTable(170, { reachL: reach('forearmR', 0.3, 180, { tool: 'palm', elbow: 'out' }), armR: { ext: 35 } }), 1.2, 0.3, 'Lift the hand…'),
-      key(seatedTable(170, { reachL: reach('forearmR', 0.3, 180, { tool: 'palm', elbow: 'out' }), armR: { ext: -35, spread: 1 } }), 1.2, 0.3, '…lower it, spread the fingers'),
+      key(seatedTable(170, { reachL: reach('forearmR', 0.3, 180, { tool: 'palm', elbow: 'out' }), armR: { ext: -20, spread: 1 } }), 1.2, 0.3, '…lower it, spread the fingers'),
     ],
   },
 
@@ -136,20 +140,21 @@ export const upperDemos: Partial<Record<ExerciseId, DemoSpec>> = {
     props: [benchUnder()],
     focus: [{ at: sp('upperArmR', 0.72, 65), len: 8, wid: 4 }],
     keys: [
-      key(sitChair({ armR: { abd: 14, flex: 10, el: 88, pron: 0 }, reachL: reach('upperArmR', 0.72, 65, { tool: 'thumb', elbow: 'down' }) }), 1.2, 1.6, 'Thumb under the biceps, outer side · hold'),
-      key(sitChair({ armR: { abd: 14, flex: 10, el: 15, pron: 0 }, reachL: reach('upperArmR', 0.72, 65, { tool: 'thumb', elbow: 'down' }) }), 1.8, 0.3, 'Straighten the elbow slowly…'),
-      key(sitChair({ armR: { abd: 14, flex: 10, el: 88, pron: 0 }, reachL: reach('upperArmR', 0.72, 65, { tool: 'thumb', elbow: 'down' }) }), 1.6, 0.3, '…and bend'),
+      key(sitChair({ armR: { abd: 14, flex: 16, el: 88, pron: 0 }, reachL: reach('upperArmR', 0.72, 65, { tool: 'thumb', elbow: 'front' }) }), 1.2, 1.6, 'Thumb under the biceps, outer side · hold'),
+      key(sitChair({ armR: { abd: 14, flex: 16, el: 15, pron: 0 }, reachL: reach('upperArmR', 0.72, 65, { tool: 'thumb', elbow: 'front' }) }), 1.8, 0.3, 'Straighten the elbow slowly…'),
+      key(sitChair({ armR: { abd: 14, flex: 16, el: 88, pron: 0 }, reachL: reach('upperArmR', 0.72, 65, { tool: 'thumb', elbow: 'front' }) }), 1.6, 0.3, '…and bend'),
     ],
   },
 
   ex_mob_shoulder_extension_liftoff: {
     view: { yaw: -90, elev: 10 },
     focus: [{ at: sp('upperArmR', 0.15, 10), len: 8, wid: 5 }, { at: sp('chest', 0.25, 40), len: 8, wid: 6 }],
+    rest: ['hands'],
     keys: [
-      key(prone({ neck: { flex: 6 } }, arms({ abd: 8, el: 0, pron: 0, rot: -20 })), 1, 0.4, 'Arms by the sides, palms up'),
-      key(prone({ neck: { flex: 6 } }, arms({ abd: 8, el: 0, pron: 0, rot: -20, pro: -2, elev: -1.5 })), 0.8, 0.2, 'Blades gently back and down'),
-      key(prone({ neck: { flex: 6 } }, arms({ flex: -32, abd: 8, el: 0, pron: 0, rot: -20, pro: -2, elev: -1.5 })), 1.3, 2.4, 'Lift the straight arms · hold 3–5 s'),
-      key(prone({ neck: { flex: 6 } }, arms({ abd: 8, el: 0, pron: 0, rot: -20 })), 1.4, 0.4, 'Lower slowly'),
+      key(prone(arms({ flex: 5, abd: 10, el: 8, pron: 165, rot: 0 })), 1, 0.4, 'Arms by the sides, palms up'),
+      key(prone(arms({ flex: 5, abd: 10, el: 8, pron: 165, rot: 0, pro: -2, elev: -1.5 })), 0.8, 0.2, 'Blades gently back and down'),
+      key(prone(arms({ flex: -32, abd: 10, el: 0, pron: 165, rot: 0, pro: -2, elev: -1.5 })), 1.3, 2.4, 'Lift the straight arms · hold 3–5 s'),
+      key(prone(arms({ flex: 5, abd: 10, el: 8, pron: 165, rot: 0 })), 1.4, 0.4, 'Lower slowly'),
     ],
   },
 
@@ -172,10 +177,10 @@ export const upperDemos: Partial<Record<ExerciseId, DemoSpec>> = {
     props: [{ kind: 'band', from: { joint: 'palms' }, to: { rel: [0, 118, 95] } }],
     focus: [{ at: sp('chest', 0.5, 125), len: 12, wid: 7 }],
     keys: [
-      key(kneel(arms({ flex: 150, abd: 8, el: 0, pron: 90, grip: 0.8 })), 1, 0.3, 'Kneel tall, ribs down'),
-      key(kneel(arms({ flex: 150, abd: 8, el: 0, pron: 90, grip: 0.8, elev: -3 })), 0.6, 0.2, 'Blades down first'),
-      key(kneel(arms({ flex: 4, abd: 8, el: 0, pron: 90, grip: 0.8, elev: -3 })), 1.4, 1, 'Sweep to the hips · squeeze 1 s'),
-      key(kneel(arms({ flex: 150, abd: 8, el: 0, pron: 90, grip: 0.8 })), 2, 0.3, 'Return slowly'),
+      key(kneel(arms({ ...PALM_DOWN, flex: 150, abd: 8, el: 0, grip: 0.8 })), 1, 0.3, 'Kneel tall, ribs down'),
+      key(kneel(arms({ ...PALM_DOWN, flex: 150, abd: 8, el: 0, grip: 0.8, elev: -3 })), 0.6, 0.2, 'Blades down first'),
+      key(kneel(arms({ ...PALM_DOWN, flex: 4, abd: 8, el: 0, grip: 0.8, elev: -3 })), 1.4, 1, 'Sweep to the hips · squeeze 1 s'),
+      key(kneel(arms({ ...PALM_DOWN, flex: 150, abd: 8, el: 0, grip: 0.8 })), 2, 0.3, 'Return slowly'),
     ],
   },
 

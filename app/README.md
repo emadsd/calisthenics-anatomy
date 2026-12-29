@@ -237,7 +237,10 @@ full guided session, a Strengthen session and a complete “Find your cause” c
 plan as a session, the marks on the Chain tab, and the check from a body-map pain area — the Train tab (level test,
 your level saved, switching levels, a level session and today's session), used the demo player:
 drag to turn, the view buttons, freezing on a step, half speed and full screen, left and continued sessions, and read
-every graph on months of made-up training (that test harness is not part of this kit). The atlas pipeline was run end to end on
+every graph on months of made-up training (that test harness is not part of this kit). For the watch, the release build
+also ran on Android 15 and 16 emulators, with a simulated heart-rate sensor on their Bluetooth and a stand-in for Garmin
+Connect that hears the notifications and presses their buttons; **on a real watch it's still to be tried**: whether
+Garmin Connect passes the buttons on, and the Fenix 8's broadcast. The atlas pipeline was run end to end on
 a synthetic atlas, including loading it in the app; **the real Z-Anatomy file could not be downloaded in the build
 environment**, so the Blender exporter has only been syntax-checked — read the import report on your first run.
 The Android build (EAS) has been installed and run on a phone; iOS hasn't been tried. Watch the demo frame rate on

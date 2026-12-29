@@ -1,19 +1,47 @@
 /**
- * Exercise-demo QA: every exercise has a demo, and every demo solves to a sane pose over its whole
- * loop — no NaNs, nothing through the floor, planted hands/feet stay planted, cues fit on screen —
- * and the 3D human body (src/demo/human) follows every key pose: finite bone matrices, its lowest
- * point near the mannequin's floor contact. Run: npm run check:demos
+ * Exercise-demo QA, on the body as the app draws it (the skinned human, src/demo/human), over every demo's
+ * whole loop. Every exercise and every test has a demo, its cues fit on screen, and in it
+ *   · nothing goes through the floor, a ball, a roller, a bench or a wall
+ *   · hands, feet and knees that hold a place stay on it, and planted palms point their fingers the right way
+ *   · hands don't go into the trunk or the head
+ *   · shoulders and wrists stay within what a joint can do
+ *   · nothing jumps from one frame to the next.
+ * Its two pictures (tools/pictures) exist and show it as it is now.
+ * Small excesses are warnings; what a person would see as a mistake is an error. Run: npm run check:demos
  */
+import { existsSync, readFileSync } from 'node:fs';
 import { dataset } from '../src/data';
 import { DEMOS, TEST_DEMOS } from '../src/data/seed/demos';
-import { frameAt, keyTimes, prepareClip } from '../src/demo';
-import { HUMAN_STRIDE, humanBones, humanMesh, newBoneArray } from '../src/demo/human';
-import { bodyPrims, primMinY } from '../src/demo/rig';
-import type { Limb } from '../src/demo/types';
+import { frameAt, keyAt, keyTimes, prepareClip, type Clip } from '../src/demo';
+import { endDistance, type End } from '../src/demo/contact';
+import { newBoneArray, humanBones } from '../src/demo/human';
+import { SKIN_PARTS, skinOf } from '../src/demo/human/skin';
+import { bodyPrims, type Body, type Prim } from '../src/demo/rig';
+import type { PropShape } from '../src/demo/solve';
+import { pictureKey } from '../tools/pictures/key';
+
+type V3 = readonly [number, number, number];
+
+const MAX_CUE = 52;
+/** [warn, error] — cm, degrees or cm per second. */
+const LIMIT = {
+  floor: [1.6, 3.6],
+  float: [2.5, 5],
+  prop: [5, 9],
+  contact: [2.6, 5],
+  trunk: [5, 8.5],
+  fingers: [50, 75],
+  shoulder: [2, 6],
+  wrist: [116, 125],
+  speed: [300, 420],
+  jolt: [230, 330],
+} as const;
+/** Positions that are the point of the exercise, although a shoulder or a palm rarely goes there. */
+const BEHIND_IS_THE_EXERCISE = new Set(['ex_mob_reverse_tabletop', 'ex_str_bench_dip', 'ex_flex_bench_shoulder_extension', 'ex_flex_german_hang_feet_down']);
+const FINGERS_ELSEWHERE = new Set(['ex_mob_wrist_flexion_rocks', 'ex_mob_reverse_tabletop', 'ex_flex_deep_dip_hold' /* along the bars */]);
 
 const errors: string[] = [];
 const warnings: string[] = [];
-const MAX_CUE = 52;
 
 const ids = new Set(dataset.exercises.map((e) => e.id));
 for (const e of dataset.exercises) if (!DEMOS[e.id]) errors.push(`${e.id}: no demo`);
@@ -23,38 +51,73 @@ const testIds = new Set<string>([...dataset.provocations.map((t) => t.id), ...da
 for (const id of testIds) if (!TEST_DEMOS[id]) errors.push(`${id}: no demo for the guided check`);
 for (const id of Object.keys(TEST_DEMOS)) if (!testIds.has(id)) errors.push(`${id}: check demo for an unknown test`);
 
-let frames = 0;
-// The skinned human at each key pose: its lowest point (y) given the bone matrices.
-const human = humanMesh();
-const bones = newBoneArray();
-function humanMinY(): number {
-  const V = human.vertices;
-  let min = Infinity;
-  for (let i = 0; i < human.vertexCount; i++) {
-    const o = i * HUMAN_STRIDE;
-    let y = 0;
-    for (let j = 0; j < 4; j++) {
-      const w = V[o + 10 + j] as number;
-      if (w <= 0) continue;
-      const b = (V[o + 6 + j] as number) * 12;
-      y += w * ((bones[b + 4] as number) * (V[o] as number) + (bones[b + 5] as number) * (V[o + 1] as number) + (bones[b + 6] as number) * (V[o + 2] as number) + (bones[b + 7] as number));
-    }
-    if (y < min) min = y;
+const D = 180 / Math.PI;
+const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+/** Column i of a 3×3 matrix (row-major): 0 left, 1 up, 2 front in a segment's own frame. */
+const axis = (M: readonly number[], i: 0 | 1 | 2): V3 => [M[i] as number, M[3 + i] as number, M[6 + i] as number];
+
+/** How deep a point is inside a simple shape (cm; negative = outside). */
+function depthIn(pr: Prim, p: V3): number {
+  if (pr.k === 'sph') return pr.r - Math.hypot(p[0] - pr.c[0], p[1] - pr.c[1], p[2] - pr.c[2]);
+  if (pr.k === 'cap') return capsule(pr.a, pr.b, pr.ra, pr.rb, p);
+  let rho = 0;
+  let least = Infinity;
+  for (const a of pr.ax) {
+    const l2 = dot(a, a);
+    const q = ((p[0] - pr.c[0]) * a[0] + (p[1] - pr.c[1]) * a[1] + (p[2] - pr.c[2]) * a[2]) / l2;
+    rho += q * q;
+    least = Math.min(least, Math.sqrt(l2));
   }
-  return min;
+  return (1 - Math.sqrt(rho)) * least;
 }
-let humanKeys = 0;
-let gapLo = 0;
-let gapHi = 0;
+function capsule(a: V3, b: V3, ra: number, rb: number, p: V3): number {
+  const d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const q: V3 = [p[0] - a[0], p[1] - a[1], p[2] - a[2]];
+  const t = Math.min(1, Math.max(0, dot(q, d) / (dot(d, d) || 1e-6)));
+  return ra + (rb - ra) * t - Math.hypot(q[0] - d[0] * t, q[1] - d[1] * t, q[2] - d[2] * t);
+}
+function depthInProp(s: PropShape, p: V3): number {
+  if (s.k === 'sph') return s.r - Math.hypot(p[0] - s.c[0], p[1] - s.c[1], p[2] - s.c[2]);
+  if (s.k === 'cap') return capsule(s.a, s.b, s.r, s.r, p);
+  if (s.k !== 'box') return -Infinity;
+  let d = Infinity;
+  for (const i of [0, 1, 2] as const) d = Math.min(d, (s.half[i] as number) - Math.abs(dot([p[0] - s.c[0], p[1] - s.c[1], p[2] - s.c[2]], axis(s.R, i))));
+  return d;
+}
+
+/** Fingers of a palm planted on something level: 0 = where the body faces (face down: the head's way), + outward. */
+function fingerDirection(clip: Clip, key: number, b: Body, side: 'R' | 'L'): number | null {
+  const c = clip.keys[key]?.contacts[`hand${side}`];
+  if (!c || c.kind !== 'flat' || Math.abs(clip.surfaces[c.on]?.n[1] ?? 0) < 0.7) return null;
+  const [left, up, front] = [axis(b.R.thorax, 0), axis(b.R.thorax, 1), axis(b.R.thorax, 2)];
+  // Only over the hands: planks, push-ups, hands and knees. Sitting or lying with a hand beside or behind is free.
+  if (front[1] > -0.45) return null;
+  const fingers = axis(b.R[`hand${side}`], 1).map((x) => -x) as unknown as V3;
+  const h = Math.hypot(up[0], up[2]) || 1;
+  const l = Math.hypot(left[0], left[2]) || 1;
+  const out = side === 'R' ? -1 : 1;
+  return Math.atan2(out * dot(fingers, [left[0] / l, 0, left[2] / l]), dot(fingers, [up[0] / h, 0, up[2] / h])) * D;
+}
+
+// The pictures: read as text, since only the app's bundler can load what the module names.
+const pictureKeys = (existsSync('assets/demos/keys.json') ? JSON.parse(readFileSync('assets/demos/keys.json', 'utf8')) : {}) as Record<string, string>;
+const pictureModule = readFileSync('src/components/exercise/pictures.ts', 'utf8');
+const outdated: string[] = [];
+
+let frames = 0;
+let checkedKeys = 0;
+const bones = newBoneArray();
+
 for (const [id, spec] of [...Object.entries(DEMOS), ...Object.entries(TEST_DEMOS)]) {
   if (!spec) continue;
-  let clip;
+  let clip: Clip;
   try {
     clip = prepareClip(spec);
   } catch (err) {
     errors.push(`${id}: ${(err as Error).message}`);
     continue;
   }
+  // ── The spec itself ──
   if (clip.duration < 2 || clip.duration > 20) warnings.push(`${id}: loop is ${clip.duration.toFixed(1)} s`);
   spec.keys.forEach((k, i) => {
     if (!k.cue) warnings.push(`${id}: key ${i} has no cue`);
@@ -67,68 +130,121 @@ for (const [id, spec] of [...Object.entries(DEMOS), ...Object.entries(TEST_DEMOS
     if (Math.hypot(...a.dir) < 1e-6) errors.push(`${id}: arrow with no direction`);
   }
 
-  let worstFloor = 0;
-  let worstPart = '';
-  let worstLock = 0;
-  let worstLockLimb = '';
-  const steps = 48;
+  // ── Its pictures ──
+  if (![`assets/demos/still/${id}.webp`, `assets/demos/thumb/${id}.webp`].every((f) => existsSync(f)) || !pictureModule.includes(`  ${id}: picture(`))
+    errors.push(`${id}: no picture — node tools/pictures/render.mjs ${id}`);
+  else if (pictureKeys[id] !== pictureKey(clip)) outdated.push(id);
+
+  // ── The motion ──
+  const worst = new Map<string, { over: number; amount: number; t: number; say: string }>();
+  /** Keeps the worst moment of each kind of fault. `say` gets the amount in place of %. */
+  const note = (kind: keyof typeof LIMIT, amount: number, t: number, say: string) => {
+    if (amount <= LIMIT[kind][0]) return;
+    const w = worst.get(kind);
+    if (!w || amount > w.amount) worst.set(kind, { over: amount - LIMIT[kind][1], amount, t, say });
+  };
+
+  let before: Body | null = null;
+  let speedBefore: Partial<Record<string, V3>> = {};
+  const count = Math.round(clip.duration * 60);
+  let broken = false;
+  for (let f = 0; f <= count && !broken; f++) {
+    const t = (f / 60) % clip.duration;
+    const b = frameAt(clip, t).body;
+    frames++;
+    const speeds: Partial<Record<string, V3>> = {};
+    for (const [joint, p] of Object.entries(b.p) as [string, V3][]) {
+      if (!p.every(Number.isFinite)) {
+        errors.push(`${id}: non-finite ${joint} at ${t.toFixed(2)} s`);
+        broken = true;
+        break;
+      }
+      const q = before?.p[joint as keyof Body['p']];
+      if (!q) continue;
+      const v: V3 = [(p[0] - q[0]) * 60, (p[1] - q[1]) * 60, (p[2] - q[2]) * 60];
+      note('speed', Math.hypot(...v), t, `${joint} moves at % cm/s`);
+      const u = speedBefore[joint];
+      if (u) note('jolt', Math.hypot(v[0] - u[0], v[1] - u[1], v[2] - u[2]), t, `${joint} jolts (% cm/s in one frame)`);
+      speeds[joint] = v;
+    }
+    before = b;
+    speedBefore = speeds;
+  }
+  if (broken) continue;
+
+  // ── The body, eight times a second ──
+  const steps = Math.max(12, Math.round(clip.duration * 8));
   for (let i = 0; i < steps; i++) {
     const t = (clip.duration * i) / steps;
     const fr = frameAt(clip, t);
-    frames++;
-    for (const p of Object.values(fr.body.p))
-      if (!p.every(Number.isFinite)) {
-        errors.push(`${id}: non-finite joint at t=${t.toFixed(2)}`);
-        break;
-      }
+    const b = fr.body;
+    const skin = skinOf(b);
     if (spec.ground !== 'none') {
-      for (const pr of bodyPrims(fr.body)) {
-        const y = primMinY(pr) - (spec.supportY && spec.support?.length ? 0 : 0);
-        if (y < worstFloor) {
-          worstFloor = y;
-          worstPart = pr.part;
+      let lowest = Infinity;
+      for (const part of SKIN_PARTS) {
+        const y = skin.low(part);
+        lowest = Math.min(lowest, y);
+        note('floor', -y, t, `${part} is % cm through the floor`);
+      }
+      if (!spec.supportY && !fr.props.some((p) => p.minY < 1)) note('float', lowest, t, 'the body floats % cm above the floor');
+    }
+    for (const pr of fr.props) {
+      const { kind } = pr.spec;
+      if (kind === 'band' || kind === 'bar' || kind === 'dumbbell') continue;
+      for (const part of SKIN_PARTS) {
+        const pts = skin.points(part);
+        for (let k = 0; k < pts.length; k += 3) {
+          const p: V3 = [pts[k] as number, pts[k + 1] as number, pts[k + 2] as number];
+          for (const s of pr.shapes) note('prop', depthInProp(s, p), t, `${part} is % cm inside the ${kind}`);
         }
       }
     }
-    for (const limb of spec.lock ?? []) {
-      const target = clip.ref.locks[limb as Limb];
-      if (!target) continue;
-      const side = limb.endsWith('R') ? 'R' : 'L';
-      const end = limb.startsWith('arm') ? fr.body.p[`wrist${side}`] : fr.body.p[`ankle${side}`];
-      const d = Math.hypot(end[0] - target.pos[0], end[1] - target.pos[1], end[2] - target.pos[2]);
-      if (d > worstLock) {
-        worstLock = d;
-        worstLockLimb = limb;
+    const prims = bodyPrims(b).filter((p) => p.part === 'chest' || p.part === 'abdomen' || p.part === 'pelvis' || p.part === 'head' || p.part === 'neck');
+    for (const side of ['R', 'L'] as const) {
+      const pts = skin.points(`hand${side}`);
+      for (let k = 0; k < pts.length; k += 3) for (const pr of prims) note('trunk', depthIn(pr, [pts[k] as number, pts[k + 1] as number, pts[k + 2] as number]), t, `hand${side} goes % cm into the ${pr.part}`);
+      const bend = Math.acos(Math.min(1, Math.max(-1, dot(axis(b.R[`forearm${side}`], 1), axis(b.R[`hand${side}`], 1))))) * D;
+      note('wrist', bend, t, `wrist${side} bends %°`);
+      // Behind the chest: far by the side, less with the arm raised.
+      if (!BEHIND_IS_THE_EXERCISE.has(id)) {
+        const d = axis(b.R[`upperArm${side}`], 1).map((x) => -x) as unknown as V3;
+        const back = -dot(d, axis(b.R.thorax, 2));
+        const hang = Math.min(1, Math.max(0, (-dot(d, axis(b.R.thorax, 1)) - 0.1) / 0.5));
+        const allowed = 0.72 + 0.2 * hang;
+        note('shoulder', (Math.asin(Math.min(1, back)) - Math.asin(allowed)) * D, t, `the ${side === 'R' ? 'right' : 'left'} arm points %° further behind the chest than a shoulder goes`);
       }
     }
-  }
-  // The human body at each key: finite bones, and on the floor where the mannequin is.
-  for (const [k, t] of keyTimes(clip).entries()) {
-    const body = frameAt(clip, t).body;
-    humanBones(body, bones);
-    if (!bones.every(Number.isFinite)) {
-      errors.push(`${id}: human body bones not finite at key ${k}`);
-      continue;
+    // Ends that hold a place from one key to the next stay on it.
+    const { index } = keyAt(clip, t);
+    const now = clip.keys[index]?.contacts ?? {};
+    const last = clip.keys[(index + clip.keys.length - 1) % clip.keys.length]?.contacts ?? {};
+    for (const [end, c] of Object.entries(now)) {
+      const surface = c && clip.surfaces[c.on];
+      if (!surface || last[end as End]?.on !== c.on) continue;
+      if (end.startsWith('hand') && now[`forearm${end.slice(-1)}` as End]) continue;
+      const d = endDistance(b, end as End, surface);
+      note('contact', Math.abs(d), t, `${end} is % cm ${d > 0 ? 'off' : 'inside'} what it rests on`);
     }
-    humanKeys++;
-    if (spec.ground === 'none') continue;
-    const gap = humanMinY() - Math.min(...bodyPrims(body).map(primMinY));
-    gapLo = Math.min(gapLo, gap);
-    gapHi = Math.max(gapHi, gap);
-    if (gap > 6) warnings.push(`${id}: the human body floats ${gap.toFixed(1)} cm above the floor at key ${k}`);
-    else if (gap < -8) warnings.push(`${id}: the human body sinks ${(-gap).toFixed(1)} cm into the floor at key ${k}`);
   }
-
-  if (worstFloor < -4) errors.push(`${id}: ${worstPart} goes ${(-worstFloor).toFixed(1)} cm through the floor`);
-  else if (worstFloor < -1.5) warnings.push(`${id}: ${worstPart} dips ${(-worstFloor).toFixed(1)} cm into the floor`);
-  if (worstLock > 2.5) errors.push(`${id}: planted ${worstLockLimb} drifts ${worstLock.toFixed(1)} cm (out of reach)`);
-  else if (worstLock > 1) warnings.push(`${id}: planted ${worstLockLimb} drifts ${worstLock.toFixed(1)} cm`);
+  keyTimes(clip).forEach((t, k) => {
+    const { body } = frameAt(clip, t);
+    humanBones(body, bones);
+    if (!bones.every(Number.isFinite)) errors.push(`${id}: human body bones not finite at key ${k}`);
+    checkedKeys++;
+    if (FINGERS_ELSEWHERE.has(id)) return;
+    for (const side of ['R', 'L'] as const) {
+      const a = fingerDirection(clip, k, body, side);
+      if (a !== null) note('fingers', Math.abs(a), t, `the planted hand${side} points its fingers %° to the side`);
+    }
+  });
+  for (const w of worst.values()) (w.over > 0 ? errors : warnings).push(`${id}: ${w.say.replace('%', w.amount.toFixed(w.amount < 20 ? 1 : 0))} (${w.t.toFixed(1)} s)`);
 }
 
-for (const w of warnings) console.warn(`⚠ ${w}`);
-for (const e of errors) console.error(`✖ ${e}`);
-console.log(`human body: ${humanKeys} key poses skinned · lowest point within ${gapLo.toFixed(1)}…+${gapHi.toFixed(1)} cm of the mannequin's floor contact`);
+if (outdated.length) warnings.push(`pictures of an older version — node tools/pictures/render.mjs ${outdated.length > 20 ? '' : outdated.join(',')} (${outdated.length})`);
+const unique = (list: string[]) => [...new Set(list)];
+for (const w of unique(warnings)) console.warn(`⚠ ${w}`);
+for (const e of unique(errors)) console.error(`✖ ${e}`);
 console.log(
-  `${Object.keys(DEMOS).length} drill demos · ${Object.keys(TEST_DEMOS).length} check demos (${testIds.size} tests) · ${frames} frames solved · ${errors.length} errors · ${warnings.length} warnings`,
+  `${Object.keys(DEMOS).length} drill demos · ${Object.keys(TEST_DEMOS).length} check demos (${testIds.size} tests) · ${frames} frames, ${checkedKeys} key poses on the human body · ${unique(errors).length} errors · ${unique(warnings).length} warnings`,
 );
 if (errors.length) process.exit(1);

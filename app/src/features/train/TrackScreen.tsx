@@ -7,19 +7,21 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AssessmentCard } from '@/components/exercise/AssessmentCard';
-import { ExerciseCard } from '@/components/exercise/ExerciseCard';
+import { ExerciseRow } from '@/components/exercise/ExerciseRow';
 import { ExerciseDemo } from '@/components/exercise/ExerciseDemo';
-import { Badge, Card, Chip, EmptyState, Icon, IconButton, SegmentedControl } from '@/components/ui/primitives';
+import { BackBar, PageTitle } from '@/components/ui/PageHeader';
+import { Badge, Card, Chip, EmptyState, Icon, IconButton, SectionLabel, SegmentedControl } from '@/components/ui/primitives';
 import { anatomy, train } from '@/data';
 import type { TrackId, TrackLevelNo, TrainingTrack } from '@/domain/schema';
+import { levelContext } from '@/features/exercise/context';
 import { buildSession, formatMinutes, orderItems, sessionSeconds } from '@/features/session/buildSession';
 import { cx } from '@/lib/cx';
 import { ago } from '@/lib/format';
 import { doneFeedback, tapFeedback } from '@/lib/haptics';
-import { goBack, openSkill, openStructure, startSession } from '@/lib/navigation';
+import { openSkill, openStructure, startSession } from '@/lib/navigation';
 import { useTrackProgress, useUserStore, type TrackProgress } from '@/store/useUserStore';
 import { palette, toneClass, toneHex } from '@/theme/semantic';
-import { KIND_ICON, KIND_TONE, LevelDots, kindLabel, retestLabel } from './trainUi';
+import { KIND_TONE, LevelDots, kindLabel, retestLabel } from './trainUi';
 
 const LEVELS: readonly TrackLevelNo[] = [1, 2, 3];
 
@@ -31,8 +33,8 @@ export default function TrackScreen() {
 
   return (
     <View className="flex-1 bg-ink-950">
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: 40, paddingHorizontal: 16, gap: 14 }}>
-        <IconButton icon="chevron-back" onPress={goBack} accessibilityLabel="Back" />
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 40, paddingHorizontal: 16, gap: 16 }}>
+        <BackBar label={track ? kindLabel(track.kind) : undefined} />
         {track ? (
           <TrackBody track={track} progress={progress} />
         ) : (
@@ -55,15 +57,9 @@ function TrackBody({ track, progress }: { track: TrainingTrack; progress: TrackP
   const skills = track.skillIds.flatMap((id) => anatomy.skill(id) ?? []);
   return (
     <>
-      <View className="gap-2">
-        <View className="flex-row items-center gap-1.5">
-          <Badge label={kindLabel(track.kind)} tone={tone} icon={KIND_ICON[track.kind]} />
-          <Badge label={`Retest every ${track.retestWeeks} weeks`} />
-        </View>
-        <Text accessibilityRole="header" className="text-3xl font-bold tracking-tight text-fg">
-          {track.name}
-        </Text>
-        <Text className="text-sm leading-5 text-fg-muted">{track.summary}</Text>
+      <View className="gap-1">
+        <PageTitle>{track.name}</PageTitle>
+        <Text className="text-[15px] leading-6 text-fg-muted">{track.summary}</Text>
       </View>
 
       {testing ? (
@@ -72,21 +68,21 @@ function TrackBody({ track, progress }: { track: TrainingTrack; progress: TrackP
         <ResultRow track={track} progress={progress} onRetest={() => setTesting(true)} />
       )}
 
-      <View className="gap-2">
-        <Text className="text-xs font-bold uppercase tracking-[1px] text-fg-faint">Levels</Text>
+      <View>
+        <SectionLabel>{testing ? 'Or look at the levels' : 'Levels'}</SectionLabel>
         <SegmentedControl
           options={LEVELS.map((l) => ({ key: String(l) as `${TrackLevelNo}`, label: `Level ${l}`, ...(progress?.level === l ? { icon: 'checkmark-circle' as const } : {}) }))}
           value={String(view) as `${TrackLevelNo}`}
           onChange={(k) => setView(Number(k) as TrackLevelNo)}
         />
       </View>
-      <LevelPanel track={track} level={view} current={progress?.level === view} quiet={testing} />
+      <LevelPanel track={track} level={view} current={progress?.level === view} />
 
       {skills.length || track.structureIds.length ? (
-        <View className="gap-2">
+        <View className="gap-4">
           {skills.length ? (
-            <View className="gap-1.5">
-              <Text className="text-xs font-bold uppercase tracking-[1px] text-fg-faint">Builds toward</Text>
+            <View>
+              <SectionLabel>Builds toward</SectionLabel>
               <View className="flex-row flex-wrap gap-1.5">
                 {skills.map((s) => (
                   <Chip key={s.id} label={s.name} tone="focus" icon="barbell-outline" onPress={() => openSkill(s.id)} />
@@ -94,8 +90,8 @@ function TrackBody({ track, progress }: { track: TrainingTrack; progress: TrackP
               </View>
             </View>
           ) : null}
-          <View className="gap-1.5">
-            <Text className="text-xs font-bold uppercase tracking-[1px] text-fg-faint">Works</Text>
+          <View>
+            <SectionLabel>Works</SectionLabel>
             <View className="flex-row flex-wrap gap-1.5">
               {track.structureIds.map((id) => {
                 const s = anatomy.structure(id);
@@ -124,7 +120,7 @@ function LevelTest({ track, onDone, onCancel }: { track: TrainingTrack; onDone: 
           <Text accessibilityRole="header" className="text-base font-bold text-fg">
             Level test · about 1 minute
           </Text>
-          <Text className="text-xs text-fg-muted">{assessment?.name ?? 'Self-test'} — warm up first</Text>
+          <Text className="text-xs text-fg-muted">{assessment?.name ?? 'Self-test'} — warm up first · again every {track.retestWeeks} weeks</Text>
         </View>
         {onCancel ? <IconButton icon="close" onPress={onCancel} accessibilityLabel="Close the level test" /> : null}
       </View>
@@ -195,7 +191,7 @@ function ResultRow({ track, progress, onRetest }: { track: TrainingTrack; progre
 }
 
 /** One level: goal, Start, its exercises, and when to move up. */
-function LevelPanel({ track, level, current, quiet }: { track: TrainingTrack; level: TrackLevelNo; current: boolean; quiet: boolean }) {
+function LevelPanel({ track, level, current }: { track: TrainingTrack; level: TrackLevelNo; current: boolean }) {
   const setTrackLevel = useUserStore((s) => s.setTrackLevel);
   const plan = train.plan(track.id, level);
   if (!plan) return null;
@@ -227,10 +223,11 @@ function LevelPanel({ track, level, current, quiet }: { track: TrainingTrack; le
           Start level {level} · {minutes}
         </Text>
       </Pressable>
-      {plan.items.map((item, i) => (
-        // While the level test is open its demo leads; the first exercise's preview waits for a tap.
-        <ExerciseCard key={item.exercise.id} exercise={item.exercise} dosage={item.dosage} note={item.note} previewDemo={i === 0} previewAutoPlay={!quiet} />
-      ))}
+      <View className="gap-2">
+        {plan.items.map((item) => (
+          <ExerciseRow key={item.exercise.id} exercise={item.exercise} dosage={item.dosage} note={item.note} kind from={levelContext(track.id, level)} />
+        ))}
+      </View>
       <View className="flex-row gap-2 rounded-xl border border-ink-700 bg-ink-900 p-3">
         <Icon name="trending-up-outline" size={16} color={toneHex[tone]} />
         <Text className="flex-1 text-sm leading-5 text-fg">{plan.level.nextStep}</Text>

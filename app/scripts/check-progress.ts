@@ -31,6 +31,7 @@ import {
   tickFormat,
   totals,
 } from '../src/features/progress/progress';
+import { levelContext, oneExerciseSession } from '../src/features/exercise/context';
 import { sourceTitle } from '../src/features/session/sourceTitle';
 import { MAX_POINTS } from '../src/features/watch/heart';
 import { CORRECTION_MS, LEVEL_LIMIT, SESSION_LIMIT, SET_LIMIT, addLevel, addSession, firstLevel, trimSessions } from '../src/store/history';
@@ -247,6 +248,8 @@ function setsOf(s: SessionLog): number {
     ...TRACK_KINDS.map((k) => `tk_${k.kind}`),
     ...dataset.structures.flatMap((s) => [`st_${s.id}`, `ck_${s.id}`]),
     ...dataset.painZones.map((z) => `ck_${z.id}`),
+    ...dataset.exercises.map((e) => e.id),
+    ...dataset.tracks.flatMap((t) => t.levels.flatMap((l) => l.exercises.map((e) => oneExerciseSession(e.exerciseId, levelContext(t.id, l.level))))),
   ];
   for (const id of ids) {
     const title = sourceTitle(id, []);

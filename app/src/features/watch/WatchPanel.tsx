@@ -111,11 +111,17 @@ function BuzzCard() {
           ) : null}
         </View>
       ) : null}
+      {buzz && permission === 'granted' && test === 'sent' ? (
+        <Hint text="Nothing on the watch? Open Garmin Connect and send another test, or go through the steps below." />
+      ) : null}
       {buzz ? (
         <Disclosure title="Setting it up on a Garmin">
           <Steps
             steps={[
               'On the phone: Garmin Connect → Menu → Settings → Notifications → App Notifications → switch on Calisthenics Anatomy. (Another watch: the same in its own app.)',
+              // Where these two are differs between HyperOS versions: the search and App info find them on all.
+              'A Xiaomi, Redmi or POCO phone may close Garmin Connect in the background, and then nothing reaches the watch. To keep it running, search the phone’s Settings for “autostart” and switch it on for Garmin Connect.',
+              'Then hold the Garmin Connect icon → App\u00a0info → Battery\u00a0saver (or Power) → No\u00a0restrictions.',
               'On the watch: hold the middle-left button → Watch Settings → Connectivity → Phone → Notifications → Status: On.',
               'In the same place, choose the longest Timeout: the Done button then stays on the watch’s screen for more of a set.',
               'Recording an activity meanwhile? Then the watch’s Focus Modes decide whether notifications come through.',

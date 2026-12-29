@@ -513,7 +513,7 @@ imported before three.
 - **Session log.** Each work step is logged as it ends (`LoggedSet`: exercise, side, set n, reps done or hold
   seconds, optional RIR, skipped) — Done (here or on the watch)/auto-advance/Skip record it, Previous + redo overwrites it. A hold let go
   early has its own button, *Done at 14 s* (*Done after 4* in a hold/relax cycle), which logs the time really held;
-  Skip keeps it out of the graphs. The log keeps the session's name and how many sets it had. The session
+  Skip keeps it out of the graphs, and so does *Done* on the watch within 3 s (or before the first short hold is over). The log keeps the session's name and how many sets it had. The session
   asks pain 0–10 at the start (optional, non-blocking) and pain + RPE at the end (`annotateSession`, keyed by the
   `completedAt` that `logSession` returns), and compares pain before → after.
 - **Check rules** (`applyCheckRules`, pure, in `buildSession.ts`), applied to every session source from the
@@ -623,12 +623,17 @@ Nothing is installed on the watch. A Connect IQ app could do more, but needs its
 - **What is said** (`cueAt`, `leadCue`): every work step once, with **Done**. A rest over 10 s first says how long and
   what comes next, with **Start now**, and calls the next set 3 s before it ends — the way to the wrist takes a second
   or two. Shorter rests (switching sides, moving the ball) leave time for one buzz only: it names what comes next, and
-  that step gets none of its own. After a tap on the phone only a set that waits for *Done* is sent. `Session complete`
-  closes it; locking the phone sends `Session paused`, because no timer runs in the background.
+  that step gets none of its own. After a tap on the phone only a set that waits for *Done* is sent, and a cue for a step
+  that is behind is taken away. `Session complete` closes it; locking the phone sends `Session paused`, because no timer
+  runs in the background. Going on brings the step back to the watch — in a rest, with what is left of it.
 - **Notifications** need care to reach a watch: Garmin Connect passes on neither silent nor ongoing ones. The channel
   has *default* importance with no sound and a 60 ms buzz (*high* would drop a banner over the session), and each cue
   gets a new ID, as watches buzz for new notifications and not for changed ones. One is up at a time: the handler, which
   Android asks right before showing one, turns away any that was replaced or cleared on its way.
+  Phones that close apps in the background (Xiaomi, Redmi and POCO on HyperOS) also stop Garmin Connect, and with it
+  the cues: the setup steps say to switch on its autostart and set its battery saver to *No restrictions*. Where these are
+  differs between HyperOS versions (App info, Apps → Background autostart, Apps → Permissions), so the steps go by the
+  search in Settings.
 - **A button** arrives as a broadcast without opening the app, and carries the session (`run`) and the step it was for:
   a press on an old cue, on another session's, or the second of two does nothing.
 - **The Kotlin module** only does what needs Android: scan for the Heart Rate service (0x180D), connect, switch on the
@@ -703,7 +708,7 @@ tap a driver for "Possible cause n of N" · mechanism · evidence · self-test �
 |---|---|
 | GitHub Actions (`.github/workflows/ci.yml` in the repo) | on every push to `app/`: builds the app from the kit with `setup.sh` (the same steps as the EAS build) and runs every check below |
 | Crash reporting | `expo-observe`: release builds send uncaught JS errors and native crashes to Expo Observe on their own; `src/lib/report.ts` adds handled ones (the root error screen, a 3D view that couldn't start). Off in Expo Go and the web preview |
-| Build numbers | EAS gives every build the next number (`appVersionSource: remote` + `autoIncrement` in `eas.json`). Crash reports carry it (`appBuildNumber`), and `src/lib/appInfo.ts` shows it at the bottom of Progress and on the error screen: crash → build number → the build on expo.dev → its commit. The version (1.2.0) is set in the repo's `app/app.json` |
+| Build numbers | EAS gives every build the next number (`appVersionSource: remote` + `autoIncrement` in `eas.json`). Crash reports carry it (`appBuildNumber`), and `src/lib/appInfo.ts` shows it at the bottom of Progress and on the error screen: crash → build number → the build on expo.dev → its commit. The version (1.2.1) is set in the repo's `app/app.json` |
 | `npm run typecheck` | strict TypeScript, `noUncheckedIndexedAccess` |
 | `npm run validate:data` | IDs, references, TrP/zone/skill/routine/Train-track rules (as before) **+** every anchor is on a real segment and in range, every structure has a model, every zone has volumes, every structure meshes, every trigger-point X lands on its own muscle, the shipped scene and any imported atlas are not stale, every muscle has a strengthening drill or note, and the check's movement questions and conditions reference real zones, structures, flags and tests (weights −3…3) |
 | `npm run build:scene` | regenerates `src/anatomy3d/generated/scene.ts` (run after editing any 3D data) |
@@ -753,7 +758,15 @@ yet). What was checked:
    caught). The browser test lets a hold go early, finishes a session early, logs, expires and replaces saved sessions,
    then reads every graph over 200 days of made-up training: taps, slides, scrolls over a graph, opens and deletes a
    session, and checks that nothing is cut off on a 340 px wide phone.
-10. **Atlas import:** `check:atlas` passes, and a synthetic atlas imported with the real CLI loaded in the app
+10. **Watch and heart rate:** `check:watch` passes, and was itself tested by breaking the code in 60 small ways (each one
+   is caught). The browser test runs whole sessions hands free and from the watch, against what `cues.ts` says should be
+   sent, with a sensor that comes and goes. The **release build ran on Android 15 and 16 emulators** with a simulated
+   sensor on the emulator's Bluetooth (Google's Bumble) and a small notification listener in Garmin Connect's place, which
+   presses the buttons: permissions, finding the sensor, Bluetooth off and on, a sensor that is connected but doesn't
+   announce itself, a session from the watch with its timers measured, a rest that waits, the app left, closed by the
+   phone and opened again. **Not yet tried on a real watch:** whether Garmin Connect passes the buttons on, and the
+   Fenix 8's broadcast. (The device test isn't part of this kit either.)
+11. **Atlas import:** `check:atlas` passes, and a synthetic atlas imported with the real CLI loaded in the app
    (Body Map, picking, *Under it here*, the 3D referral card, credit line). The real Z-Anatomy file couldn't be
    downloaded in the sandbox: the Blender exporter is syntax-checked only, and the first real import should be
    read through its report (missing structures → `atlas/names.ts`). On device, check the atlas load time and frame

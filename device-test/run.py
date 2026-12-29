@@ -205,6 +205,8 @@ say(adb("install", "-r", "-t", WATCH_APK, timeout=180))
 say(adb("install", "-r", APK, timeout=300))
 shell("cmd notification allow_listener test.watch/test.watch.Listener")
 shell("settings put system screen_off_timeout 1800000")
+# On a slow machine the emulator's own home screen may hang: its "isn't responding" would cover the app. (Ours is looked for in the log.)
+shell("settings put global hide_error_dialogs 1")
 d = u2.connect()
 d.settings["wait_timeout"] = 5
 d.jsonrpc.setConfigurator({"waitForIdleTimeout": 0, "waitForSelectorTimeout": 0})
@@ -217,7 +219,7 @@ strap = Sensor("HRM 600", "C0:FF:EE:00:00:02", "strap")
 def start():
     """The start."""
     open_app()
-    check(sees("Body Map", 90), "the app starts")
+    check(sees("Flexibility", 90), "the app starts")
     time.sleep(3)
     shot("start")
     check(not crashed(), "without a crash")
@@ -328,12 +330,17 @@ def own_link():
 
 def session():
     """A session."""
-    tap("Skills")
-    el = scroll_to("Add the whole Handstand routine")
+    tap("Train")
+    el = scroll_to("Handstand, ")
+    check(el, "the skills are on Train")
+    el.click()
+    time.sleep(1)
+    el = scroll_to("Add all the Handstand exercises")
     check(el, "a routine to train")
     el.click()
     time.sleep(1)
-    tap("My Routines")
+    d.press("back")
+    time.sleep(1)
     fenix.set(on=True, bpm=97)
     seen = len(heard())
     tap("Start My Prehab")
@@ -472,8 +479,8 @@ def finish():
 
 def killed():
     """The phone closes the app in the background: what is left on the watch goes on the next start."""
-    d.press("back")
-    tap("My Routines")
+    tap("Train")
+    scroll_to("Start My Prehab")
     tap("Start My Prehab")
     until(lambda: on_watch(), 15)
     seen = len(heard())
@@ -485,7 +492,7 @@ def killed():
     check(not shell(f"pidof {APP}"), "Android closes the app in the background")
     say(f"  still on the watch: {on_watch()}")
     open_app()
-    check(sees("Body Map", 60), "opened again")
+    check(sees("Flexibility", 60), "opened again")
     check(until(lambda: not on_watch(), 20), f"nothing old stays on the watch ({on_watch()})")
     shot("reopened")
 
@@ -496,16 +503,108 @@ def human():
     tap("Play the demonstration")
     demo = d(descriptionContains=" the demonstration")
 
-    def skin():
-        """How much of the picture has the colour of skin: the 3D figure is a human, the drawn one is grey."""
-        box = demo.info["bounds"]
-        picture = d.screenshot().convert("RGB").crop((box["left"], box["top"], box["right"], box["bottom"])).resize((200, 150))
-        pixels = list(picture.getdata())
-        return sum(r > 90 and r - b > 45 and r > g > b for r, g, b in pixels) / len(pixels)
-
-    seen = until(lambda: skin() > 0.03, 45, 1.5)
+    box = demo.info["bounds"]
+    box = (box["left"], box["top"], box["right"], box["bottom"])
+    seen = until(lambda: skin(box) > 0.03, 45, 1.5)
     shot("human")
-    check(seen, f"the human demonstrates ({skin():.0%} of the picture is skin)")
+    check(seen, f"the human demonstrates ({skin(box):.0%} of the picture is skin)")
+
+
+def skin(box):
+    """How much of a part of the screen has the colour of skin: the 3D figure is a human, the drawn one is grey."""
+    picture = d.screenshot().convert("RGB").crop(box).resize((200, 150))
+    pixels = list(picture.getdata())
+    return sum(r > 90 and r - b > 45 and r > g > b for r, g, b in pixels) / len(pixels)
+
+
+def tabs_shown():
+    """How many sets of tabs are on screen (0 on a page over them)."""
+    w, h = d.window_size()
+    bottom = [e for e in d(textMatches="^(Train|Exercises|Body|Progress)$") if e.info["bounds"]["top"] > h * 0.85]
+    return len(bottom) / 4
+
+
+def places():
+    """Every page."""
+    w, h = d.window_size()
+    shot("train")
+    check(skin((0, int(h * 0.1), w // 3, int(h * 0.5))) > 0.03, "Train has the pictures of its programs")
+    check(tabs_shown() == 1, f"one set of tabs ({tabs_shown()})")
+    tap("Flexibility: ")
+    check(sees("Pike & Hamstrings.", 10), "a program lists its tracks")
+    shot("program")
+    tap("Pike & Hamstrings.")
+    check(sees("Level test", 10), "an untested track opens on its test")
+    check(tabs_shown() == 0, "a page covers the tabs")
+    shot("track")
+    el = scroll_to("Start level 1 of Pike")
+    check(el, "with the levels below")
+    shot("track-level")
+    d.press("back")
+    d.press("back")
+    time.sleep(1)
+    tap("Exercises")
+    check(sees("Strength · 87", 15) or sees("STRENGTH · 87", 5), "Exercises lists them all")
+    time.sleep(1)
+    shot("exercises")
+    check(skin((0, int(h * 0.35), w // 3, int(h * 0.85))) > 0.02, "each with its picture")
+    tap("Search")
+    d.send_keys("subscap", clear=True)
+    time.sleep(1.5)
+    d.press("back")  # the keyboard
+    time.sleep(1)
+    shot("search")
+    tap("Subscapularis Armpit Release, ")
+    demo = sees("Play the demonstration", 15) or sees("Pause the demonstration", 5)
+    check(demo, "an exercise has its page")
+    box = demo.info["bounds"]
+    box = (box["left"], box["top"], box["right"], box["bottom"])
+    check(skin(box) > 0.05, "which shows a picture before anything plays")
+    shot("exercise-still")
+    if named("Play the demonstration"):
+        tap("Play the demonstration")
+    check(sees("Pause the demonstration", 10), "a tap plays it")
+    time.sleep(6)
+    check(skin(box) > 0.05, "in 3D")
+    shot("exercise-plays")
+    d.swipe(w // 2, int(h * 0.75), w // 2, int(h * 0.25), 0.3)
+    time.sleep(1)
+    shot("exercise-guide")
+    el = scroll_to("Subscapularis")
+    check(el, "it names the muscles it works")
+    el.click()
+    check(sees("Strengthen", 15), "a muscle has its page")
+    time.sleep(6)
+    shot("muscle")
+    tap("Pain")
+    time.sleep(1)
+    shot("muscle-pain")
+    d.swipe(w // 2, int(h * 0.3), w // 2, int(h * 0.8), 0.3)
+    d.swipe(w // 2, int(h * 0.3), w // 2, int(h * 0.8), 0.3)
+    time.sleep(1)
+    tap("Open in the full-screen body map")
+    check(sees("Clear selection", 40), "from there to the 3D body")
+    time.sleep(6)
+    check(tabs_shown() == 1, f"with one set of tabs, not a second one on top ({tabs_shown()})")
+    shot("body")
+    d.press("back")
+    time.sleep(1)
+    check(sees("Flexibility: ", 10), "Back from a tab goes to Train")
+    tap("Progress")
+    time.sleep(1)
+    shot("progress")
+    tap("About the app")
+    check(sees("Version ", 10), "About has the version")
+    shot("about")
+    d.press("back")
+    time.sleep(1)
+    tap("Train")
+    el = scroll_to("Handstand, ")
+    el.click()
+    time.sleep(1)
+    shot("skill")
+    d.press("back")
+    time.sleep(1)
 
 
 def run(part, again=None):
@@ -518,7 +617,7 @@ def run(part, again=None):
         check(False, f"{part.__name__}: {type(e).__name__} {e}")
         shell(f"am force-stop {APP}")
         open_app()
-        sees("Body Map", 60)
+        sees("Flexibility", 60)
         time.sleep(2)
         if again:
             again()
@@ -527,7 +626,8 @@ def run(part, again=None):
 
 def in_session():
     """Back into a session, with the sensor connected."""
-    tap("My Routines")
+    tap("Train")
+    scroll_to("Start My Prehab")
     tap("Start My Prehab")
     if sees("Start over", 5):
         tap("Start over")
@@ -537,6 +637,7 @@ def in_session():
 
 try:
     run(start)
+    run(places)
     run(buzz)
     if run(sensor):
         run(own_link)

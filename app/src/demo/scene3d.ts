@@ -6,7 +6,7 @@
  */
 import { add, clamp, dot, madd, normalize, scale, sub, type Vec3 } from '../anatomy3d/vec';
 import { DEMO_COLORS, arrowEnds, bladeShape, cameraFor, gaugeDirection, ghostPrims, spineDots, type Cam, type CamView } from './draw';
-import { humanBones, newBoneArray } from './human';
+import { skinOf } from './human/skin';
 import { cross } from './math';
 import { bodyPrims, partAxis, primCenter, primMinY, surfacePoint, type Body, type Prim } from './rig';
 import { frameAt, keyAt, keyTimes, type Clip, type Frame, type PropShape } from './solve';
@@ -83,6 +83,7 @@ export const COLORS3D = {
   trunk: hex('#B5C0CE'),
   bench: hex('#3C4A60'),
   wall: hex('#1B2432'),
+  glass: hex('#7F93B2'),
   prop: hex(DEMO_COLORS.prop),
   metal: hex('#B4BECC'),
   towel: hex(DEMO_COLORS.towel),
@@ -131,7 +132,15 @@ function polyline(out: Shape3D[], pts: Vec3[], r: number, look: Look, closed = f
   for (let i = 0; i < n; i++) out.push({ k: 'cap', a: pts[i] as Vec3, b: pts[(i + 1) % pts.length] as Vec3, ra: r, rb: r, ...look });
 }
 
-function propShapes(out: Shape3D[], s: PropShape): void {
+/** A wall between the viewer and the body is drawn as glass, with an outline: 1 = solid … GLASS. */
+const GLASS = 0.14;
+function wallAlpha(s: PropShape, cam: Cam): number {
+  if (s.k !== 'box' || s.tone !== 'wall') return 1;
+  // The wall's local z points away from the body.
+  return clamp(1 - 7 * (s.R[2] * cam.d[0] + s.R[5] * cam.d[1] + s.R[8] * cam.d[2]), GLASS, 1);
+}
+
+function propShapes(out: Shape3D[], s: PropShape, cam: Cam): void {
   const color = s.tone === 'metal' ? COLORS3D.metal : s.tone === 'towel' ? COLORS3D.towel : s.tone === 'band' ? COLORS3D.band : s.tone === 'bench' ? COLORS3D.bench : s.tone === 'wall' ? COLORS3D.wall : COLORS3D.prop;
   switch (s.k) {
     case 'sph':
@@ -142,7 +151,16 @@ function propShapes(out: Shape3D[], s: PropShape): void {
       break;
     case 'box': {
       const ax = [0, 1, 2].map((i) => scale([s.R[i] as number, s.R[3 + i] as number, s.R[6 + i] as number], s.half[i] as number)) as [Vec3, Vec3, Vec3];
-      out.push({ k: 'box', c: s.c, ax, color });
+      const alpha = wallAlpha(s, cam);
+      // From solid to glass as the camera goes behind it.
+      const glass = (1 - alpha) / (1 - GLASS);
+      out.push({ k: 'box', c: s.c, ax, color: glass > 0 ? mixRGB(color, COLORS3D.glass, glass) : color, ...(alpha < 1 ? { alpha } : {}) });
+      if (alpha < 1) {
+        // The edges of its face toward the body.
+        const face = sub(s.c, ax[2]);
+        const corner = (i: number, j: number): Vec3 => madd(madd(face, ax[0], i), ax[1], j);
+        polyline(out, [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)], 0.45, { color: COLORS3D.glass, unlit: true, alpha: 0.5 * glass }, true);
+      }
       break;
     }
     case 'line':
@@ -232,7 +250,7 @@ export function scene3d(clip: Clip, frame: Frame, time: number, tone: Tone, opts
   // Props.
   for (const p of frame.props)
     for (const s of p.shapes) {
-      propShapes(shapes, s);
+      propShapes(shapes, s, cam);
       if (p.minY < 30) {
         const sh = propShadow(s);
         if (sh) shadows.push(sh);
@@ -339,7 +357,7 @@ export function scene3d(clip: Clip, frame: Frame, time: number, tone: Tone, opts
   return {
     cam,
     human: human
-      ? { bones: humanBones(body, newBoneArray()), ghost: showGhost ? humanBones(ghostBody(clip, clip.spec.ghost as number), newBoneArray()) : null }
+      ? { bones: skinOf(body).all(), ghost: showGhost ? skinOf(ghostBody(clip, clip.spec.ghost as number)).all() : null }
       : null,
     shapes,
     glows,

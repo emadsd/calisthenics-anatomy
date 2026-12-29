@@ -1,8 +1,8 @@
-/** Shared bits of the Train tab: kind colours/icons, the level dots and the compact track links. */
+/** Shared bits of the Train tab: kind colours, icons and pictures, the level dots and the compact track links. */
 import { Pressable, Text, View } from 'react-native';
 import { Icon } from '@/components/ui/primitives';
-import { TRACK_KINDS, retestDueAt } from '@/data';
-import type { TrackKind, TrackLevelNo, TrainingTrack } from '@/domain/schema';
+import { TRACK_KINDS, anatomy, retestDueAt } from '@/data';
+import type { ExerciseId, SkillId, TrackKind, TrackLevelNo, TrainingTrack } from '@/domain/schema';
 import { cx } from '@/lib/cx';
 import { openTrack } from '@/lib/navigation';
 import { useTrackProgress, type TrackProgress } from '@/store/useUserStore';
@@ -16,6 +16,25 @@ export const KIND_ICON: Record<TrackKind, IconName> = {
   isometric: 'hourglass-outline',
   strength: 'barbell-outline',
 };
+/** The exercise that stands for each program and skill in pictures. */
+export const KIND_PICTURE: Record<TrackKind, ExerciseId> = {
+  flexibility: 'ex_mob_pancake_active',
+  isometric: 'ex_iso_l_sit',
+  strength: 'ex_str_pullup',
+};
+export const SKILL_PICTURE: Partial<Record<SkillId, ExerciseId>> = {
+  sk_handstand: 'ex_iso_wall_handstand',
+  sk_planche: 'ex_stab_planche_lean',
+  sk_front_lever: 'ex_iso_tuck_front_lever',
+  sk_muscle_up: 'ex_str_pullup',
+  sk_pancake: 'ex_mob_pancake_active',
+};
+/** A track's own: the main exercise of the trainee's level (the first one that isn't a release). */
+export function trackPicture(track: TrainingTrack, level: TrackLevelNo = 2): string {
+  const entries = (track.levels.find((l) => l.level === level) ?? track.levels[0])?.exercises ?? [];
+  const main = entries.find((e) => anatomy.exercise(e.exerciseId)?.category !== 'release') ?? entries[0];
+  return main?.exerciseId ?? '';
+}
 export const kindLabel = (kind: TrackKind): string => TRACK_KINDS.find((k) => k.kind === kind)?.label ?? kind;
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;

@@ -25,9 +25,9 @@ cp -R "$KIT/src" "$KIT/scripts" "$KIT/tools" "$KIT/modules" .   # modules/: the 
 [ -d "$KIT/docs" ] && cp -R "$KIT/docs" .   # screenshots, optional
 cp "$KIT"/{eas.json,babel.config.js,metro.config.js,tailwind.config.js,global.css,nativewind-env.d.ts,tsconfig.json} .
 cp "$KIT"/{README.md,ARCHITECTURE.md} .
-# The Z-Anatomy body (assets/anatomy/atlas.bin, CC BY-SA 4.0) — src/anatomy3d/generated/atlas.ts loads it.
-if [ -d "$KIT/assets/anatomy" ]; then mkdir -p assets && cp -R "$KIT/assets/anatomy" assets/; fi
-cp "$KIT/assets/notification-icon.png" assets/   # configure-app.mjs names it
+# assets/: the Z-Anatomy body (anatomy/atlas.bin, CC BY-SA 4.0 — src/anatomy3d/generated/atlas.ts loads it), the pictures
+# of the demonstrations (demos/, src/components/exercise/pictures.ts) and the notification icon (configure-app.mjs names it).
+mkdir -p assets && cp -R "$KIT/assets/." assets/
 rm -f App.tsx index.ts
 
 # `expo install` resolves versions that match the installed Expo SDK. react-dom is pinned with them: otherwise

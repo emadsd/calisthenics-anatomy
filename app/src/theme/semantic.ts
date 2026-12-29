@@ -75,8 +75,8 @@ export const categoryTone: Record<ExerciseCategory, Tone> = {
 
 export const categoryLabel: Record<ExerciseCategory, string> = {
   release: 'Release',
-  active_mobility: 'Active mobility',
-  stability: 'Stability',
+  active_mobility: 'Mobility',
+  stability: 'Strength',
 };
 
 export const urgencyTone: Record<Urgency, Tone> = { emergency: 'emergency', urgent: 'caution', soon: 'neutral' };

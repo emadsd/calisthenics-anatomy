@@ -1,8 +1,9 @@
 /** Demos — jaw & head, neck, breathing, hand, deep hip, deep calf and foot. Working side = right. */
-import { arms, hooklying, key, kneel, legs, pose, reach, sitChair, sitLong, sp, squat, stand, supine } from '../../../demo/poses';
+import { arms, hooklying, key, kneel, legs, reach, sitChair, sp, squat, stand, supine } from '../../../demo/poses';
 import type { DemoSpec, Pose } from '../../../demo/types';
 import type { ExerciseId } from '../../../domain/schema';
-import { BENCH_SEAT, HEAD, UPPER, ball, benchUnder, tableUnder } from './common';
+import { BENCH_SEAT, HAND_ON_WALL, HEAD, UPPER, ball, benchUnder, tableUnder } from './common';
+import { onGluteBall } from './lower';
 
 const HAND_CROP = ['handR', 'handL', 'forearmR'] as const;
 const FOOT_CROP = ['footR', 'toesR', 'shankR', 'handR'] as const;
@@ -11,9 +12,9 @@ const fingers = (part: Parameters<typeof reach>[0], s: number, deg: number, elbo
 const thumb = (part: Parameters<typeof reach>[0], s: number, deg: number, elbow: 'down' | 'out' | 'back' | 'up' | 'front' = 'down') =>
   reach(part, s, deg, { tool: 'thumb', elbow });
 /** Seated on a bench with the right ankle on the left knee (figure 4). */
-const figure4 = (...o: Pose[]) => sitChair({ legR: { flex: 95, abd: 38, rot: 62, kn: 95, dorsi: 0 } }, ...o);
-const sitBack = (...o: Pose[]) =>
-  pose(sitLong(), arms({ flex: -32, abd: 14, el: 0, ext: 85, pron: 90 }), legs({ flex: 75, kn: 95, dorsi: 0 }), ...o);
+const figure4 = (...o: Pose[]) => sitChair({ legR: { flex: 108.5, abd: 21.5, rot: 87, kn: 114, dorsi: 0 } }, ...o);
+/** The right hand round the outside of the right knee, fingers behind it. */
+const BEHIND_KNEE = reach('shankR', 0.1, 150, { tool: 'palm', elbow: 'out' });
 
 /** Right foot forward and flat, left foot tucked back out of the camera's way. */
 const SHORT_FOOT_LEGS: Pose = { legR: { flex: 85, kn: 65, dorsi: -20 }, legL: { flex: 90, kn: 105, dorsi: 15 } };
@@ -22,7 +23,7 @@ export const completeDemos: Partial<Record<ExerciseId, DemoSpec>> = {
   ex_rel_jaw_massage: {
     view: { yaw: -42, elev: 6, crop: [...HEAD, 'handR'] },
     ...BENCH_SEAT,
-    focus: [{ at: sp('head', 0.76, 72), len: 5, wid: 3.5 }],
+    focus: [{ at: sp('head', 0.74, 74), len: 6, wid: 4 }],
     keys: [
       key(sitChair({ reachR: fingers('head', 0.76, 72) }), 1.2, 1.8, 'Two fingertips on the jaw bulge · hold'),
       key(sitChair({ jaw: 14, reachR: fingers('head', 0.77, 72) }), 1, 0.2, 'Open the mouth a little…'),
@@ -35,12 +36,12 @@ export const completeDemos: Partial<Record<ExerciseId, DemoSpec>> = {
   ex_rel_scalp_massage: {
     view: { yaw: -30, elev: 10, crop: [...HEAD, 'handR', 'handL'] },
     ...BENCH_SEAT,
-    focus: [{ at: sp('head', 0.28, 0), len: 6, wid: 8 }, { at: sp('head', 0.42, 180), len: 6, wid: 8 }],
+    focus: [{ at: sp('head', 0.36, 0), len: 5, wid: 9 }, { at: sp('head', 0.45, 180), len: 6, wid: 8 }],
     keys: [
-      key(sitChair({ reachR: fingers('head', 0.27, 22), reachL: fingers('head', 0.27, 338) }), 1.2, 1.4, 'Fingertips above the eyebrows · press'),
-      key(sitChair({ reachR: fingers('head', 0.24, 28), reachL: fingers('head', 0.24, 332) }), 0.8, 0.1, 'Glide the skin in small circles'),
-      key(sitChair({ reachR: fingers('head', 0.29, 18), reachL: fingers('head', 0.29, 342) }), 0.8, 0.1, 'Glide the skin in small circles'),
-      key(sitChair({ reachR: fingers('head', 0.43, 158, 'out'), reachL: fingers('head', 0.43, 202, 'out') }), 1.6, 1.6, 'Back of the head, above the ridge'),
+      key(sitChair({ reachR: fingers('head', 0.36, 24, 'out'), reachL: fingers('head', 0.36, 336, 'out') }), 1.2, 1.4, 'Fingertips above the eyebrows · press'),
+      key(sitChair({ reachR: fingers('head', 0.33, 30, 'out'), reachL: fingers('head', 0.33, 330, 'out') }), 0.8, 0.1, 'Glide the skin in small circles'),
+      key(sitChair({ reachR: fingers('head', 0.38, 20, 'out'), reachL: fingers('head', 0.38, 340, 'out') }), 0.8, 0.1, 'Glide the skin in small circles'),
+      key(sitChair({ reachR: fingers('head', 0.46, 158, 'out'), reachL: fingers('head', 0.46, 202, 'out') }), 1.6, 1.6, 'Back of the head, above the ridge'),
     ],
   },
 
@@ -60,21 +61,21 @@ export const completeDemos: Partial<Record<ExerciseId, DemoSpec>> = {
     view: { yaw: -40, elev: 12, crop: [...UPPER] },
     ...BENCH_SEAT,
     props: [benchUnder()],
-    focus: [{ at: sp('chest', 0.92, 25), len: 8, wid: 5 }],
+    focus: [{ at: sp('abdomen', 0.14, 25), len: 6, wid: 9 }],
     keys: [
-      key(sitChair({ thorax: { flex: 14 }, breath: 0.6, reachR: fingers('chest', 0.9, 28), reachL: fingers('chest', 0.9, 48, 'out') }), 1.2, 0.8, 'Fingertips under the rib edge'),
-      key(sitChair({ thorax: { flex: 20 }, breath: 0, reachR: fingers('chest', 0.93, 28), reachL: fingers('chest', 0.93, 48, 'out') }), 2.4, 0.8, 'Breathe out · let the fingers sink under'),
-      key(sitChair({ thorax: { flex: 14 }, breath: 0.6, reachR: fingers('chest', 0.9, 28), reachL: fingers('chest', 0.9, 48, 'out') }), 1.8, 0.3, 'Hold through 3 slow breaths'),
+      key(sitChair({ thorax: { flex: 14 }, breath: 0.6, reachR: fingers('abdomen', 0.16, 34, 'out'), reachL: fingers('abdomen', 0.16, 8, 'out') }), 1.2, 0.8, 'Fingertips under the rib edge'),
+      key(sitChair({ thorax: { flex: 20 }, breath: 0, reachR: fingers('abdomen', 0.13, 34, 'out'), reachL: fingers('abdomen', 0.13, 8, 'out') }), 2.4, 0.8, 'Breathe out · let the fingers sink under'),
+      key(sitChair({ thorax: { flex: 14 }, breath: 0.6, reachR: fingers('abdomen', 0.16, 34, 'out'), reachL: fingers('abdomen', 0.16, 8, 'out') }), 1.8, 0.3, 'Hold through 3 slow breaths'),
     ],
   },
 
   ex_rel_coracobrachialis_pin: {
     view: { yaw: -15, elev: 10, crop: [...UPPER] },
-    focus: [{ at: sp('upperArmR', 0.28, 250), len: 8, wid: 4 }],
+    focus: [{ at: sp('upperArmR', 0.34, 285), len: 8, wid: 4 }],
     keys: [
-      key(stand({ reachL: fingers('upperArmR', 0.28, 250, 'down') }), 1.2, 1.6, 'Fingers on the inner arm below the armpit'),
-      key(stand({ armR: { abd: 70, flex: -18, el: 10, pron: 60 }, reachL: fingers('upperArmR', 0.28, 250, 'down') }), 1.8, 0.4, 'Lift the arm out to the side and back…'),
-      key(stand({ reachL: fingers('upperArmR', 0.28, 250, 'down') }), 1.6, 0.3, '…and lower'),
+      key(stand({ armR: { abd: 38, flex: 8, el: 24, pron: 40 }, reachL: fingers('upperArmR', 0.34, 295, 'front') }), 1.2, 1.6, 'Fingers on the inner arm below the armpit'),
+      key(stand({ armR: { abd: 82, flex: -10, el: 10, pron: 60 }, reachL: fingers('upperArmR', 0.34, 295, 'front') }), 1.8, 0.4, 'Lift the arm out to the side and back…'),
+      key(stand({ armR: { abd: 38, flex: 8, el: 24, pron: 40 }, reachL: fingers('upperArmR', 0.34, 295, 'front') }), 1.6, 0.3, '…and lower'),
     ],
   },
 
@@ -83,9 +84,9 @@ export const completeDemos: Partial<Record<ExerciseId, DemoSpec>> = {
     ...BENCH_SEAT,
     focus: [{ at: sp('forearmR', 0.2, 35), len: 7, wid: 4 }],
     keys: [
-      key(sitChair({ armR: { flex: 22, abd: 8, el: 62, pron: 0 }, reachL: thumb('forearmR', 0.2, 35) }), 1.2, 1.4, 'Thumb below the inner elbow crease'),
-      key(sitChair({ armR: { flex: 22, abd: 8, el: 62, pron: 150 }, reachL: thumb('forearmR', 0.2, 35) }), 1.4, 0.3, 'Turn the palm down…'),
-      key(sitChair({ armR: { flex: 22, abd: 8, el: 62, pron: 0 }, reachL: thumb('forearmR', 0.2, 35) }), 1.4, 0.3, '…and up'),
+      key(sitChair({ armR: { flex: 30, abd: 8, el: 70, pron: 0 }, reachL: thumb('forearmR', 0.2, 20, 'front') }), 1.2, 1.4, 'Thumb below the inner elbow crease'),
+      key(sitChair({ armR: { flex: 30, abd: 8, el: 70, pron: 120 }, reachL: thumb('forearmR', 0.2, 95, 'front') }), 1.4, 0.3, 'Turn the palm down…'),
+      key(sitChair({ armR: { flex: 30, abd: 8, el: 70, pron: 0 }, reachL: thumb('forearmR', 0.2, 20, 'front') }), 1.4, 0.3, '…and up'),
     ],
   },
 
@@ -103,24 +104,25 @@ export const completeDemos: Partial<Record<ExerciseId, DemoSpec>> = {
 
   ex_rel_deep_rotator_ball: {
     view: { yaw: -62, elev: 20 },
-    balance: { a: ['hands'], b: ['ball'], range: 30 },
-    support: ['ball', 'hands', 'footL'],
-    props: [ball(sp('glutes', 0.85, 165))],
+    support: ['ball'],
+    rest: ['hands', 'feet'],
+    props: [ball(sp('glutes', 0.88, 165))],
     focus: [{ at: sp('glutes', 0.78, 150), len: 8, wid: 6 }],
     keys: [
-      key(sitBack({ legR: { flex: 70, kn: 95, dorsi: 0 }, legL: { flex: 68, kn: 95 } }), 1.2, 1.6, 'Ball under the lower buttock · lean onto it'),
-      key(sitBack({ legR: { flex: 70, kn: 95, rot: -22, abd: -8 }, legL: { flex: 68, kn: 95 } }), 1.6, 0.3, 'Let the knee drop in…'),
-      key(sitBack({ legR: { flex: 70, kn: 95, rot: 28, abd: 26 }, legL: { flex: 68, kn: 95 } }), 1.8, 0.3, '…and out'),
+      key(onGluteBall(), 1.2, 1.6, 'Ball under the lower buttock · lean onto it'),
+      key(onGluteBall({ legR: { rot: -24, abd: -8 } }), 1.6, 0.3, 'Let the knee drop in…'),
+      key(onGluteBall({ legR: { rot: 26, abd: 26 } }), 1.8, 0.3, '…and out'),
     ],
   },
 
   ex_rel_pectineus_ball: {
     view: { yaw: -25, elev: 50 },
     focus: [{ at: sp('thighR', 0.08, 315), len: 6, wid: 4 }],
+    rest: ['footR'],
     keys: [
-      key(hooklying({ legR: { flex: 50, abd: 42, rot: 40, kn: 75 }, reachR: fingers('thighR', 0.08, 318) }), 1.2, 1.6, 'Fingers just inside the groin pulse · hold'),
-      key(hooklying({ legR: { flex: 22, abd: 30, rot: 30, kn: 25, dorsi: -20 }, reachR: fingers('thighR', 0.08, 318) }), 1.8, 0.3, 'Slide the heel out…'),
-      key(hooklying({ legR: { flex: 50, abd: 42, rot: 40, kn: 75 }, reachR: fingers('thighR', 0.08, 318) }), 1.8, 0.3, '…and back'),
+      key(hooklying({ legR: { flex: 56, abd: 40, rot: 36, kn: 88, dorsi: -25 }, reachR: fingers('thighR', 0.08, 325, 'out') }), 1.2, 1.6, 'Fingers just inside the groin pulse · hold'),
+      key(hooklying({ legR: { flex: 14, abd: 24, rot: 24, kn: 18, dorsi: -20 }, reachR: fingers('thighR', 0.08, 325, 'out') }), 1.8, 0.3, 'Slide the heel out…'),
+      key(hooklying({ legR: { flex: 56, abd: 40, rot: 36, kn: 88, dorsi: -25 }, reachR: fingers('thighR', 0.08, 325, 'out') }), 1.8, 0.3, '…and back'),
     ],
   },
 
@@ -139,14 +141,14 @@ export const completeDemos: Partial<Record<ExerciseId, DemoSpec>> = {
   },
 
   ex_rel_popliteus_pin: {
-    view: { yaw: -45, elev: 16, crop: [...FOOT_CROP, 'kneeR', 'thighR', 'forearmR'] },
+    view: { yaw: -58, elev: 14, crop: [...FOOT_CROP, 'kneeR', 'thighR', 'forearmR'] },
     ...BENCH_SEAT,
     props: [benchUnder()],
-    focus: [{ at: sp('shankR', 0.1, 215), len: 6, wid: 4 }],
+    focus: [{ at: sp('shankR', 0.1, 200), len: 6, wid: 5 }],
     keys: [
-      key(sitChair({ thorax: { flex: 22 }, reachR: fingers('shankR', 0.1, 215, 'out') }), 1.2, 1.4, 'Fingertips behind the knee, inner side'),
-      key(sitChair({ thorax: { flex: 22 }, legR: { rot: -16 }, reachR: fingers('shankR', 0.1, 215, 'out') }), 1.2, 0.2, 'Turn the toes in…'),
-      key(sitChair({ thorax: { flex: 22 }, legR: { rot: 16 }, reachR: fingers('shankR', 0.1, 215, 'out') }), 1.4, 0.2, '…and out'),
+      key(sitChair({ thorax: { flex: 22 }, lumbar: { flex: 10 }, legR: { flex: 88, abd: 8 }, reachR: BEHIND_KNEE }), 1.2, 1.4, 'Fingertips behind the knee, inner side'),
+      key(sitChair({ thorax: { flex: 22 }, lumbar: { flex: 10 }, legR: { flex: 88, abd: 8, rot: -16 }, reachR: BEHIND_KNEE }), 1.2, 0.2, 'Turn the toes in…'),
+      key(sitChair({ thorax: { flex: 22 }, lumbar: { flex: 10 }, legR: { flex: 88, abd: 8, rot: 16 }, reachR: BEHIND_KNEE }), 1.4, 0.2, '…and out'),
     ],
   },
 
@@ -165,20 +167,20 @@ export const completeDemos: Partial<Record<ExerciseId, DemoSpec>> = {
   },
 
   ex_rel_foot_top_thumb: {
-    view: { yaw: -40, elev: 30, crop: [...FOOT_CROP, 'forearmR'] },
+    view: { yaw: -34, elev: 30, crop: [...FOOT_CROP, 'forearmR', 'kneeR'] },
     ...BENCH_SEAT,
     props: [benchUnder()],
-    focus: [{ at: sp('footR', 0.35, 60), len: 5, wid: 3 }],
+    focus: [{ at: sp('footR', 0.35, 40), len: 5, wid: 3 }],
     keys: [
-      key(sitChair({ thorax: { flex: 38 }, lumbar: { flex: 15 }, reachR: thumb('footR', 0.35, 60) }), 1.4, 1.4, 'Thumb on the outer top of the foot'),
-      key(sitChair({ thorax: { flex: 38 }, lumbar: { flex: 15 }, legR: { toe: 32 }, reachR: thumb('footR', 0.35, 60) }), 0.9, 0.3, 'Lift the toes…'),
-      key(sitChair({ thorax: { flex: 38 }, lumbar: { flex: 15 }, reachR: thumb('footR', 0.35, 60) }), 0.9, 0.3, '…and lower'),
+      key(figure4({ thorax: { flex: 22 }, lumbar: { flex: 12 }, reachR: thumb('footR', 0.35, 40, 'out') }), 1.4, 1.4, 'Thumb on the outer top of the foot'),
+      key(figure4({ thorax: { flex: 22 }, lumbar: { flex: 12 }, legR: { toe: 32 }, reachR: thumb('footR', 0.35, 40, 'out') }), 0.9, 0.3, 'Lift the toes…'),
+      key(figure4({ thorax: { flex: 22 }, lumbar: { flex: 12 }, reachR: thumb('footR', 0.35, 40, 'out') }), 0.9, 0.3, '…and lower'),
     ],
   },
 
   ex_mob_jaw_control: {
     view: { yaw: -78, elev: 4, crop: [...HEAD] },
-    focus: [{ at: sp('head', 0.7, 65), len: 5, wid: 3, tone: 'mob' }],
+    focus: [{ at: sp('head', 0.6, 78), len: 5, wid: 3, tone: 'mob' }],
     keys: [
       key(stand(), 1, 0.6, 'Tongue on the roof of the mouth'),
       key(stand({ jaw: 26 }), 1.8, 0.5, 'Open slowly — chin travels straight down'),
@@ -210,13 +212,14 @@ export const completeDemos: Partial<Record<ExerciseId, DemoSpec>> = {
 
   ex_mob_toe_extension_kneel: {
     view: { yaw: -90, elev: 8, crop: ['footR', 'toesR', 'shankR', 'kneeR', 'thighR', 'glutes', 'pelvis'] },
-    support: ['knees', 'toes'],
-    pin: ['toesR'],
+    support: ['kneeR', 'kneeL'],
+    rest: ['toes'],
+    pin: ['toes'],
     focus: [{ at: sp('footR', 0.6, 180), len: 8, wid: 4 }],
     keys: [
-      key(kneel(legs({ kn: 95, dorsi: 22, toe: 62 })), 1.2, 0.5, 'Kneel with the toes tucked under'),
-      key(kneel({ pitch: -6 }, legs({ flex: 40, kn: 140, dorsi: 30, toe: 70 })), 1.8, 2, 'Sit back toward the heels · hold'),
-      key(kneel({ pitch: 12 }, legs({ flex: 10, kn: 100, dorsi: 22, toe: 62 })), 1.4, 0.8, 'Lean forward to ease off'),
+      key(kneel(legs({ kn: 109, dorsi: 26, toe: 62 })), 1.2, 0.5, 'Kneel with the toes tucked under'),
+      key(kneel({ pitch: 4 }, legs({ flex: 45, kn: 150, dorsi: 26, toe: 66 }), arms({ flex: 24, el: 24 })), 1.8, 2, 'Sit back toward the heels · hold'),
+      key(kneel({ pitch: 10 }, legs({ flex: 0, kn: 99, dorsi: 26, toe: 62 })), 1.4, 0.8, 'Lean forward to ease off'),
     ],
   },
 
@@ -232,12 +235,12 @@ export const completeDemos: Partial<Record<ExerciseId, DemoSpec>> = {
 
   ex_stab_90_90_breathing: {
     view: { yaw: -90, elev: 8 },
-    props: [{ kind: 'wall', touch: sp('footR', 0.25, 180), face: 'back' }],
+    props: [{ kind: 'wall', touch: { against: ['feet'] }, face: 'front' }],
     focus: [{ at: sp('abdomen', 0.4, 0), len: 12, wid: 9 }, { at: sp('chest', 0.9, 30), len: 9, wid: 6 }],
     keys: [
       key(supine(legs({ flex: 90, kn: 90, dorsi: 0 })), 1, 0.6, 'Heels on the wall, hips and knees at 90°'),
       key(supine({ breath: 1 }, legs({ flex: 90, kn: 90, dorsi: 0 })), 2.6, 0.3, 'Breathe in — belly, sides, back'),
-      key(supine({ breath: 0, lumbar: { flex: 6 } }, legs({ flex: 92, kn: 90, dorsi: 0 })), 3, 2.2, 'Breathe out fully · ribs drop · pause 2–3 s'),
+      key(supine({ breath: 0, lumbar: { flex: 9 } }, legs({ flex: 90, kn: 90, dorsi: 0 })), 3, 2.2, 'Breathe out fully · ribs drop · pause 2–3 s'),
     ],
   },
 
@@ -268,15 +271,17 @@ export const completeDemos: Partial<Record<ExerciseId, DemoSpec>> = {
     support: ['toesR'],
     supportY: 8,
     pin: ['toesR'],
+    lock: ['armL'],
+    free: ['legR'],
     props: [
       { kind: 'box', top: { below: ['toesR'] }, size: [24, 16] },
-      { kind: 'wall', touch: { joint: 'palmL' }, face: 'front', gap: 2 },
+      { kind: 'wall', touch: { against: ['handL'] }, face: 'front' },
     ],
     focus: [{ at: sp('shankR', 0.35, 225), len: 12, wid: 6 }],
     keys: [
-      key(stand({ armL: { flex: 75, el: 10, pron: 90, ext: 30 }, legL: { flex: 20, kn: 60 }, legR: { dorsi: 14 } }), 1.2, 0.4, 'Ball of the foot on the block'),
-      key(stand({ armL: { flex: 75, el: 10, pron: 90, ext: 30 }, legL: { flex: 20, kn: 60 }, legR: { dorsi: -38, inv: 12 } }), 1.4, 1.6, 'Rise over the big toe · pause 2 s'),
-      key(stand({ armL: { flex: 75, el: 10, pron: 90, ext: 30 }, legL: { flex: 20, kn: 60 }, legR: { dorsi: 16 } }), 3, 0.4, 'Lower for 3 s below the block'),
+      key(stand({ armL: HAND_ON_WALL, legL: { flex: 20, kn: 60 }, legR: { dorsi: 14, toe: -10 } }), 1.2, 0.4, 'Ball of the foot on the block'),
+      key(stand({ armL: HAND_ON_WALL, legL: { flex: 20, kn: 60 }, legR: { dorsi: -38, inv: 8, toe: 36 } }), 1.4, 1.6, 'Rise over the big toe · pause 2 s'),
+      key(stand({ armL: HAND_ON_WALL, legL: { flex: 20, kn: 60 }, legR: { dorsi: 16, toe: -12 } }), 3, 0.4, 'Lower for 3 s below the block'),
     ],
   },
 };

@@ -4,7 +4,7 @@
  * positive, ready to start or save. A stopped check shows the red flag's action instead.
  */
 import { Pressable, Text, View } from 'react-native';
-import { ExerciseCard } from '@/components/exercise/ExerciseCard';
+import { ExerciseRow } from '@/components/exercise/ExerciseRow';
 import { Badge, Card, Disclosure, Icon, SectionLabel } from '@/components/ui/primitives';
 import { check, isCheckSubjectId, type CheckResult, type DriverResult, type SourceScore } from '@/data';
 import type { Condition } from '@/domain/schema';
@@ -246,11 +246,11 @@ export function ResultView({
               doneFeedback();
             }}
             accessibilityRole="button"
-            accessibilityLabel="Add every drill in this plan to My Routines"
+            accessibilityLabel="Add every exercise in this plan to your routine"
             className="flex-row items-center justify-center gap-2 rounded-xl border border-ink-600 py-3 active:opacity-70"
           >
             <Icon name="add-circle-outline" size={16} color={palette.fg.DEFAULT} />
-            <Text className="text-sm font-semibold text-fg">Add all to My Routines</Text>
+            <Text className="text-sm font-semibold text-fg">Add all to my routine</Text>
           </Pressable>
           {plan.map((b) => (
             <View key={b.key} className="gap-2">
@@ -259,12 +259,11 @@ export function ResultView({
                 <Text className="text-xs leading-4 text-fg-muted">{b.why}</Text>
               </View>
               {b.items.map(({ exercise, dosage }) => (
-                <ExerciseCard
+                <ExerciseRow
                   key={exercise.id}
                   exercise={exercise}
                   dosage={dosage}
                   note={dosage.perSide === exercise.dosage.perSide ? undefined : `Your ${result.side} side only`}
-                  source={driverOf ? { structureId: driverOf.id } : undefined}
                 />
               ))}
             </View>

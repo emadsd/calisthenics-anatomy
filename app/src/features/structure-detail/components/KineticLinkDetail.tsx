@@ -1,9 +1,9 @@
 import { Pressable, Text, View } from 'react-native';
 import { AssessmentCard } from '@/components/exercise/AssessmentCard';
-import { ExerciseCard } from '@/components/exercise/ExerciseCard';
+import { ExerciseRow } from '@/components/exercise/ExerciseRow';
 import { Badge, Chip, Disclosure, Icon } from '@/components/ui/primitives';
 import { anatomy, type ChainNode, type DriverVerdict } from '@/data';
-import type { Assessment, DeficitState, Exercise, LinkMechanism, Structure, StructureId } from '@/domain/schema';
+import type { Assessment, DeficitState, Exercise, LinkMechanism, Structure } from '@/domain/schema';
 import { cx } from '@/lib/cx';
 import { openSkill, openStructure } from '@/lib/navigation';
 import { evidenceLabel, palette, stateLabel, toneClass, toneForState, toneHex } from '@/theme/semantic';
@@ -48,12 +48,10 @@ const VERDICT_NOTE: Record<DriverVerdict, { text: string; tone: 'pain' | 'cautio
 /** Why a link exists, how to check it applies to you, and what fixes it. */
 export function KineticLinkDetail({
   node,
-  focalId,
   position,
   verdict,
 }: {
   node: ChainNode;
-  focalId: StructureId;
   /** Which of the structure's possible causes this is (drivers only). */
   position?: { index: number; count: number } | null;
   verdict?: DriverVerdict | null;
@@ -121,7 +119,7 @@ export function KineticLinkDetail({
         <View className="gap-2">
           <Text className="text-xs font-semibold uppercase tracking-[0.6px] text-fg-faint">Fix it</Text>
           {fixes.map((ex) => (
-            <ExerciseCard key={ex.id} exercise={ex} source={{ structureId: focalId }} />
+            <ExerciseRow key={ex.id} exercise={ex} kind />
           ))}
         </View>
       ) : null}
