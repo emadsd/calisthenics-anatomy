@@ -10,11 +10,12 @@ train with; milestone 4 makes the anatomy look real and every muscle trainable:
    `npm run import:atlas`, the **Z-Anatomy atlas** (§5.1)
 2. **Whole-body content** — 89 structures · 110 trigger points · 58 pain zones · 42 kinetic links · 97 drills
    (36 strengthening) · 12 self-tests · 5 skills · 21 red flags (`src/data/seed/**`)
-3. **3D Body Map** (Mode A + Mode B on the body) and a **3D referral card** on every muscle/joint page
+3. **3D body tab** (Mode A + Mode B on the body) and a **3D referral card** on every muscle/joint page
 4. **Animated demo for every drill**: a jointed skeleton solved once per frame, shown as a **skinned human body in
    3D** (WebGL, §6.1) or drawn as an SVG mannequin (`src/demo/**`, §6)
 5. **Guided session player**, set by set, for any routine, skill or muscle (`src/features/session/**`, §7)
-6. **New — Strengthen** on every muscle page: its best drills, or why it isn't a strength target (§7.1)
+6. **Strengthen** on every muscle page: its best drills, or why it isn't a strength target (§7.1)
+7. **Four tabs and a page for each thing** (1.3): Train · Exercises · Body · Progress (§3)
 
 ---
 
@@ -44,7 +45,7 @@ calisthenics-anatomy/
 │  ├─ validate-data.ts        CI gate: content integrity + 3D checks + stale-scene check + Mode A rankings
 │  ├─ build-anatomy-scene.ts  generates src/anatomy3d/generated/scene.ts (npm run build:scene)
 │  ├─ check-3d.ts             pack round-trip, picking, heat coverage, timings (npm run check:3d)
-│  ├─ check-demos.ts          every drill has a demo that solves cleanly over its loop (npm run check:demos)
+│  ├─ check-demos.ts          every demo on the drawn body, over its whole loop, and its pictures (npm run check:demos)
 │  ├─ check-session.ts        every drill, skill routine, Strengthen card and Train level expands into a sane
 │  │                          session, and continues from any step; check rules; saved-data migration
 │  │                          (npm run check:session)
@@ -58,19 +59,27 @@ calisthenics-anatomy/
 ├─ modules/heart-rate-sensor/ the app's own Android code (Kotlin, an Expo module): finds a Bluetooth heart-rate sensor,
 │                             connects, passes its messages on (§7.4)
 ├─ tools/atlas/               export_blend.py (Blender exporter) + README (step-by-step Z-Anatomy import)
+├─ tools/human/               builds the demos' human body: src/demo/human/data.ts and nodes.ts (§6.1)
+├─ tools/pictures/            draws the exercise pictures: assets/demos and components/exercise/pictures.ts (§6.2)
+├─ assets/demos/              still/ (640 × 400, the player's framing) · thumb/ (396 × 297, closer) · keys.json
 ├─ docs/screenshots/          renders of the real components (see §11)
 └─ src/
    ├─ app/                    ── Expo Router: routes only ──
    │  ├─ _layout.tsx          root Stack, theme, dev-time content validation
-   │  ├─ (tabs)/index.tsx     → features/body-map   ★ 3D Body Map (Mode A + Mode B)
-   │  ├─ (tabs)/skills.tsx · train.tsx · routines.tsx · search.tsx
+   │  ├─ (tabs)/index.tsx     → features/train   ★ Train: what to do now
+   │  ├─ (tabs)/exercises.tsx → features/library   ★ every exercise, and the search
+   │  ├─ (tabs)/body.tsx      → features/body-map   ★ the 3D body (Mode A + Mode B)
+   │  ├─ (tabs)/progress.tsx  → features/progress   ★ graphs over time and the session history
+   │  ├─ program/[kind].tsx   → features/train   the tracks of one kind
    │  ├─ track/[id].tsx       → features/train   ★ a Train track: level test, levels, Start
-   │  ├─ progress.tsx         → features/progress   ★ graphs over time and the session history
+   │  ├─ skill/[id].tsx · routine/[id].tsx → features/skills · features/routines
+   │  ├─ exercise/[id].tsx    → features/exercise   ★ one exercise: demo, dose, Start, how to, muscles
+   │  ├─ about.tsx            → features/about   the build, where the data is, who made the models
    │  ├─ watch.tsx            → features/watch   the buzz on the watch, the heart-rate sensor, longer rests
    │  ├─ structure/[id].tsx   → features/structure-detail   ★ Detail & Kinetic Chain (3D referral card)
    │  ├─ session/[id].tsx     → features/session   ★ guided player (routine rt_…, skill sk_…, st_…, check plan ck_…,
-   │  │                          Train track tr_…, a Train kind tk_…)
-│  └─ check/[id].tsx       → features/check   ★ "Find your cause" guided check (muscle/joint or pain zone)
+   │  │                          Train track tr_…, a Train kind tk_…, one exercise ex_…)
+   │  └─ check/[id].tsx       → features/check   ★ "Find your cause" guided check (muscle/joint or pain zone)
    ├─ domain/schema.ts        all entity types (incl. 3D: SurfaceAnchor, Form3D, Model3D, ZoneVolume)
    ├─ anatomy3d/              ── pure-TS 3D engine (no RN, no three.js) ──
    │  ├─ body.ts              parametric mannequin: 10 lofted segments, surfaceAt / projectToBody
@@ -97,17 +106,19 @@ calisthenics-anatomy/
    ├─ demo/                   ── pure-TS exercise-demo engine (no RN) ──
    │  ├─ types.ts             DemoSpec: key poses (anatomical angles), props, focus, camera — conventions on top
    │  ├─ rig.ts               180 cm jointed mannequin: forward kinematics, two-bone IK, primitives, surface points
-   │  ├─ solve.ts             clip timeline, balance / floor / pin / planted-limb IK / self-massage reaches, props
+   │  ├─ solve.ts             clip timeline, balance / floor / pin / planted-limb IK, props, the key pose for a picture
+   │  ├─ contact.ts           hands, feet, forearms and shins that lie on a floor, box, wall or bar: which, and how
+   │  ├─ reach.ts             a hand that lies on the body (self-massage): the arm that gets there, round the trunk
    │  ├─ draw.ts              orthographic camera → painter-sorted SVG paths, floor, shadows, glow, angle gauges, framing
    │  ├─ poses.ts             base postures (stand, supine, quadruped, plank, hang…) and authoring helpers
    │  ├─ scene3d.ts           a solved frame as a 3D scene: human bones (or mannequin shapes), props, glows, shadows
-   │  ├─ human/               the 3D human: data.ts ⚙ (written by tools/human/build_human.py) · index.ts (decode,
-   │  │                       30 bone matrices from a pose)
+   │  ├─ human/               the 3D human: data.ts ⚙ and nodes.ts ⚙ (written by tools/human) · index.ts (decode,
+   │  │                       44 bone matrices from a pose) · skin.ts (where a named place is on the skin, now)
    │  └─ gl/                  renderer.ts (WebGL 1: skinned human, primitives, floor, glow) · driver.ts (clock)
    ├─ data/
    │  ├─ index.ts · dataset.ts (CONTENT_VERSION 0.9.0, mergePacks) · repository.ts · validate.ts · strength.ts
    │  ├─ train.ts             Train tab: a track level's exercises, a kind's ~40-minute combined session, retest date (pure)
-│  ├─ check.ts             guided check: question walk, scoring with reasons, driver verdicts, plan (pure)
+   │  ├─ check.ts             guided check: question walk, scoring with reasons, driver verdicts, plan (pure)
    │  └─ seed/
    │     ├─ anatomy3d/        muscles.ts (forms) · markers.ts (TrP anchors) · zones.ts (zone volumes)
    │     ├─ shoulder/         shoulder complex + shared regions/equipment/red flags (milestone 1, now 3D)
@@ -116,7 +127,7 @@ calisthenics-anatomy/
    │     ├─ lower/            hip, thigh, lower leg, hip & ankle joints · Pancake & Middle Split
    │     ├─ complete/         jaw & scalp, deep neck, breathing & deep core, hand, pelvic floor, deep hip, deep calf, foot
    │     ├─ strength/         15 strengthening drills + notes for muscles that aren't a strength target
-│     ├─ checks/           guided check: 10 movement questions, 4 non-muscle sources, 11 self-tests
+   │     ├─ checks/           guided check: 10 movement questions, 4 non-muscle sources, 11 self-tests
    │     ├─ train/            Train tab: 22 tracks (3 levels, 3–5 drills each); exercises.ts · upper.ts · lower.ts ·
    │     │                    mobility.ts · shoulder.ts (89 drills); 12 level tests
    │     ├─ sports/           anconeus, plantaris, intercostals, serratus posterior sup./inf., splenius cervicis,
@@ -124,29 +135,33 @@ calisthenics-anatomy/
    │     └─ demos/            one DemoSpec per drill, by body area (train.ts, trainMore.ts, trainShoulder.ts: the Train drills); checks.ts: one per
    │                          movement question and self-test
    ├─ features/
+   │  ├─ train/               TrainScreen (continue, programs, routines, skills) · ProgramScreen (a kind's tracks)
+   │  │                       · TrackScreen (level test, levels) · trainUi (level dots, rows, pictures of each kind)
+   │  ├─ library/             LibraryScreen (all exercises by kind and body part; the search)
+   │  ├─ exercise/            ExerciseScreen · context (pure: an exercise as part of a plan)
+   │  ├─ skills/ · routines/  SkillScreen · RoutineScreen
+   │  ├─ about/               AboutScreen
    │  ├─ body-map/            BodyMapScreen (3D) · BodyMapList (accessible list twin)
    │  ├─ structure-detail/    StructureDetailScreen, components (ReferralMap3DCard, KineticChainGraph, …)
    │  ├─ session/             buildSession (pure: dosage → steps) · SessionScreen (player) · savedSession (pure: leave
-   │  │                       and continue) · SavedSessions (the Continue cards on Train and My Routines)
+   │  │                       and continue) · SavedSessions (the Continue cards on Train)
    │  │                       · sourceTitle (what a session's source is called) · labels (pure: how steps are named)
    │  ├─ watch/               cues (pure: what the watch is told, and when) · notifications (cues as notifications, and
    │  │                       their buttons) · heart (pure: messages, curve, rest rule) · sensorLink (pure: finding and
    │  │                       keeping one sensor) · sensor (that, on the real Bluetooth) · WatchPanel · WatchScreen (and
    │  │                       the sheet over a session) · WatchButton
    │  ├─ progress/            ProgressScreen · components (Exercises, Pain, Heart, Levels, History tabs) · progress (pure:
-   │  │                       session log → days, series, averages) · ProgressButton
-│  ├─ check/               CheckScreen · QuestionCard · PressView (3D) · ResultView · FindCauseCard
-   │  ├─ train/               TrainScreen (kinds, today's session, track cards) · TrackScreen (level test, levels)
-   │  │                       · trainUi (level dots, track links used on skill and muscle pages)
-   │  └─ skills/ · routines/ · search/
+   │  │                       session log → days, series, averages)
+   │  ├─ check/               CheckScreen · QuestionCard · PressView (3D) · ResultView · FindCauseCard
    ├─ components/
    │  ├─ anatomy3d/           AnatomyView (gestures, camera, picking) · AnatomySurface (expo-gl)
    │  │                       threeScene (three.js meshes/materials) · ViewerControls (x-ray, presets)
-   │  ├─ exercise/            ExerciseCard · ExerciseDemo (SVG player: one animation at a time, drag to turn,
-   │  │                        view presets, freeze on a step, ½×, full screen) · AssessmentCard
+   │  ├─ exercise/            ExerciseDemo (the player: one animation at a time, drag to turn, view presets, freeze
+   │  │                       on a step, ½×, full screen) · DemoSurface (its 3D view) · DemoPicture · pictures.ts ⚙
+   │  │                       · ExerciseRow · ExerciseGuide · AddToRoutineButton · AssessmentCard
    │  ├─ charts/              TimeChart (react-native-svg: lines, dots, read-out, tap and slide), Sparkline, Legend
    │  │                       · scale (pure: ticks, scales, paths)
-   │  ├─ safety/ · ui/
+   │  ├─ safety/ · ui/        SafetyCard · primitives, PageHeader (a tab's title, a page's back bar and title)
    ├─ store/useUserStore.ts   Zustand + AsyncStorage (favourites, history, routines, finished sessions, checks,
    │                          Train levels over time) · history.ts (pure: what is kept, and how much) · migrate.ts
    │                          (pure: any saved version → current) · useSavedSessions.ts (sessions left before the end)
@@ -159,7 +174,7 @@ calisthenics-anatomy/
 
 **Rules:** routes are one-line re-exports; features own their screens; `components/` never imports from
 `features/`; only `data/index.ts` is imported by UI; **only `components/anatomy3d/threeScene.ts` and
-`AnatomySurface.tsx` touch three.js / GL;** `src/demo` is drawn only by `ExerciseDemo.tsx`.
+`AnatomySurface.tsx` touch three.js;** `src/demo` is drawn only by `ExerciseDemo.tsx` and `DemoSurface.tsx`.
 
 ---
 
@@ -168,56 +183,70 @@ calisthenics-anatomy/
 ```mermaid
 flowchart TD
   subgraph Tabs["Bottom tabs"]
-    MAP["3D Body Map  /"]
-    SK["Skills  /skills"]
-    TR["Train  /train"]
-    RT["My Routines  /routines"]
-    SE["Search  /search"]
+    TR["Train  /"]
+    EX["Exercises  /exercises"]
+    MAP["Body  /body"]
+    G["Progress  /progress"]
   end
-  D["Muscle / Joint Detail<br/>/structure/[id]?trp="]
-
-  MAP -- "Mode A: tap the pain → glowing source / X" --> D
-  MAP -- "Mode B: tap a muscle → Open protocol" --> D
-  D -- "⤢ open in Body Map (/?structure=&trp=)" --> MAP
-  SK -- "stabiliser · blocker · complaint TrP" --> D
-  SE -- "muscle" --> D
-  SE -- "pain area  (/?zone=)" --> MAP
-  D -- "kinetic node · balance partner (chain hopping)" --> D
-  D -. "Add to routine (store)" .-> RT
+  D["Muscle / joint<br/>/structure/[id]?trp="]
+  E["Exercise<br/>/exercise/[id]?from="]
   P["Guided session<br/>/session/[id]"]
-  RT -- "Start" --> P
-  SK -- "Start routine" --> P
   C["Find your cause<br/>/check/[id]?view="]
-  D -- "Is this your pain? · Chain tab" --> C
-  MAP -- "pain area: Find the source" --> C
-  C -- "Start your plan (ck_…)" --> P
-  C -- "Open a likely source" --> D
-  K["Train track<br/>/track/[id]"]
-  TR -- "track card" --> K
-  SK -- "Train for it" --> K
-  D -- "Strengthen: graded tracks" --> K
+  PR["Program<br/>/program/[kind]"]
+  K["Track<br/>/track/[id]"]
+  SK["Skill<br/>/skill/[id]"]
+  RT["Routine<br/>/routine/[id]"]
+
+  TR -- "Flexibility · Isometric · Strength" --> PR --> K
+  TR --> SK
+  TR --> RT
+  TR -- "▶ continue · today's session (tk_…)" --> P
   K -- "Start level (tr_…)" --> P
-  TR -- "Today's session (tk_…)" --> P
-  G["Progress<br/>/progress"]
-  TR -- "Progress" --> G
-  RT -- "Progress" --> G
+  SK -- "Start prehab (sk_…)" --> P
+  RT -- "Start (rt_…)" --> P
+  K -- "row" --> E
+  SK -- "row" --> E
+  RT -- "row" --> E
+  EX -- "row" --> E
+  EX -- "search: muscle" --> D
+  EX -- "search: pain area" --> MAP
+  E -- "Start (ex_…)" --> P
+  E -- "muscles it works" --> D
+  MAP -- "tap a muscle · a source of the pain" --> D
+  D -- "⤢ on the body" --> MAP
+  D -- "Strengthen (st_…)" --> P
+  D -- "chain hopping" --> D
+  D -- "Find your cause" --> C
+  MAP -- "pain area: find the source" --> C
+  C -- "Start your plan (ck_…)" --> P
   P -- "See your progress" --> G
   G -- "a track's level graph" --> K
-  W["Watch & heart rate<br/>/watch"]
-  TR -- "watch icon" --> W
 ```
+
+- **Tabs answer four questions:** what do I do now (*Train*), how is it done (*Exercises*), what hurts and why
+  (*Body*), is it working (*Progress*). Everything else is a page of its own on the root stack, with one level of
+  Back: nothing unfolds inside a list.
+- **Every jump goes through `src/lib/navigation.ts`.** From a stacked page a tab is opened with `router.dismissTo`,
+  never `navigate`: in Expo Router 57 that would push a second set of tabs, and a second 3D body, on top of the first.
+  The browser tests fail on it, and the device test counts the tab bars.
+- **An exercise knows the plan it was opened from** (`from`, `features/exercise/context.ts`): `tr_flex_pike~2` (level 2
+  of a track), `sk_…`, `rt_…`. Its page shows the dose and the note it has there, and its session's ID carries it
+  (`ex_flex_seated_pike~tr_flex_pike~2`), so the player and the history do too.
 
 | Route | Params | Notes |
 |---|---|---|
-| `/` | `zone?` · `structure?` · `trp?` · `at?` | 3D Body Map; `zone` opens Mode A on that zone, `structure` opens Mode B. In-app links add a fresh `at`, so repeating a link re-selects |
-| `/skills` | `skill?` | expands that skill |
-| `/train` | `kind?` · `at?` | Train tab; `kind` (`flexibility` · `isometric` · `strength`) opens that kind (deep links) |
-| `/track/[id]` | `id` = `tr_…` | **root stack** route: level test, levels, Start |
-| `/progress` | — | **root stack** route; a finished session replaces itself with it, so Back never reopens the player |
-| `/watch` | — | **root stack** route; a running session shows the same panel as a sheet (a window of its own, so the session's 3D view stays untouched) |
-| `/structure/[id]` | `id`, `trp?` | **root stack** route, pushable repeatedly |
-| `/session/[id]` | `id` = routine `rt_…`, skill `sk_…`, a muscle's Strengthen `st_<id>`, a check plan `ck_<subject>`, a Train track `tr_…` (at your level, else 1) or a Train kind `tk_<kind>` (every track you have a level for); `resume=1` continues a saved session without asking | **root stack** route; Back never closes it without asking (iOS: swipe-back disabled; Android: `useBackPress`) |
-| `/check/[id]` | `id` = muscle/joint (`mus_…`/`jnt_…`) or pain zone (`pz_…`), `view=result` | **root stack** route; `view=result` reopens the saved result |
+| `/` | — | Train: a session to continue, today's session of each kind, routines, skills |
+| `/exercises` | — | every exercise by kind and body part; the search (exercises, muscles, pain areas, tracks, skills) |
+| `/body` | `zone?` · `structure?` · `trp?` · `at?` | the 3D body; `zone` opens Mode A on that zone, `structure` opens Mode B. In-app links add a fresh `at`, so repeating a link re-selects |
+| `/progress` | `at?` | graphs and history; a fresh `at` (from a finished session) opens the graphs |
+| `/program/[kind]` | `flexibility` · `isometric` · `strength` | that kind's tracks and today's session |
+| `/track/[id]` | `tr_…` | level test, levels, Start |
+| `/skill/[id]` · `/routine/[id]` | `sk_…` · `rt_…` | the prehab or the routine, exercise by exercise |
+| `/exercise/[id]` | `ex_…`, `from?` | one exercise, with the plan's dose when `from` names one |
+| `/structure/[id]` | `mus_…`/`jnt_…`, `trp?` | pushable repeatedly; a muscle opens on *Pain* when the link names a trigger point, otherwise on *Strengthen*; a joint on *Mobility* |
+| `/session/[id]` | routine `rt_…`, skill `sk_…`, a muscle's Strengthen `st_<id>`, a check plan `ck_<subject>`, a Train track `tr_…` (at your level, else 1), a Train kind `tk_<kind>` (every track you have a level for) or one exercise `ex_…`; `resume=1` continues a saved session without asking | Back never closes it without asking (iOS: swipe-back disabled; Android: `useBackPress`) |
+| `/check/[id]` | muscle/joint (`mus_…`/`jnt_…`) or pain zone (`pz_…`), `view=result` | `view=result` reopens the saved result |
+| `/watch` · `/about` | — | a running session shows the watch panel as a sheet (a window of its own, so the session's 3D view stays untouched) |
 
 ---
 
@@ -290,7 +319,7 @@ Key decisions (unchanged from milestone 1 unless marked **new**):
 **On device (`AnatomySurface`).** The GL context arriving after the view unmounted builds nothing; a recreated
 context (Android after backgrounding) retires the old scene first; the draw loop stops while the screen is
 hidden and restarts on return; dispose never throws. A failure in setup or drawing is caught: the view shows the
-reason, `onUnavailable` fires, and the Body Map switches to its list with a "Try 3D again" button (which
+reason, `onUnavailable` fires, and the Body tab switches to its list with a "Try 3D again" button (which
 remounts the view). Render time is sampled every ~2 s (`onPerf`, and logged in development) — the numbers to
 collect on a real phone before any renderer change (scene splitting, MSAA, pixel ratio). Hermes lacks
 `FinalizationRegistry` / `WeakRef`, which three.js uses: `src/lib/polyfills.ts` provides inert stand-ins and is
@@ -338,7 +367,7 @@ imported before three.
   less than 100° round the limb (calf X's → arch of the foot); zones on the far side never hide the X's.
   Surfaces facing the floor (the sole) are viewed from below and the crown from above. Any x-ray depth turns the
   skin to glass, so muscles lying just under it show in Middle as well as Deep.
-- **GPU memory:** each GL view holds a 4× MSAA framebuffer (tens of MB). The Body Map keeps one view alive
+- **GPU memory:** each GL view holds a 4× MSAA framebuffer (tens of MB). The Body tab keeps one view alive
   (its list mode is an opaque layer on top, so switching back is instant); detail screens mount theirs only
   while focused, so chain hopping (detail → detail → …) never stacks GL contexts.
 - **Gestures:** RN `PanResponder` (no extra native module): 1 finger orbits, 2 fingers pinch-zoom and slide along
@@ -375,7 +404,7 @@ imported before three.
 - **File:** `atlas.bin` — ASCII JSON header (meshes, markers, zones, credit, content hash) + 4-byte aligned
   sections: Int16 positions (0.01 cm), Int8 normals, Int16 fibre coordinate, Uint16 packed shading, Uint16/32
   indices (~13 B per vertex). Fibre direction comes from each muscle's principal axis. The credit line is shown
-  under the Body Map title (CC BY-SA attribution).
+  on the About page (CC BY-SA attribution).
 - **Safety nets:** `validate:data` fails when the content changed after the import; the app falls back to the
   built-in body if the file can't be read; `check:atlas` runs the whole pipeline on a synthetic atlas (the built-in
   body exported in Blender axes with Z-Anatomy-style names and a stand-in skeleton).
@@ -402,7 +431,17 @@ imported before three.
   `hang` holds the hands on a bar, `pin` keeps a point where the first key put it (the ball against the wall, the
   roller under the thigh while the body rolls over it), `lock` keeps hands/feet planted with two-bone IK, and
   `reachR/L` sends a hand to a point on the body for self-massage.
-- **Drawing is plain SVG:** spheres, tapered capsules (two circles + outer tangents) and ellipsoids project
+- **Contacts are solved on the drawn skin** (`contact.ts`, `human/skin.ts`), not on the simple shapes inside it. A
+  hand, foot, forearm or shin within a few centimetres of a floor, box, wall or bar is laid flat on it (`free` turns
+  that off, `rest` asks for it from farther away); between two keys it stays where it is planted, or lifts, travels
+  and lands. What isn't in contact is kept clear of the floor (`clearFloor`, `clearElbow`).
+- **Hands on the body** (`reach.ts`): the palm, fingers, thumb, back or fist (`tool`, with `grip` for the curl) lies on
+  the skin at that place, the elbow on the side `elbow` names, the forearm turned as far as a forearm turns, and the
+  arm round the trunk instead of through it. `shoulderWay` swings the elbow forward when the shoulder would have to go
+  farther behind the chest than one can.
+- **Planted palms:** fingers point forward in planks, push-ups and handstands. In angles that is `PALM_DOWN`
+  (`rot −35, pron 140`, `poses.ts`): turning the palm down is mostly the forearm's work, some of it the shoulder's.
+- **The drawn figure is plain SVG** (shown where there is no 3D): spheres, tapered capsules (two circles + outer tangents) and ellipsoids project
   exactly under an orthographic camera, so each body part is one `<Path>`; near limbs are lighter than far ones,
   parts are painter-sorted (props pressed into a part go just behind or in front of it; a table top hides what is
   under it), and the target area glows in the drill's colour (red release · green mobility · cyan stability).
@@ -435,16 +474,19 @@ imported before three.
   demos turn the same way the finger moves.
 - **If it stutters on a low-end Android:** the 53 gradients a frame are the likely cost — set `SHADE = false` at the
   top of `ExerciseDemo.tsx` (flat fills, as before), or drop the loop to 20 fps.
-- **New — angle gauges:** `gauges` on a DemoSpec draw shaded bands of a limb's range behind the body, centred on the
+- **Angle gauges:** `gauges` on a DemoSpec draw shaded bands of a limb's range behind the body, centred on the
   shoulder or hip and turned with the trunk, using the same rotation the rig applies to the limb (checked: the arm and
   the gauge agree exactly). The side raise shades the painful arc (60–120°, red) and the top of the lift (amber); the
   straight-leg raise and wall flexion shade their pass zones in green.
-- **New — check demos:** `demos/checks.ts` holds one demo per movement question and self-test (`demoFor(id)` looks in
+- **Check demos:** `demos/checks.ts` holds one demo per movement question and self-test (`demoFor(id)` looks in
   both maps); a test that is the same movement as a drill reuses the drill's demo with the test's own cues.
-- **QA:** `check:demos` solves 48 frames of every demo (drills and check demos) and fails on NaNs, anything more than 4 cm through the floor,
-  planted limbs drifting more than 2.5 cm, missing focus, over-long cues, or arrows and ghosts that name a key the demo
-  doesn't have. `npm run demo:sheets` draws contact
-  sheets of the key poses for a visual pass.
+- **QA:** `check:demos` measures the *drawn* body — the skin, bent as the phone bends it — over the whole loop of every
+  demo: how deep it is in the floor, a ball, a roller, a bench or a wall, or how far it floats above one; whether what
+  is planted stays put and which way its fingers point; hands inside the trunk or the head; how far behind the chest an
+  arm points and a wrist bends; the speed of every part and jolts from one frame to the next; missing focus, over-long
+  cues, arrows and ghosts on keys the demo doesn't have; pictures that are missing or out of date. Limits are in
+  `LIMIT` (warning, error), the few exercises that are meant to go past one are named beside it. `npm run demo:sheets`
+  draws contact sheets of the key poses.
 - **Authoring with a tilted body:** root `pitch` tips the pelvis and swings the legs with it, so legs that must stay
   put get the pitch added back: a seated fold keeps the legs flat with hip flexion = 90 + pitch, a standing fold
   keeps them vertical with hip flexion = pitch, and `flatDorsi(knee, hip, pitch)` (= knee − hip + pitch) keeps a
@@ -454,14 +496,14 @@ imported before three.
 ### 6.1 The 3D demo: a skinned human
 
 - **Where it runs:** the demo player (`ExerciseDemo`) shows the *playing* demo in 3D on an expo-gl `GLView`
-  (`DemoSurface.tsx`); one 3D view at a time (the last demo started holds it), the others show the SVG figure. Any
-  GL failure turns 3D off for the session, reports it (`reportError`) and falls back to SVG; full screen and *Reduce
-  motion* stay SVG. The web preview and its browser test draw the same renderer on a canvas.
-- **Same solver, new surface:** `scene3d()` takes the solved frame and builds the human's 30 bone matrices
+  (`DemoSurface.tsx`); one 3D view at a time (the last demo started holds it). Until the view is up, the player shows the
+  exercise's picture (§6.2), which has the same framing. Any GL failure turns 3D off for the session, reports it
+  (`reportError`) and falls back to SVG; full screen and *Reduce motion* stay SVG. The web preview and its browser test draw the same renderer on a canvas.
+- **Same solver, new surface:** `scene3d()` takes the solved frame and builds the human's 44 bone matrices
   (`humanBones`), the props (walls, bars, boxes, bands), the shoulder blades (only in demos that move them, drawn as
   if seen through the skin), gauges, arrows and the ghost, the glowing target areas (ellipsoids on the skin) and the
   floor's contact shadows (from the mannequin's primitives). `renderer.ts` is plain WebGL 1 / GLSL ES 1.00: linear-
-  blend skinning in the vertex shader (4 bones a vertex, three `vec4` rows per bone), lighting with a warm key, cool
+  blend skinning in the vertex shader (4 bones a vertex, three `vec4` rows per bone: 132 of the 256 a phone's GPU must offer in OpenGL ES 3), lighting with a warm key, cool
   fill, blue rim and a little warm light past the terminator on skin; shorts, hairline, brows and lips are
   per-vertex distance channels, so each edge is a clean line through the triangles; eyes get an iris from the angle
   to the gaze. Motion between keys is a cubic curve: stops ease in and out, passing keys keep their speed.
@@ -469,12 +511,25 @@ imported before three.
   macro targets for a lean young man, 13 500 vertices, 27 000 triangles. `tools/human/build_human.py` fits it once to
   the rig's rest pose (`tools/human/rig-rest.ts`): scales it to 180 cm, moves the shoulders and hips onto the rig's
   joints with their skin weights, gives each rig segment a bind frame from MakeHuman's joints (origin, orientation,
-  stretch along the bone to the rig's length), and sums MakeHuman's 163 bone weights into the rig's 30 segments —
-  including a half-twist forearm (pronation spread along it), the shoulder cap turning a share of arm elevation,
+  stretch along the bone to the rig's length), and sums MakeHuman's 163 bone weights into 44 segments — the rig's
+  own, a half-twist forearm (pronation spread along it), an upper arm in two halves (the shoulder's half takes half the
+  arm's turn, or the skin wrings shut like a sweet wrapper overhead), a shoulder cap that follows part of the arm's lift,
   fingers curling at two joints and the thumb folding with the grip, and toes. Rebuild instructions are at the top
   of the script.
-- **Contacts:** the rig still decides where the body touches (floor, bars, walls); the skin follows it, within
-  −3.7…+3.5 cm of the mannequin's contact points over all 774 key poses (`check:demos` measures it).
+- **Places on the skin** (`human/nodes.ts` ⚙, `skin.ts`): every named place (*the forearm, a third of the way down, at
+  the front*) is a triangle of the mesh and a point in it, so a ball, a hand or a glow stays on that bit of skin
+  however the body bends, and the solver can ask how low or how far out the skin is.
+- **After changing the body or the rig:** `build_human.py`, then `tools/human/skin-nodes.ts` (the commands are at the
+  top of both), then the pictures.
+
+### 6.2 Pictures of the demos
+
+`node tools/pictures/render.mjs [ids]` draws every demo with the app's own renderer in a headless Chrome, at the moment
+that shows it best (`stillTime`: the key farthest from the first, or the spec's `still`): once in the player's framing,
+once closer for the rows. It writes `assets/demos/{still,thumb}/*.webp`, `src/components/exercise/pictures.ts` (the
+`require`s) and `assets/demos/keys.json`, a short key of what each picture shows — pose, camera, props, glow. When a demo
+changes, `check:demos` finds that the key no longer fits and names the pictures to draw again. All 231 take about two
+minutes and 3.2 MB.
 
 ## 7. Guided session player
 
@@ -486,7 +541,8 @@ imported before three.
 - `SessionScreen` shows the demo (mirrored for left-side sets) in **one** `ExerciseDemo` for the whole session: it
   switches exercise and side in place (working position, own camera, autoplay as on mount), so the 3D view and its
   GL context live from the first step to the last instead of being rebuilt at every exercise and side switch. It
-  shows a countdown or the rep target with **Done**, the next drill during rests, and back / pause / skip. Timers run on wall-clock timestamps (a 200 ms tick only
+  shows a countdown or the rep target, the next drill during rests, and a bar that stays at the bottom of the screen:
+  previous · **Done** · pause · skip. Timers run on wall-clock timestamps (a 200 ms tick only
   repaints), haptics mark 3-2-1 and each change, `expo-keep-awake` keeps the screen on, and leaving the app pauses
   the session. Finished sessions are logged (`sessions` in the store, with the time trained — pauses left out) and the
   routine card shows when you last did it.
@@ -501,7 +557,7 @@ imported before three.
   sets done, pain before, the time trained and the **set** to continue with (exercise, side, number) — not a step
   number: `fromSaved` puts it onto the steps as they are built today, so an edited routine, a new level, a check rule
   or an app update can't bring you back on the wrong exercise. Left during a rest, it continues at the set after it; a
-  timed set waits for Play. *Continue* cards sit on Train and My Routines; starting the same session again asks
+  timed set waits for Play. *Continue* cards sit on Train; starting the same session again asks
   *Continue / Start over* (the old save stays until the new run has a step of its own). Finishing or *Discard*
   removes the save.
 - **What was done always counts.** A save that won't be continued is closed with `logSavedSession`: its sets go into
@@ -530,8 +586,8 @@ imported before three.
 - **Train sessions** (`src/data/train.ts`, pure): `tr_<track>` runs that track's level from the store (level 1 if
   untested); `tk_<kind>` is *Today's session* for a kind: the tested tracks take turns adding their next exercise —
   stretches and strength work first, release drills last — until it would pass ~40 minutes (`KIND_SESSION_MINUTES`;
-  every track gets at least one), each exercise once (first dose wins); the card says how many more wait inside the
-  tracks. Both go through the check rules like any other source. Starting a level other than your own makes it your
+  every track gets at least one), each exercise once (first dose wins); the program's page says how many more wait
+  inside the tracks. Both go through the check rules like any other source. Starting a level other than your own makes it your
   level by hand (`setTrackLevel(…, fromTest: false)` — the retest clock keeps the last test date). `check:session`
   builds all 66 levels and each kind's combined session.
 
@@ -541,9 +597,9 @@ imported before three.
   main target first, at most three; for the 14 muscles that aren't a strength target (jaw, scalp, pec minor, TFL,
   suboccipitals, posterior serratus…) a note from `seed/strength/notes.ts` and the drills to do instead.
   `validate:data` requires a drill or a note for every muscle.
-- The card sits between the 3D card and the sticky tabs (the tab index stays fixed): the first drill shows its demo
-  while collapsed (`ExerciseCard previewDemo`), **Start** opens `/session/st_<muscleId>`, and the Anatomy tab's
-  list ("More drills") leaves out what the card already shows.
+- It is the muscle page's *Strengthen* tab: **Start** opens `/session/st_<muscleId>`, each drill its own page, then the
+  graded tracks that train the muscle; the Anatomy tab's list ("More drills") leaves out what is already there. The page
+  opens on it unless the link names a trigger point.
 
 ### 7.2 Progress
 
@@ -675,7 +731,9 @@ Nothing is installed on the watch. A Connect IQ app could do more, but needs its
 - **Tokens:** `src/theme/palette.json` feeds Tailwind, SVG and the 3D accents (`shaders.ts` mirrors the same hexes).
 - **3D look:** realistic muscle, tendon and bone (§5); pain is an emissive glow, never a surface colour; the
   selection keeps its colour with an indigo rim.
-- **Body Map:** mode switch, x-ray depth control (Surface · Middle · Deep, auto-set to the deepest highlighted
+- **Pages:** a tab starts with its name, a page with a back bar and a title (`PageHeader.tsx`); lists are rows — picture,
+  name, one line — that open a page; one filled button per screen, for the thing to do there.
+- **Body tab:** mode switch, x-ray depth control (Surface · Middle · Deep, auto-set to the deepest highlighted
   structure), view presets (Front · Back · Side · re-centre), floating selection card, list toggle. A zone
   picked in the list is selected and framed in 3D too.
 - **Accessibility:** the 3D view has an `image` role and label; the **list mode is the screen-reader path** for
@@ -685,14 +743,13 @@ Nothing is installed on the watch. A Connect IQ app could do more, but needs its
 
 ```
 ┌ ‹   LOWER LEG   🔖  ┐   header: back · region · save
-│ Gastrocnemius       │   title, latin name, badges (Muscle · Superficial · 2 TrPs), summary
-│ ┌Front Back Side ⤢┐ │   3D card, right side: drag spins, pinch zooms, ⤢ opens it in the Body Map
+│ Gastrocnemius       │   title, latin name, summary
+│ ┌Front Back Side ⤢┐ │   3D card, right side: drag spins, pinch zooms, ⤢ shows it on the Body tab
 │ │  muscle glows   │ │   X = trigger point (tap) · solid red = essential · stipple = spillover
 │ │  X ·· heat      │ │   deep structures switch the card to x-ray
 │ └─────────────────┘ │
+├ Pain|Strengthen|… ──┤   sticky tabs: Pain | Strengthen | Chain | Anatomy (joints: Mobility | Chain | Anatomy)
 │ (All)(TrP1)(TrP2)   │   chips ↔ X's ↔ cards stay in sync; the camera re-frames on each point
-│ 🏋 Strengthen ▶Start│   its best drills (first one playing its demo) — or why it isn't a strength target
-├ TrPs | Chain·1 | …  ┤   sticky tabs: Trigger points | Chain | Anatomy (joints: Mobility | Chain | Anatomy)
 │ ⚠ Safety check      │   red flags inherited from the regions it refers into
 │ ▸ TrP1 Medial head  │   location · palpation · symptoms · release protocol · rule out first
 └─────────────────────┘
@@ -708,15 +765,15 @@ tap a driver for "Possible cause n of N" · mechanism · evidence · self-test �
 |---|---|
 | GitHub Actions (`.github/workflows/ci.yml` in the repo) | on every push to `app/`: builds the app from the kit with `setup.sh` (the same steps as the EAS build) and runs every check below |
 | Crash reporting | `expo-observe`: release builds send uncaught JS errors and native crashes to Expo Observe on their own; `src/lib/report.ts` adds handled ones (the root error screen, a 3D view that couldn't start). Off in Expo Go and the web preview |
-| Build numbers | EAS gives every build the next number (`appVersionSource: remote` + `autoIncrement` in `eas.json`). Crash reports carry it (`appBuildNumber`), and `src/lib/appInfo.ts` shows it at the bottom of Progress and on the error screen: crash → build number → the build on expo.dev → its commit. The version (1.2.1) is set in the repo's `app/app.json` |
-| `npm run typecheck` | strict TypeScript, `noUncheckedIndexedAccess` |
+| Build numbers | EAS gives every build the next number (`appVersionSource: remote` + `autoIncrement` in `eas.json`). Crash reports carry it (`appBuildNumber`), and `src/lib/appInfo.ts` shows it on the About page and on the error screen: crash → build number → the build on expo.dev → its commit. The version (1.3.0) is set in the repo's `app/app.json` |
+| `npm run typecheck` | strict TypeScript, `noUncheckedIndexedAccess`: the app, then the scripts and tools (Node types) |
 | `npm run validate:data` | IDs, references, TrP/zone/skill/routine/Train-track rules (as before) **+** every anchor is on a real segment and in range, every structure has a model, every zone has volumes, every structure meshes, every trigger-point X lands on its own muscle, the shipped scene and any imported atlas are not stale, every muscle has a strengthening drill or note, and the check's movement questions and conditions reference real zones, structures, flags and tests (weights −3…3) |
 | `npm run build:scene` | regenerates `src/anatomy3d/generated/scene.ts` (run after editing any 3D data) |
 | `npm run check:3d` | pack round-trip (≤ 0.006 cm, identical triangles), picking smoke test, every zone heats the body, timings |
-| `npm run check:demos` | every drill, self-test and movement question has a demo; 48 solved frames each: no NaNs, nothing through the floor, planted limbs stay put, cues ≤ 52 chars, arrows and ghosts on real keys; the 3D human skinned at every key pose: finite bones, its lowest point near the mannequin's floor contact (warns past +6 / −8 cm) |
-| `npm run check:session` | every drill alone, every skill routine, every muscle's Strengthen session and every Train level (plus each kind's combined session): right step count per side/set/spot, rests only between work, sane timers and length; each left at every step and continued; edited routines, expired and malformed saves; check rules; v1 → v3 migration |
+| `npm run check:demos` | every drill, self-test and movement question has a demo and up-to-date pictures; the drawn body over the whole loop of each: floor, props, planted parts and their fingers, hands and trunk, joint ranges, speed and jolts; cues ≤ 52 chars, arrows and ghosts on real keys (§6) |
+| `npm run check:session` | every drill alone, every skill routine, every muscle's Strengthen session, every Train level (plus each kind's combined session) and every exercise alone from every plan it is in: right step count per side/set/spot, rests only between work, sane timers and length; each left at every step and continued; edited routines, expired and malformed saves; check rules; v1 → v3 migration |
 | `npm run check:progress` | history: own keys, order, limits, the fullest history under 1.35 MB; graphs: calendar days and ranges in six time zones over two years, best / total / sides, skipped and release sets left out, pain, levels; axes: at most five clean ticks from zero; every session source has a name; v3 → v4 migration |
-| `npm run check:watch` | every heart-rate message (contact, one or two bytes, cut short); curves over 1–400 minutes, also in two parts; in each of ~340 sessions, hands free: every set announced once and in order, its *Done* button up while it runs, a buzz whenever a timer ends, one buzz in short rests and two in long ones; the sensor connection through some thirty situations on a clock of its own |
+| `npm run check:watch` | every heart-rate message (contact, one or two bytes, cut short); curves over 1–400 minutes, also in two parts; in every session the app can build, hands free: every set announced once and in order, its *Done* button up while it runs, a buzz whenever a timer ends, one buzz in short rests and two in long ones; the sensor connection through some thirty situations on a clock of its own |
 | `npm run check:native` | the heart-rate module and expo-notifications are linked into the Android build, every call and event `src` uses exists in the Kotlin code, the notification icon is there |
 | `npm run check:checks` | the guided check lands where scripted answers should (source, drivers, plan, stops, assess-first); every structure and zone runs to a result, no question twice, ≤ 16 questions, plans ≤ 25 min |
 | `npm run check:atlas` | atlas pipeline on a synthetic atlas: every structure matched, segments from the skeleton, trigger points within 4 cm and zones within 6 cm of the built-in body, file round-trip, picking and heat; also a smaller body with "Right …" names and one with no skeleton |
@@ -737,23 +794,22 @@ yet). What was checked:
    (tap on the abdomen in Explore → rectus abdominis selected). three.js itself could not be executed offline —
    `threeScene.ts` is a thin layer (meshes, materials, camera) but test it first on device.
 5. **Icons:** all Ionicons names checked against the real glyph set.
-6. **Demos & sessions:** `check:demos` (120 drill demos + 39 check demos, ~7,600 solved frames) and `check:session`
-   (241 sessions) pass;
-   every demo's key poses were reviewed as contact sheets. A phone-size browser test (harness not shipped) opens a
-   drill card (the demo animates; tapping pauses it), runs a whole guided session (countdown, pause, Done, rests,
-   mirrored left side, completion; the session's demo turns with a drag and shows no view buttons) and starts a saved
-   routine. On the check's side raise it drags the figure sideways (it turns, keeps playing, *Reset* appears), picks
-   *Back*, freezes step 2 (paused, still) then step 3 (a different picture), toggles ½× and opens and closes full
-   screen (playing, titled, no nested full-screen button). Not yet measured: the demo frame rate in Hermes on a
-   low-end Android — if it stutters, set `SHADE = false` in `ExerciseDemo.tsx`, drop to 20 fps, or move the path
-   updates to Reanimated.
+6. **Demos & sessions:** `check:demos` (186 exercises + 45 tests, the drawn body over every loop) and `check:session`
+   (526 sessions) pass; every demo's key poses were reviewed as contact sheets, and the moments the measurements pointed
+   at, frame by frame. `check:demos` was itself tested by putting the old sideways palms back: it fails. A phone-size
+   browser test (harness not shipped) opens every kind of page, searches, plays an exercise (it animates; a tap pauses
+   it), runs a whole guided session (countdown, pause, Done, rests, mirrored left side, completion; its demo turns with
+   a drag and shows no view buttons) and starts a saved routine and one exercise on its own. On the check's side raise
+   it drags the figure sideways (it turns, keeps playing, *Reset* appears), picks *Back*, freezes step 2 (paused, still)
+   then step 3 (a different picture), toggles ½× and opens and closes full screen (playing, titled, no nested
+   full-screen button).
 7. **Guided check:** `check:checks` passes (26 assertions over about 540 walks). The browser test runs a whole check from the
    supraspinatus' Chain tab — Back keeps the earlier answer marked, the side-raise demo with its gauge, the press test on
    the 3D body, five driver tests, the result (supraspinatus likely, lower trapezius the one likely driver), the plan as
    a session, then ✓ / ✕ on the Chain tab — and starts a check from a body-map pain area.
-8. **Train tab:** the browser test opens a track, answers its level test (level saved, store v4), switches levels,
+8. **Train:** the browser test opens a track, answers its level test (level saved, store v4), switches levels,
    starts a level (it becomes your level, the test date kept), runs *Today's session*, lists the Isometric tracks
-   and finds *Train for it* on a skill card; v1 data migrates to v4 with empty Train levels.
+   and finds the tracks on a skill's page; v1 data migrates to v4 with empty Train levels.
 9. **Progress:** `check:progress` passes, and was itself tested by breaking the code in 27 small ways (each one is
    caught). The browser test lets a hold go early, finishes a session early, logs, expires and replaces saved sessions,
    then reads every graph over 200 days of made-up training: taps, slides, scrolls over a graph, opens and deletes a
@@ -764,10 +820,11 @@ yet). What was checked:
    sensor on the emulator's Bluetooth (Google's Bumble) and a small notification listener in Garmin Connect's place, which
    presses the buttons: permissions, finding the sensor, Bluetooth off and on, a sensor that is connected but doesn't
    announce itself, a session from the watch with its timers measured, a rest that waits, the app left, closed by the
-   phone and opened again. **Not yet tried on a real watch:** whether Garmin Connect passes the buttons on, and the
+   phone and opened again. The same run walks through every tab and page, plays an exercise in 3D, goes from a muscle to
+   the Body tab and back, and counts the tab bars. **Not yet tried on a real watch:** whether Garmin Connect passes the buttons on, and the
    Fenix 8's broadcast. (The device test isn't part of this kit either.)
 11. **Atlas import:** `check:atlas` passes, and a synthetic atlas imported with the real CLI loaded in the app
-   (Body Map, picking, *Under it here*, the 3D referral card, credit line). The real Z-Anatomy file couldn't be
+   (the 3D body, picking, *Under it here*, the 3D referral card, credit line). The real Z-Anatomy file couldn't be
    downloaded in the sandbox: the Blender exporter is syntax-checked only, and the first real import should be
    read through its report (missing structures → `atlas/names.ts`). On device, check the atlas load time and frame
    rate at the default 450k-triangle budget; lower `--budget` for older phones.
@@ -789,4 +846,4 @@ protocols and red flags. Everything is positioned as education, not diagnosis.
 5. **Sessions:** optional voice/sound cues, and progression suggestions from logged sessions — e.g. offer the next
    Train level when the logged reps and holds reach the level's top dose.
 6. **Backup:** export and import of the history — it lives on one phone only.
-7. **Tests:** Jest for repository, validator and `src/anatomy3d` (pure TS); Maestro for the Body Map flows.
+7. **Tests:** Jest for repository, validator and `src/anatomy3d` (pure TS); Maestro for the flows on the 3D body.

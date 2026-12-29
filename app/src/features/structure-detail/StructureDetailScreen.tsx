@@ -69,10 +69,11 @@ export default function StructureDetailScreen() {
   };
 
   return (
-    <View className="flex-1 bg-ink-950">
+    // The scrolling starts below the phone's clock, or that is where the tabs would stick.
+    <View className="flex-1 bg-ink-950" style={{ paddingTop: insets.top }}>
       <ScrollView
         stickyHeaderIndices={[2]}
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 40 }}
+        contentContainerStyle={{ paddingTop: 8, paddingBottom: insets.bottom + 40 }}
         showsVerticalScrollIndicator={false}
       >
         <View className="px-4">

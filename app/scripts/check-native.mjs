@@ -7,6 +7,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 const WANTED = [
   { what: 'heart-rate sensors (modules/heart-rate-sensor)', module: 'expo.modules.heartratesensor.HeartRateSensorModule' },
   { what: 'cues on the watch (expo-notifications)', module: 'expo.modules.notifications.notifications.scheduling.NotificationScheduler' },
+  { what: 'the dark style of questions (expo-system-ui)', module: 'expo.modules.systemui.SystemUIModule' },
 ];
 const errors = [];
 
@@ -27,6 +28,7 @@ for (const e of ['onAdapter', 'onFound', 'onScanFailed', 'onLink', 'onReading'])
 const { expo } = JSON.parse(readFileSync('app.json', 'utf8'));
 const icon = expo.plugins?.find((p) => Array.isArray(p) && p[0] === 'expo-notifications')?.[1]?.icon;
 if (!icon || !existsSync(icon)) errors.push(`the notification icon (${icon}) is missing`);
+if (expo.userInterfaceStyle !== 'dark') errors.push(`the app's style is ${expo.userInterfaceStyle}, not dark`);
 
 for (const e of errors) console.error(`ERROR ${e}`);
 console.log(`native: ${linked.size} modules linked · ${errors.length} errors`);

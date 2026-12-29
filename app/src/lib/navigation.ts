@@ -56,7 +56,7 @@ export function openStructure(id: StructureId, triggerPointId?: TriggerPointId):
   router.push({ pathname: '/structure/[id]', params: triggerPointId ? { id, trp: triggerPointId } : { id } });
 }
 
-/** Where an exercise page was opened from — a track level ("tr_flex_pike:2"), skill (sk_…) or routine (rt_…) —
+/** Where an exercise page was opened from — a track level ("tr_flex_pike~2"), skill (sk_…) or routine (rt_…) —
  *  so it shows that plan's dose and note instead of the general ones. */
 export type ExerciseContext = string;
 

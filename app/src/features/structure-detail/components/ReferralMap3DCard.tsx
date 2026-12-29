@@ -110,7 +110,7 @@ export function ReferralMap3DCard({ structure, triggerPoints, selectedTrpId, onS
               onPress={() => openInBodyMap(structure.id, selectedTrpId ?? undefined)}
               hitSlop={6}
               accessibilityRole="button"
-              accessibilityLabel="Open in the full-screen body map"
+              accessibilityLabel="Show it on the Body tab"
               className="h-8 w-8 items-center justify-center rounded-full border border-ink-700 bg-ink-900/90 active:opacity-70"
             >
               <Icon name="expand-outline" size={15} color={palette.fg.DEFAULT} />

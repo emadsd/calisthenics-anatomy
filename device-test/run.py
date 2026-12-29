@@ -131,12 +131,30 @@ def crashed():
     return re.findall(r"(FATAL EXCEPTION.*|.*Fatal signal.*|.*ANR in com\.calis.*)", adb("logcat", "-d", timeout=120))
 
 
-def named(text):
+cleared = 0
+
+
+def unblock():
+    """On a slow machine the emulator's own home screen may hang: Android's "isn't responding" covers the app until it
+    is answered. (If it's our app, crashed() finds it in the log.)"""
+    global cleared
+    if time.time() - cleared < 3:
+        return
+    cleared = time.time()
+    hung = d(textContains="responding")
+    if hung.exists and d(text="Close app").exists:
+        say(f"  ({hung.info['text']}: closed)")
+        d(text="Wait" if "Calisthenics" in hung.info["text"] else "Close app").click()
+        time.sleep(1)
+
+
+def named(text, exactly=False):
     """Something on screen by its text or its accessibility label (either may start with it; headings may be in capitals)."""
-    for by in ({"text": text}, {"description": text}, {"descriptionStartsWith": text}, {"textStartsWith": text}, {"text": text.upper()}):
+    for by in ({"text": text}, {"description": text}, {"descriptionStartsWith": text}, {"textStartsWith": text}, {"text": text.upper()})[: 2 if exactly else None]:
         el = d(**by)
         if el.exists:
             return el
+    unblock()
     return None
 
 
@@ -153,9 +171,9 @@ def tap(text, timeout=20):
     time.sleep(0.6)
 
 
-def scroll_to(text, swipes=12):
+def scroll_to(text, swipes=12, exactly=False):
     for _ in range(swipes):
-        el = named(text)
+        el = named(text, exactly)
         if el:
             top, bottom = el.info["bounds"]["top"], el.info["bounds"]["bottom"]
             if top > 150 and bottom < d.info["displayHeight"] - 260:
@@ -163,7 +181,7 @@ def scroll_to(text, swipes=12):
         w, h = d.window_size()
         d.swipe(w // 2, int(h * 0.7), w // 2, int(h * 0.4), 0.25)
         time.sleep(0.5)
-    return named(text)
+    return named(text, exactly)
 
 
 def answer(button):
@@ -291,7 +309,7 @@ def sensor():
         shot("panel-connected")
     d.press("back")
     time.sleep(1)
-    check(sees("Test once, train your level", 10), "Back closes the panel")
+    check(sees("Flexibility: ", 10), "Back closes the panel")
 
 
 def own_link():
@@ -451,8 +469,12 @@ def sheet():
     d.press("back")
     check(sees("Leave the session", 10) and not named("Buzz on your watch"), "Back closes them, not the session")
     d.press("back")
-    check(sees("Leave the session?", 10), "Back again asks before leaving")
+    question = sees("Leave the session?", 10)
+    check(question, "Back again asks before leaving")
     shot("leave")
+    if question:
+        b = question.info["bounds"]
+        check(light((b["left"], b["top"] - 12, b["right"], b["top"] - 4)) < 90, "in a box as dark as the app")
     answer("Keep going")
 
 
@@ -517,6 +539,17 @@ def skin(box):
     return sum(r > 90 and r - b > 45 and r > g > b for r, g, b in pixels) / len(pixels)
 
 
+def light(box):
+    """How light a part of the screen is at its lightest, 0–255."""
+    return max(max(p) for p in d.screenshot().convert("RGB").crop(box).resize((60, 20)).getdata())
+
+
+def clear_top():
+    """Nothing of the page between the phone's clock and its icons."""
+    w, h = d.window_size()
+    return light((int(w * 0.3), 0, int(w * 0.45), int(h * 0.04))) < 40
+
+
 def tabs_shown():
     """How many sets of tabs are on screen (0 on a page over them)."""
     w, h = d.window_size()
@@ -570,23 +603,39 @@ def places():
     d.swipe(w // 2, int(h * 0.75), w // 2, int(h * 0.25), 0.3)
     time.sleep(1)
     shot("exercise-guide")
-    el = scroll_to("Subscapularis")
+    check(clear_top(), "what scrolls away doesn't show under the clock")
+    el = scroll_to("Subscapularis", exactly=True)
     check(el, "it names the muscles it works")
+    shot("exercise-end")
     el.click()
     check(sees("Strengthen", 15), "a muscle has its page")
     time.sleep(6)
     shot("muscle")
+    tap("Chain")
+    time.sleep(1)
+    shot("muscle-chain")
+    tap("Anatomy")
+    time.sleep(1)
+    shot("muscle-anatomy")
     tap("Pain")
     time.sleep(1)
     shot("muscle-pain")
-    d.swipe(w // 2, int(h * 0.3), w // 2, int(h * 0.8), 0.3)
-    d.swipe(w // 2, int(h * 0.3), w // 2, int(h * 0.8), 0.3)
+    check(clear_top(), "nor here")
+    for _ in range(3):
+        d.swipe(w // 2, int(h * 0.3), w // 2, int(h * 0.8), 0.3)
     time.sleep(1)
-    tap("Open in the full-screen body map")
+    tap("Show it on the Body tab")
     check(sees("Clear selection", 40), "from there to the 3D body")
     time.sleep(6)
     check(tabs_shown() == 1, f"with one set of tabs, not a second one on top ({tabs_shown()})")
     shot("body")
+    tap("Clear selection")
+    time.sleep(2)
+    shot("body-front")
+    tap("Show as a list")
+    time.sleep(1)
+    shot("body-list")
+    tap("Show the 3D body")
     d.press("back")
     time.sleep(1)
     check(sees("Flexibility: ", 10), "Back from a tab goes to Train")
@@ -603,8 +652,31 @@ def places():
     el.click()
     time.sleep(1)
     shot("skill")
-    d.press("back")
+    el = scroll_to("Wall-Facing", swipes=4) or scroll_to("Prone Y-Raise", swipes=6)
+    check(el, "a skill lists its exercises")
+    el.click()
+    check(sees("Start ", 10), "each with its page")
     time.sleep(1)
+    shot("exercise-in-skill")
+
+
+def one_exercise():
+    """One exercise on its own."""
+    tap("Start ")
+    check(sees("Leave the session", 30), "it can be done on its own")
+    time.sleep(3)
+    shot("one-exercise")
+    d.press("back")
+    if sees("Leave the session?", 10):
+        answer("Leave") if d(textMatches="(?i)^leave$").exists else answer("Discard")
+    check(sees("Start ", 10), "and leaving it comes back to its page")
+    for _ in range(4):
+        if tabs_shown():
+            break
+        d.press("back")
+        time.sleep(1)
+    check(tabs_shown() == 1, "Back, and back again, ends at the tabs")
+    tap("Train")
 
 
 def run(part, again=None):
@@ -637,7 +709,8 @@ def in_session():
 
 try:
     run(start)
-    run(places)
+    if run(places):
+        run(one_exercise)
     run(buzz)
     if run(sensor):
         run(own_link)

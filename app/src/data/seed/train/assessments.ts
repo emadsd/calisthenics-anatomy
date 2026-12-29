@@ -28,7 +28,7 @@ export const assessments: Assessment[] = [
       'Step down at the first sharp shoulder pain; that ends the test.',
     ],
     pass: '60 s or more with no shoulder pain.',
-    ifFail: 'Under 60 s → grip and shoulders need more hanging time: follow the hang track and retest in 3 weeks. Pain at the front or top of the shoulder → check the shoulder area of the body map first.',
+    ifFail: 'Under 60 s → grip and shoulders need more hanging time: follow the hang track and retest in 3 weeks. Pain at the front or top of the shoulder → tap the painful spot on the Body tab first.',
     structureIds: ['mus_latissimus_dorsi', 'mus_wrist_flexors'],
   },
   {
@@ -42,7 +42,7 @@ export const assessments: Assessment[] = [
       'Time the hold; stop when you can’t keep the thighs level.',
     ],
     pass: '90 s or more with the thighs level and no knee pain.',
-    ifFail: 'Under 90 s → build leg endurance with the leg-holds track and retest in 3 weeks. Pain in front of the knee → hold higher and check the knee area of the body map.',
+    ifFail: 'Under 90 s → build leg endurance with the leg-holds track and retest in 3 weeks. Pain in front of the knee → hold higher and tap the painful spot on the Body tab.',
     structureIds: ['mus_vastus_lateralis', 'mus_vastus_medialis', 'mus_rectus_femoris', 'mus_gluteus_maximus'],
   },
   {
@@ -56,7 +56,7 @@ export const assessments: Assessment[] = [
       'Count the reps until the form breaks (hips sag, or you can’t reach the bottom).',
     ],
     pass: '15 or more clean reps.',
-    ifFail: 'Fewer than 15 → follow the push track from your level and retest in 3 weeks. Shoulder or wrist pain during the test → stop and check that area of the body map.',
+    ifFail: 'Fewer than 15 → follow the push track from your level and retest in 3 weeks. Shoulder or wrist pain during the test → stop and tap the painful spot on the Body tab.',
     structureIds: ['mus_pectoralis_major', 'mus_triceps_brachii', 'mus_deltoid'],
   },
   {
@@ -84,7 +84,7 @@ export const assessments: Assessment[] = [
       'Try both legs and note the weaker side.',
     ],
     pass: '5 controlled reps on each leg, the knee tracking over the toes.',
-    ifFail: 'You can’t stand up on one leg, or the knee caves in → follow the leg-strength track and retest in 4 weeks. Knee pain → check the knee area of the body map first.',
+    ifFail: 'You can’t stand up on one leg, or the knee caves in → follow the leg-strength track and retest in 4 weeks. Knee pain → tap the painful spot on the Body tab first.',
     structureIds: ['mus_vastus_lateralis', 'mus_vastus_medialis', 'mus_gluteus_maximus', 'mus_gluteus_medius'],
   },
   {
@@ -99,7 +99,7 @@ export const assessments: Assessment[] = [
     ],
     pass: '30 s or more with locked elbows and the shoulders held down.',
     ifFail:
-      'Under 30 s → train the support track (holds and support shrugs) and retest in 3 weeks. Pain at the front of the shoulder in the support → check the shoulder area of the body map first.',
+      'Under 30 s → train the support track (holds and support shrugs) and retest in 3 weeks. Pain at the front of the shoulder in the support → tap the painful spot on the Body tab first.',
     structureIds: ['mus_lower_trapezius', 'mus_triceps_brachii', 'mus_latissimus_dorsi'],
   },
   {
@@ -129,7 +129,7 @@ export const assessments: Assessment[] = [
     ],
     pass: '8 or more full dips.',
     ifFail:
-      'Fewer than 8 → train the dip track (negatives and support work below 1 rep); retest in 3 weeks. Pain at the front of the shoulder at the bottom → shorten the depth and check the shoulder area of the body map.',
+      'Fewer than 8 → train the dip track (negatives and support work below 1 rep); retest in 3 weeks. Pain at the front of the shoulder at the bottom → shorten the depth and tap the painful spot on the Body tab.',
     structureIds: ['mus_pectoralis_major', 'mus_triceps_brachii', 'mus_deltoid'],
   },
   {

@@ -3,8 +3,8 @@ import '../../global.css';
 import { DarkTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Pressable, ScrollView, Text } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dataset, validateDataset } from '@/data';
 import { DEMOS, TEST_DEMOS } from '@/data/seed/demos';
 import { useCueCleanup } from '@/features/watch/useCueCleanup';
@@ -60,9 +60,16 @@ export default function RootLayout() {
           {/* Guided "Find your cause" check — a modal-style flow over any screen. */}
           <Stack.Screen name="check/[id]" options={{ animation: 'slide_from_bottom' }} />
         </Stack>
+        <TopEdge />
       </ThemeProvider>
     </SafeAreaProvider>
   );
+}
+
+/** Pages scroll all the way up: this keeps the strip with the phone's clock and icons clear of what passes under it. */
+function TopEdge() {
+  const { top } = useSafeAreaInsets();
+  return <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: top, backgroundColor: palette.ink['950'] }} />;
 }
 
 /** Any error while drawing a screen shows here (with a retry) instead of closing the app. */

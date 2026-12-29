@@ -29,8 +29,9 @@ export function WatchSheet({ visible, onClose }: { visible: boolean; onClose: ()
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View className="flex-1 bg-ink-950">
-        <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32, paddingHorizontal: 16, gap: 16 }}>
+      {/* This window lies over the app's own strip behind the clock (src/app/_layout.tsx), so its scrolling starts below it. */}
+      <View className="flex-1 bg-ink-950" style={{ paddingTop: insets.top }}>
+        <ScrollView contentContainerStyle={{ paddingTop: 8, paddingBottom: insets.bottom + 32, paddingHorizontal: 16, gap: 16 }}>
           <View className="flex-row items-center gap-3">
             <Text accessibilityRole="header" className="flex-1 text-2xl font-bold tracking-tight text-fg">
               {TITLE}
