@@ -1,1 +1,1 @@
-export { default } from '@/features/body-map/BodyMapScreen';
+export { default } from '@/features/train/TrainScreen';

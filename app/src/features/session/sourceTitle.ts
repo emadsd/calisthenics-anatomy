@@ -3,6 +3,7 @@
  * stored with them, and to name a source across its sessions ("Pike & Hamstrings", whatever the level was).
  */
 import { TRACK_KINDS, anatomy } from '../../data'; // relative: the check scripts run this in Node, without the @ alias
+import { readOneExercise } from '../exercise/context';
 import type { Routine } from '@/store/useUserStore';
 
 export function sourceTitle(id: string, routines: readonly Routine[]): string {
@@ -13,6 +14,8 @@ export function sourceTitle(id: string, routines: readonly Routine[]): string {
       const skill = anatomy.skill(id as never);
       return skill ? `${skill.name} prehab` : 'Skill prehab';
     }
+    case 'ex_':
+      return anatomy.exercise(readOneExercise(id).id)?.name ?? 'Exercise';
     case 'st_':
       return `Strengthen · ${subject()}`;
     case 'ck_':

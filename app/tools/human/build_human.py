@@ -11,8 +11,9 @@ surface to it once, offline, so the app can skin it on the GPU (src/demo/human, 
      surface follows the rig without tearing.
   3. Each rig segment gets a bind frame from the MakeHuman joints (origin, orientation, stretch along
      the bone to the rig's segment length). MakeHuman's 163 bone weights are summed into the rig's
-     30 segments (4 per vertex).
+     44 segments (4 per vertex).
   4. Per-vertex material: skin, shorts, hair, brows, lips, eyes (with the iris coordinate).
+  Before the bind the hands are opened flat: fingers straight and together.
 
 Usage (from the app folder):
     git clone --filter=blob:none --no-checkout --depth 1 https://github.com/makehumancommunity/makehuman.git mh
@@ -34,9 +35,11 @@ import numpy as np
 
 # ─── Rig segments (order = bone index in the shader) ─────────────────────────────────────
 SIDES = ('R', 'L')
+FINGERS = {2: 'index', 3: 'middle', 4: 'ring', 5: 'little'}  # MakeHuman's number → name; 1 = first bone, 2 = the rest
 SEGMENTS = ['pelvis', 'lumbar', 'thorax', 'neck', 'head', 'jaw']
 for _s in SIDES:
-    SEGMENTS += [f'girdle{_s}', f'upperArm{_s}', f'forearm1{_s}', f'forearm{_s}', f'hand{_s}', f'fingers1{_s}', f'fingers2{_s}',
+    SEGMENTS += [f'girdle{_s}', f'upperArm1{_s}', f'upperArm{_s}', f'forearm1{_s}', f'forearm{_s}', f'hand{_s}',
+                 *(f'{_f}{_i}{_s}' for _f in FINGERS.values() for _i in (1, 2)),
                  f'thumb{_s}', f'thigh{_s}', f'shank{_s}', f'foot{_s}', f'toes{_s}']
 SEG = {n: i for i, n in enumerate(SEGMENTS)}
 
@@ -61,7 +64,9 @@ def segment_of(bone: str) -> str:
         return 'head'
     if b == 'shoulder01':
         return f'girdle{side}'
-    if b.startswith('upperarm'):
+    if b == 'upperarm01':
+        return f'upperArm1{side}'
+    if b == 'upperarm02':
         return f'upperArm{side}'
     if b == 'lowerarm01':
         return f'forearm1{side}'
@@ -71,10 +76,8 @@ def segment_of(bone: str) -> str:
         return f'hand{side}'
     if b.startswith('finger1-'):
         return f'thumb{side}'
-    if b.startswith('finger') and b.endswith('-1'):
-        return f'fingers1{side}'
     if b.startswith('finger'):
-        return f'fingers2{side}'
+        return f"{FINGERS[int(b[6])]}{1 if b.endswith('-1') else 2}{side}"
     if b.startswith('upperleg'):
         return f'thigh{side}'
     if b.startswith('lowerleg'):
@@ -94,8 +97,11 @@ SHAPE = [  # (target, weight): MakeHuman's macro weights for male · 25 y · mus
     ('universal-male-young-maxmuscle-minweight', 0.4 * 0.4),
 ]
 KEEP_GROUPS = ('body', 'helper-l-eye', 'helper-r-eye')
-# How much of the arm's elevation the shoulder cap follows (src/demo/human: the same value).
+# The shoulder (src/demo/human/index.ts has the same three): how much of the arm's swing the shoulder cap
+# follows, where an upper arm hangs with its skin at ease (left side), and the middle of its range of twist.
 GIRDLE_SHARE = 0.3
+EASE = (0.7, -1.0, 0.4)
+TWIST_MIDDLE = 20
 
 
 def load_obj(path):
@@ -210,6 +216,9 @@ def main():
     def subtree(names):
         return W[:, [SEG[n] for n in names]].sum(axis=1)
 
+    for m, sx in (('R', -1.0), ('L', 1.0)):
+        open_hand(X, J, mhw, m, sx)
+
     # ── Trunk reference points: the centre of the body's cross-section (the rig's joints sit in
     #    the middle of the trunk, MakeHuman's on the spine).
     torso = np.array([i for i in body_idx if W[i, SEG['pelvis']] + W[i, SEG['lumbar']] + W[i, SEG['thorax']] > 0.6])
@@ -234,7 +243,9 @@ def main():
         mh[f'elbow{s}'] = head(f'lowerarm01.{m}')
         mh[f'wrist{s}'] = head(f'wrist.{m}')
         mh[f'mcp{s}'] = np.mean([head(f'finger{k}-1.{m}') for k in (2, 3, 4, 5)], axis=0)
-        mh[f'pip{s}'] = np.mean([head(f'finger{k}-2.{m}') for k in (2, 3, 4, 5)], axis=0)
+        for k, f in FINGERS.items():
+            mh[f'{f}1{s}'] = head(f'finger{k}-1.{m}')
+            mh[f'{f}2{s}'] = head(f'finger{k}-2.{m}')
         mh[f'tip{s}'] = np.mean([tail(f'finger{k}-3.{m}') for k in (2, 3, 4, 5)], axis=0)
         mh[f'index{s}'] = head(f'finger2-1.{m}')
         mh[f'pinky{s}'] = head(f'finger5-1.{m}')
@@ -301,10 +312,10 @@ def main():
         l = local - (1 - 1 / sc) * np.dot(local, a) * a
         target = o + R_mh @ l
         delta = target - mh[f'gh{s}']
-        arm = [f'girdle{s}', f'upperArm{s}', f'forearm1{s}', f'forearm{s}', f'hand{s}', f'fingers1{s}', f'fingers2{s}', f'thumb{s}']
+        arm = [f'girdle{s}', f'upperArm1{s}', f'upperArm{s}', f'forearm1{s}', f'forearm{s}', f'hand{s}', *(f'{f}{i}{s}' for f in FINGERS.values() for i in (1, 2)), f'thumb{s}']
         # Only the arm and the shoulder cap move fully; the girdle blends into the chest.
         warp(arm, delta)
-        for k in ('gh', 'elbow', 'wrist', 'mcp', 'pip', 'tip', 'index', 'pinky', 'thumb', 'thumbTip'):
+        for k in ('gh', 'elbow', 'wrist', 'mcp', 'tip', 'index', 'pinky', 'thumb', 'thumbTip', *(f'{f}{i}' for f in FINGERS.values() for i in (1, 2))):
             mh[f'{k}{s}'] = mh[f'{k}{s}'] + delta
         report.append(f'shoulder {s} moved {np.round(delta, 1)} cm')
 
@@ -320,20 +331,15 @@ def main():
     children = {}  # name → (parent, offset in the parent's local frame)
     for s in SIDES:
         sx = -1.0 if s == 'R' else 1.0
-        # Shoulder cap: the thorax's frame turned a share of the arm's elevation (GIRDLE_SHARE, as the
-        # shoulder blade turns with the arm), pivoting at the shoulder joint.
-        R_th = binds['thorax'][0]
-        d = unit(R_th.T @ (mh[f'elbow{s}'] - mh[f'gh{s}']))
-        down = np.array([0.0, -1, 0])
-        elev = math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(d, down))))))
-        axis = np.cross(down, d)
-        R_g = R_th @ axis_angle(axis, GIRDLE_SHARE * elev) if np.linalg.norm(axis) > 1e-6 else R_th
-        bind(f'girdle{s}', mh[f'gh{s}'], R_g)
         # Upper arm: front = the way the elbow bends (towards the forearm).
         up = mh[f'elbow{s}'] - mh[f'gh{s}']
         fore = mh[f'wrist{s}'] - mh[f'elbow{s}']
         bend = fore - np.dot(fore, unit(up)) * unit(up)
         chain(f'upperArm{s}', mh[f'gh{s}'], mh[f'elbow{s}'], [0, -SK['upperArm'], 0], front_mh=bend)
+        # Shoulder cap and the shoulder end of the upper arm, both pivoting at the shoulder joint.
+        R_g, R_u1 = shoulder_frames(binds['thorax'][0], binds[f'upperArm{s}'][0], sx)
+        bind(f'girdle{s}', mh[f'gh{s}'], R_g)
+        bind(f'upperArm1{s}', mh[f'gh{s}'], R_u1, [0, -1, 0], SK['upperArm'], np.linalg.norm(up))
         # Hand frame: fingers along −y, thumb side lateral, palm = +z (the rig's convention).
         fingers = mh[f'mcp{s}'] - mh[f'wrist{s}']
         lat = sx * (mh[f'index{s}'] - mh[f'pinky{s}'])  # → the rig's local +x
@@ -353,11 +359,9 @@ def main():
         Rh = triad(mcp_rig, Z, fingers, z_h)
         bind(f'hand{s}', mh[f'wrist{s}'], Rh, mcp_rig, np.linalg.norm(mcp_rig), np.linalg.norm(fingers))
         # Fingers and thumb: the hand's frame, pivoting at the knuckles / thumb base.
-        bind(f'fingers1{s}', mh[f'mcp{s}'], Rh)
-        bind(f'fingers2{s}', mh[f'pip{s}'], Rh)
-        bind(f'thumb{s}', mh[f'thumb{s}'], Rh)
-        for c, at in ((f'fingers1{s}', 'mcp'), (f'fingers2{s}', 'pip'), (f'thumb{s}', 'thumb')):
-            children[c] = (f'hand{s}', map_point(f'hand{s}', mh[f'{at}{s}']))
+        for c in ('thumb', *(f'{f}{i}' for f in FINGERS.values() for i in (1, 2))):
+            bind(f'{c}{s}', mh[f'{c}{s}'], Rh)
+            children[f'{c}{s}'] = (f'hand{s}', map_point(f'hand{s}', mh[f'{c}{s}']))
         # Legs.
         chain(f'thigh{s}', mh[f'hip{s}'], mh[f'knee{s}'], [0, -SK['thigh'], 0])
         chain(f'shank{s}', mh[f'knee{s}'], mh[f'ankle{s}'], [0, -SK['shank'], 0])
@@ -373,7 +377,9 @@ def main():
     rest_R = dict(R_rest)
     rest_o = dict(origin_rest)
     for s in SIDES:
+        rest_R[f'girdle{s}'], rest_R[f'upperArm1{s}'] = shoulder_frames(R_rest['thorax'], R_rest[f'upperArm{s}'], -1.0 if s == 'R' else 1.0)
         rest_o[f'girdle{s}'] = P[f'gh{s}']
+        rest_o[f'upperArm1{s}'] = P[f'gh{s}']
         rest_o[f'upperArm{s}'] = P[f'gh{s}']
         rest_o[f'forearm1{s}'] = P[f'elbow{s}']
         rest_o[f'forearm{s}'] = P[f'elbow{s}']
@@ -438,6 +444,56 @@ def main():
     print(f'{len(used)} vertices · {len(tris)} triangles · scale {g:.4f}')
 
 
+# The open hand: where each finger's bones point, in degrees — sideways (+ toward the thumb) and toward the palm.
+OPEN_HAND = {
+    1: [(40, 30), (24, 22), (14, 18)],
+    2: [(3.5, 3), (2.5, 5), (1.5, 6)],
+    3: [(0.5, 3), (0.5, 5), (0, 6)],
+    4: [(-3, 3), (-2.5, 5), (-2, 6)],
+    5: [(-7, 3), (-6, 5), (-5, 6)],
+}
+
+
+def open_hand(X, J, mhw, m, sx):
+    """MakeHuman's hand rests as a claw: fingers fanned out ±20° and bent up to 34°. Straightens and closes them
+    (OPEN_HAND) before the bind, so a hand on the floor or a wall lies flat and the rig's `grip` does the curling."""
+    head = lambda b: J[f'{b}.{m}'][0]
+    tail = lambda b: J[f'{b}.{m}'][1]
+    wrist = head('wrist')
+    mcp = np.mean([head(f'finger{k}-1') for k in (2, 3, 4, 5)], axis=0)
+    y = unit(wrist - mcp)
+    lat = sx * (head('finger2-1') - head('finger5-1'))
+    x = unit(lat - np.dot(lat, y) * y)
+    z = np.cross(x, y)  # the palm's side
+    thumb_side = sx * x
+    for k, target in OPEN_HAND.items():
+        names = [f'finger{k}-{i}' for i in (1, 2, 3)]
+        old = [head(names[0]), head(names[1]), head(names[2]), tail(names[2])]
+        new = [old[0]]
+        turns = []
+        for i, (side, bend) in enumerate(target):
+            a, b = math.radians(side), math.radians(bend)
+            want = unit(math.cos(b) * (math.cos(a) * -y + math.sin(a) * thumb_side) + math.sin(b) * z)
+            v = old[i + 1] - old[i]
+            have = unit(v)
+            ax = np.cross(have, want)
+            n = np.linalg.norm(ax)
+            R = np.eye(3) if n < 1e-6 else axis_angle(ax / n, math.degrees(math.atan2(n, float(np.dot(have, want)))))
+            turns.append(R)
+            new.append(new[i] + R @ v)
+        out = {}
+        for i, name in enumerate(names):
+            for vi, w in mhw[f'{name}.{m}']:
+                p = X[vi]
+                moved = new[i] + turns[i] @ (p - old[i])
+                out.setdefault(vi, np.zeros(3))
+                out[vi] += w * (moved - p)
+        for vi, d in out.items():
+            X[vi] += d
+        for i, name in enumerate(names):
+            J[f'{name}.{m}'] = (new[i], new[i + 1])
+
+
 def half_twist(U, F):
     """The forearm frame with half its twist: the upper arm's frame bent onto the forearm axis, turned
     about that axis by half the angle to F."""
@@ -456,6 +512,24 @@ def half_twist(U, F):
     z0, z1 = NT[:, 2], F[:, 2]
     tw = math.degrees(math.atan2(np.dot(np.cross(z0, z1), yF), np.dot(z0, z1)))
     return axis_angle(yF, tw / 2) @ NT
+
+
+def shoulder_frames(T, U, sx):
+    """The shoulder cap (a share of the arm's swing) and the shoulder end of the upper arm (all of its swing,
+    half its twist), for a thorax frame T and an upper-arm frame U. The same as src/demo/human/index.ts."""
+    ease = unit(np.array([sx * EASE[0], EASE[1], EASE[2]]))
+    down = np.array([0.0, -1, 0])
+    d = T.T @ -U[:, 1]
+    axis = np.cross(ease, d)
+    swing = math.degrees(math.atan2(np.linalg.norm(axis), float(np.dot(ease, d))))
+    turned = lambda share: T @ axis_angle(axis, share * swing) if np.linalg.norm(axis) > 1e-6 else T
+    N = turned(1) @ axis_angle(np.cross(down, ease), math.degrees(math.acos(float(np.dot(down, ease)))))
+    y = U[:, 1]
+    z0, z1 = N[:, 2], U[:, 2]
+    tw = math.degrees(math.atan2(np.dot(np.cross(z0, z1), y), np.dot(z0, z1)))
+    middle = sx * TWIST_MIDDLE
+    tw = middle + (tw - middle + 180) % 360 - 180
+    return turned(GIRDLE_SHARE), axis_angle(y, tw / 2) @ N
 
 
 def materials(groups, pos, nrm, W, mh):

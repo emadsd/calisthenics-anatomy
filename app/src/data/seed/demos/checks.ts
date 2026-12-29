@@ -3,10 +3,10 @@
  * Working side = right; the check mirrors them for a left-sided complaint. Where a self-test is the
  * same movement as a drill, the drill's demo is reused with the test's own cues.
  */
-import { arms, flatDorsi, hooklying, key, legs, plank, prone, quadruped, reach, sitChair, sitLong, sp, spine, stand, supine } from '../../../demo/poses';
+import { arms, flatDorsi, hipsUp, hooklying, key, legs, plank, prone, quadruped, reach, sitChair, sitLong, sp, spine, stand, supine } from '../../../demo/poses';
 import type { DemoSpec, Pose, PropSpec } from '../../../demo/types';
 import type { AssessmentId, ProvocationId } from '../../../domain/schema';
-import { BENCH_SEAT, HEAD, UPPER, benchUnder } from './common';
+import { BENCH_SEAT, HEAD, PUSH_BOTTOM, PUSH_TOP, UPPER, benchUnder } from './common';
 import { completeDemos } from './complete';
 import { lowerDemos } from './lower';
 import { shoulderDemos } from './shoulder';
@@ -38,9 +38,9 @@ const HAND_UP_BACK: DemoSpec = {
   ghost: 0,
   focus: [{ at: sp('upperArmR', 0.08, 20), len: 7, wid: 5 }],
   keys: [
-    key(stand({ reachR: reach('pelvis', 0.25, 180, { tool: 'fingers', elbow: 'out' }) }), 1.2, 0.6, 'Back of the hand on your lower back'),
-    key(stand({ reachR: reach('chest', 0.72, 182, { tool: 'fingers', elbow: 'out' }) }), 2, 1.4, 'Slide it up your spine — how high?'),
-    key(stand({ reachR: reach('pelvis', 0.25, 180, { tool: 'fingers', elbow: 'out' }) }), 1.6, 0.4, 'Then the other side — compare'),
+    key(stand({ reachR: reach('pelvis', 0.25, 178, { tool: 'back', elbow: 'out' }) }), 1.2, 0.6, 'Back of the hand on your lower back'),
+    key(stand({ reachR: reach('chest', 0.78, 178, { tool: 'back', elbow: 'out' }) }), 2, 1.4, 'Slide it up your spine — how high?'),
+    key(stand({ reachR: reach('pelvis', 0.25, 178, { tool: 'back', elbow: 'out' }) }), 1.6, 0.4, 'Then the other side — compare'),
   ],
 };
 
@@ -56,7 +56,16 @@ const TURN_OUT: DemoSpec = {
   ],
 };
 
-const sitTall = (...o: Pose[]) => sitChair(arms({ abd: 6, el: 25, pron: 85 }), ...o);
+/** The left knee hugged to the chest, by the left hand on its shin or by both. */
+const HUGGED = { flex: 118, kn: 130, dorsi: 0, abd: 4 };
+const HUG = reach('shankL', 0.14, 300, { tool: 'palm', elbow: 'out' });
+const HUG_BOTH: Pose = { reachL: reach('shankL', 0.14, 60, { tool: 'palm', elbow: 'out' }), reachR: reach('shankL', 0.24, 330, { tool: 'palm', elbow: 'out' }) };
+/** Seated, the hands beside the hips on the edge of the bench. */
+const BY_THE_HIPS = arms({ flex: -4, abd: 8, el: 24, pron: 100, ext: 46 });
+/** Seated, the left foot drawn back under the bench, out of the other leg's way. */
+const TUCKED_LEG = { flex: 90, kn: 118, abd: 8, dorsi: -4, toe: 28 };
+
+const sitTall = (...o: Pose[]) => sitChair(...o);
 
 // ─── Movement questions ─────────────────────────────────────────────────────────────────
 
@@ -88,13 +97,14 @@ const provocationDemos: Record<ProvocationId, DemoSpec> = {
 
   pv_push_out: {
     view: { yaw: 32, elev: 26, crop: [...UPPER] },
-    props: [{ kind: 'wall', touch: sp('handR', 0.5, 180), face: 'right' }],
+    free: ['armR'],
+    props: [{ kind: 'box', top: { rel: [-29.5, 128, 26] }, size: [5, 9] }],
     arrows: [{ at: sp('handR', 0.45, 180), dir: [-1, 0, 0], frame: 'thorax', len: 18, tone: 'stab', keys: [1] }],
     focus: [{ at: sp('chest', 0.32, 148), len: 9, wid: 7 }],
     keys: [
-      key(stand({ armR: { abd: 3, el: 90, rot: -4, pron: 90 } }), 1.2, 0.6, 'Elbow at your side, hand on the frame'),
-      key(stand({ armR: { abd: 3, el: 90, rot: 2, pron: 90 } }), 0.8, 2.6, 'Push out for 5 s — the arm doesn’t move'),
-      key(stand({ armR: { abd: 3, el: 90, rot: -4, pron: 90 } }), 1, 0.6, 'Relax · then the other side'),
+      key(stand({ armR: { abd: 8, el: 90, rot: -4, pron: 90 } }), 1.2, 0.6, 'Elbow at your side, hand on the frame'),
+      key(stand({ armR: { abd: 8, el: 90, rot: -2, pron: 90 } }), 0.8, 2.6, 'Push out for 5 s — the arm doesn’t move'),
+      key(stand({ armR: { abd: 8, el: 90, rot: -4, pron: 90 } }), 1, 0.6, 'Relax · then the other side'),
     ],
   },
 
@@ -114,14 +124,14 @@ const provocationDemos: Record<ProvocationId, DemoSpec> = {
     arrows: [{ at: sp('upperArmR', 0.92, 90), dir: [1, 0, 0.15], frame: 'thorax', len: 18, style: 'pull', tone: 'stab', keys: [1] }],
     focus: [{ at: sp('chest', 0.02, 106), len: 6, wid: 5 }],
     keys: [
-      key(stand({ armR: { flex: 90, el: 10, pron: 90 } }), 1.2, 0.4, 'Arm up to shoulder height'),
+      key(stand({ armR: { plane: 90, abd: 88, el: 10, pron: 90 } }), 1.4, 0.4, 'Arm up to shoulder height'),
       key(
-        stand({ armR: { plane: 140, abd: 90, el: 12, pron: 90 }, reachL: reach('upperArmR', 0.86, 90, { tool: 'palm', elbow: 'down' }) }),
-        1.6,
+        stand({ armR: { plane: 138, abd: 88, el: 12, pron: 90 }, armL: { flex: 62, abd: -6, el: 118, pron: 150 }, reachL: reach('upperArmR', 0.9, 90, { tool: 'palm', elbow: 'down' }) }),
+        1.8,
         2.4,
         'Pull the elbow across · hold 5 s',
       ),
-      key(stand({ armR: { flex: 90, el: 10, pron: 90 } }), 1.4, 0.4, 'Where did you feel it?'),
+      key(stand({ armR: { plane: 90, abd: 88, el: 10, pron: 90 } }), 1.6, 0.4, 'Where did you feel it?'),
     ],
   },
 
@@ -189,10 +199,10 @@ const assessmentDemos: Record<AssessmentId, DemoSpec> = {
     arrows: [{ at: { joint: 'wristR' }, dir: [0, 1, 0], len: 16, style: 'pull', tone: 'stab', keys: [2] }],
     focus: [{ at: sp('chest', 0.66, 168), len: 10, wid: 6 }],
     keys: [
-      key(prone({ neck: { flex: 8 }, armR: { plane: 0, abd: 145, el: 0, pron: 90, rot: 30 } }), 1, 0.5, 'One arm in a Y (145°), thumb up'),
-      key(prone({ neck: { flex: 8 }, armR: { plane: 0, abd: 145, el: 0, pron: 90, rot: 30, pro: -2, elev: -2 } }), 0.8, 0.3, 'Blade down and back'),
-      key(prone({ neck: { flex: 8 }, armR: { plane: -14, abd: 147, el: 0, pron: 90, rot: 30, pro: -2, elev: -2 } }), 1.2, 3, 'Lift 3–5 cm · hold 10 s'),
-      key(prone({ neck: { flex: 8 }, armR: { plane: 0, abd: 145, el: 0, pron: 90, rot: 30 } }), 1.4, 0.4, 'Shrugging or sagging? Compare sides'),
+      key(prone({ neck: { flex: 8 }, armR: { plane: 0, abd: 145, el: 0, pron: 5, rot: 85 } }), 1, 0.5, 'One arm in a Y (145°), thumb up'),
+      key(prone({ neck: { flex: 8 }, armR: { plane: 0, abd: 145, el: 0, pron: 5, rot: 85, pro: -2, elev: -2 } }), 0.8, 0.3, 'Blade down and back'),
+      key(prone({ neck: { flex: 8 }, armR: { plane: -14, abd: 147, el: 0, pron: 5, rot: 85, pro: -2, elev: -2 } }), 1.2, 3, 'Lift 3–5 cm · hold 10 s'),
+      key(prone({ neck: { flex: 8 }, armR: { plane: 0, abd: 145, el: 0, pron: 5, rot: 85 } }), 1.4, 0.4, 'Shrugging or sagging? Compare sides'),
     ],
   },
 
@@ -210,9 +220,9 @@ const assessmentDemos: Record<AssessmentId, DemoSpec> = {
     focus: [{ at: sp('chest', 0.32, 38), len: 10, wid: 7 }],
     keys: [
       key(hooklying(), 1, 0.5, 'Knees bent, low back gently flat'),
-      key(hooklying(arms({ abd: 88, el: 90, rot: 88, pron: 0 })), 1.6, 2, 'Goalpost · let the elbows sink'),
-      key(hooklying(arms({ abd: 132, el: 40, rot: 80, pron: 0 })), 1.6, 2, 'Slide up into a Y · elbows to the floor?'),
-      key(hooklying(), 1.6, 0.4, 'Back arching? That doesn’t count'),
+      key(hooklying(arms({ abd: 88, el: 90, rot: 88, pron: 90 })), 2.2, 2, 'Goalpost · let the elbows sink'),
+      key(hooklying(arms({ abd: 132, el: 40, rot: 80, pron: 90 })), 1.6, 2, 'Slide up into a Y · elbows to the floor?'),
+      key(hooklying(), 2.4, 0.4, 'Back arching? That doesn’t count'),
     ],
   },
 
@@ -257,15 +267,12 @@ const assessmentDemos: Record<AssessmentId, DemoSpec> = {
 
   as_single_leg_bridge_test: {
     ...lowerDemos.ex_stab_single_leg_bridge!,
+    lock: ['legR', 'armR'],
+    rest: ['footR', 'handR'],
     keys: [
-      key(hooklying({ legL: { flex: 118, kn: 120, dorsi: 0 }, reachL: reach('kneeL', 0.5, 0, { tool: 'palm', elbow: 'out' }) }), 1.2, 0.5, 'Hug one knee, the other foot planted'),
-      key(
-        hooklying({ legR: { flex: 8 }, legL: { flex: 118, kn: 120, dorsi: 0 }, neck: { flex: 18 }, reachL: reach('kneeL', 0.5, 0, { tool: 'palm', elbow: 'out' }) }),
-        1.4,
-        2.6,
-        'Hips up level · hold 10 s',
-      ),
-      key(hooklying({ legL: { flex: 118, kn: 120, dorsi: 0 }, reachL: reach('kneeL', 0.5, 0, { tool: 'palm', elbow: 'out' }) }), 1.6, 0.4, 'Felt in the buttock — or the hamstring?'),
+      key(hooklying({ legL: HUGGED, reachL: HUG }), 1.2, 0.5, 'Hug one knee, the other foot planted'),
+      key(hipsUp({ legL: HUGGED, reachL: HUG }), 1.4, 2.6, 'Hips up level · hold 10 s'),
+      key(hooklying({ legL: HUGGED, reachL: HUG }), 1.6, 0.4, 'Felt in the buttock — or the hamstring?'),
     ],
   },
 
@@ -288,19 +295,20 @@ const assessmentDemos: Record<AssessmentId, DemoSpec> = {
 
   as_straddle_sit: {
     view: { yaw: 0, elev: 42 },
-    support: ['butt', 'thighR', 'thighL', 'shankR', 'shankL', 'footR', 'footL', 'handR', 'handL'],
+    support: ['butt'],
+    rest: ['hands'],
     focus: [{ at: sp('thighR', 0.4, 270), len: 14, wid: 6 }],
     keys: [
-      key(sitLong(legs({ abd: 8 })), 1, 0.5, 'Sit tall, legs straight'),
-      key(sitLong(legs({ abd: 46, rot: 8 })), 1.8, 2.4, 'Legs wide — 90° between them?'),
-      key(sitLong(legs({ abd: 46, rot: 8 }), { pitch: 4 }), 0.8, 1.2, 'Pelvis upright, not on the tailbone'),
-      key(sitLong(legs({ abd: 8 })), 1.6, 0.4, 'and back'),
+      key(sitLong({ pitch: 7.5 }, arms({ flex: -24 }), legs({ flex: 101.7, abd: 8 })), 1, 0.5, 'Sit tall, legs straight'),
+      key(sitLong({ pitch: 9.4 }, arms({ flex: -23.7 }), legs({ flex: 106.2, abd: 46, rot: 10 })), 1.8, 2.4, 'Legs wide — 90° between them?'),
+      key(sitLong({ pitch: 12 }, arms({ flex: -21 }), legs({ flex: 108.5, abd: 46, rot: 10 })), 0.8, 1.2, 'Pelvis upright, not on the tailbone'),
+      key(sitLong({ pitch: 7.5 }, arms({ flex: -24 }), legs({ flex: 101.7, abd: 8 })), 1.6, 0.4, 'and back'),
     ],
   },
 
   as_wall_flexion: {
     view: { yaw: -90, elev: 6, crop: ['head', 'neck', 'chest', 'abdomen', 'pelvis', 'upperArmR', 'forearmR', 'handR', 'thighR'], pad: 0.16 },
-    props: [{ kind: 'wall', touch: sp('chest', 0.5, 180), face: 'back' }],
+    props: [{ kind: 'wall', touch: { against: ['chest', 'glutes', 'head'] }, face: 'back' }],
     focus: [{ at: sp('chest', 0.55, 150), len: 12, wid: 7 }],
     gauges: [{ joint: 'shoulderR', plane: 90, ticks: [90], bands: [{ from: 168, to: 180, tone: 'mob' }] }],
     keys: [
@@ -318,14 +326,15 @@ const assessmentDemos: Record<AssessmentId, DemoSpec> = {
 
   as_wrist_extension: {
     view: { yaw: -90, elev: 10 },
-    balance: { a: ['hands'], b: ['knees'] },
+    support: ['knees', 'shankR', 'shankL'],
+    rest: ['hands'],
     pin: ['knees'],
     lock: ['armR', 'armL'],
     focus: [{ at: sp('forearmR', 0.85, 0), len: 8, wid: 4 }],
     keys: [
-      key(quadruped(), 1, 0.5, 'Palm flat, fingers forward, elbow straight'),
-      key(quadruped(arms({ flex: 60, ext: 112 }), { legR: { flex: 66 }, legL: { flex: 66 } }), 1.8, 2.2, 'Lean until the forearm is vertical'),
-      key(quadruped(), 1.4, 0.4, 'Heel of the hand stayed down? No pinch?'),
+      key(quadruped({ pitch: 77.7 }, arms({ flex: 94.5, ext: 72 }), legs({ flex: 100, kn: 113.9 })), 1, 0.5, 'Palm flat, fingers forward, elbow straight'),
+      key(quadruped({ pitch: 75.8 }, arms({ flex: 66.9, ext: 98 }), legs({ flex: 63.8, kn: 79.7 })), 1.8, 2.2, 'Lean until the forearm is vertical'),
+      key(quadruped({ pitch: 77.7 }, arms({ flex: 94.5, ext: 72 }), legs({ flex: 100, kn: 113.9 })), 1.4, 0.4, 'Heel of the hand stayed down? No pinch?'),
     ],
   },
 
@@ -357,14 +366,15 @@ const assessmentDemos: Record<AssessmentId, DemoSpec> = {
   as_thomas_test: {
     view: { yaw: -90, elev: 8 },
     ground: 'floor',
-    support: ['chest', 'head', 'glutes'],
+    support: ['chest', 'glutes'],
     supportY: 62,
-    props: [{ kind: 'box', top: { below: ['chest', 'abdomen'] }, size: [46, 96] }],
+    free: ['legR'],
+    props: [{ kind: 'box', top: { below: ['chest', 'abdomen'] }, size: [54, 96], shift: [0, -8] }],
     focus: [{ at: sp('thighR', 0.15, 10), len: 12, wid: 6 }],
     keys: [
-      key(supine({ legL: { flex: 125, kn: 125 }, legR: { flex: 20, kn: 90, dorsi: 0 }, reachL: reach('kneeL', 0.5, 10, { tool: 'palm', elbow: 'out' }), reachR: reach('kneeL', 0.55, 30, { tool: 'palm', elbow: 'out' }) }), 1.2, 0.6, 'Hug one knee, low back flat'),
-      key(supine({ legL: { flex: 125, kn: 125 }, legR: { flex: -8, kn: 82, dorsi: 0 }, reachL: reach('kneeL', 0.5, 10, { tool: 'palm', elbow: 'out' }), reachR: reach('kneeL', 0.55, 30, { tool: 'palm', elbow: 'out' }) }), 1.8, 2.4, 'Let the other leg hang off the end'),
-      key(supine({ legL: { flex: 125, kn: 125 }, legR: { flex: -8, kn: 82, dorsi: 0 }, reachL: reach('kneeL', 0.5, 10, { tool: 'palm', elbow: 'out' }), reachR: reach('kneeL', 0.55, 30, { tool: 'palm', elbow: 'out' }) }), 0.6, 1.4, 'Thigh level with the bench? Knee 80°?'),
+      key(supine({ lumbar: { flex: 11 }, legL: HUGGED, legR: { flex: 24, kn: 78, dorsi: -10, abd: 4 }, ...HUG_BOTH }), 1.2, 0.6, 'Hug one knee, low back flat'),
+      key(supine({ lumbar: { flex: 11 }, legL: HUGGED, legR: { flex: -4, kn: 80, dorsi: -10, abd: 4 }, ...HUG_BOTH }), 1.8, 2.4, 'Let the other leg hang off the end'),
+      key(supine({ lumbar: { flex: 11 }, legL: HUGGED, legR: { flex: -4, kn: 80, dorsi: -10, abd: 4 }, ...HUG_BOTH }), 0.6, 1.4, 'Thigh level with the bench? Knee 80°?'),
     ],
   },
 
@@ -374,20 +384,22 @@ const assessmentDemos: Record<AssessmentId, DemoSpec> = {
     gauges: [{ joint: 'hipR', plane: 90, r: 60, ticks: [90], bands: [{ from: 80, to: 100, tone: 'mob' }] }],
     keys: [
       key(supine({ legR: { flex: 0, kn: 0, dorsi: 0 } }), 1, 0.6, 'Legs straight, toes up'),
-      key(supine({ legR: { flex: 82, kn: 0, dorsi: 0 } }), 1.8, 1.6, 'Lift one straight leg — 80° or more?'),
-      key(supine({ legR: { flex: 0, kn: 0, dorsi: 0 } }), 1.6, 0.4, 'The other leg stays flat'),
+      key(supine({ legR: { flex: 82, kn: 0, dorsi: 0 } }), 2.4, 1.6, 'Lift one straight leg — 80° or more?'),
+      key(supine({ legR: { flex: 0, kn: 0, dorsi: 0 } }), 2.4, 0.4, 'The other leg stays flat'),
     ],
   },
 
   as_seated_hip_rotation: {
     view: { yaw: -8, elev: 14 },
-    ...SEAT,
+    ...BENCH_SEAT,
+    props: [{ kind: 'box', top: { below: ['butt'] }, size: [46, 36], height: 6 }],
+    free: ['legR'],
     focus: [{ at: sp('pelvis', 0.5, 112), len: 9, wid: 6 }],
     keys: [
-      key(sitChair({ legR: { flex: 90, kn: 90, abd: 2 }, legL: { flex: 90, kn: 90, abd: 6 } }), 1, 0.5, 'Sit tall, knees together, thighs level'),
-      key(sitChair({ legR: { flex: 90, kn: 90, abd: 2, rot: -36 }, legL: { flex: 90, kn: 90, abd: 6 } }), 1.4, 1.2, 'Foot swings out (inward rotation)'),
-      key(sitChair({ legR: { flex: 90, kn: 90, abd: 2, rot: 44 }, legL: { flex: 90, kn: 90, abd: 6 } }), 2, 1.2, 'Foot swings in (outward rotation)'),
-      key(sitChair({ legR: { flex: 90, kn: 90, abd: 2 }, legL: { flex: 90, kn: 90, abd: 6 } }), 1.4, 0.4, 'Compare both sides'),
+      key(sitChair(BY_THE_HIPS, { legR: { flex: 92, kn: 90, abd: 4 }, legL: TUCKED_LEG }), 1, 0.5, 'Sit tall, thighs level'),
+      key(sitChair(BY_THE_HIPS, { legR: { flex: 92, kn: 90, abd: 4, rot: -34 }, legL: TUCKED_LEG }), 1.4, 1.2, 'Foot swings out (inward rotation)'),
+      key(sitChair(BY_THE_HIPS, { legR: { flex: 92, kn: 84, abd: 6, rot: 38 }, legL: TUCKED_LEG }), 2, 1.2, 'Foot swings in (outward rotation)'),
+      key(sitChair(BY_THE_HIPS, { legR: { flex: 92, kn: 90, abd: 4 }, legL: TUCKED_LEG }), 1.4, 0.4, 'Compare both sides'),
     ],
   },
 
@@ -431,9 +443,9 @@ const assessmentDemos: Record<AssessmentId, DemoSpec> = {
   as_max_pushups: {
     ...strengthDemos.ex_stab_tempo_pushup!,
     keys: [
-      key(plank(arms({ flex: 72, el: 4, abd: 8 })), 1, 0.5, 'Hands a little wider than the shoulders'),
-      key(plank(arms({ flex: -10, abd: 35, el: 112, ext: 70 })), 1.2, 0.2, 'Chest a fist from the floor'),
-      key(plank(arms({ flex: 72, el: 4, abd: 8 })), 1, 0.4, 'Press up — count the clean reps'),
+      key(plank(PUSH_TOP), 1.2, 0.5, 'Hands a little wider than the shoulders'),
+      key(plank(PUSH_BOTTOM), 1.4, 0.2, 'Chest a fist from the floor'),
+      key(plank(PUSH_TOP), 1.2, 0.4, 'Press up — count the clean reps'),
     ],
   },
   as_max_pullups: retell(trainDemos.ex_str_pullup, ['Dead hang, palms away', 'Shoulders down first', 'Chin over the bar — no kicking', 'Lower to straight arms · count']),

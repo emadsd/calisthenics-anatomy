@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { ExerciseCard } from '@/components/exercise/ExerciseCard';
+import { ExerciseRow } from '@/components/exercise/ExerciseRow';
 import { Badge, BulletList, Icon } from '@/components/ui/primitives';
 import { anatomy } from '@/data';
 import type { TriggerPoint } from '@/domain/schema';
@@ -76,32 +76,21 @@ export function TriggerPointCard({
           <Block title="How to find it">
             <Text className="text-sm leading-5 text-fg-muted">{trp.palpation}</Text>
           </Block>
-          <Block title="What you’ll feel">
-            <BulletList items={trp.symptoms} tone="pain" />
-          </Block>
-          <Block title="Aggravated by">
-            <BulletList items={trp.aggravatedBy} tone="caution" />
-          </Block>
-
-          <Block title="Release protocol">
+          <Block title="Release it">
             {releases.length ? (
               <View className="gap-2">
                 {releases.map((ex) => (
-                  <ExerciseCard key={ex.id} exercise={ex} variant="protocol" source={{ structureId: trp.structureId }} />
+                  <ExerciseRow key={ex.id} exercise={ex} />
                 ))}
               </View>
             ) : (
               <View className="flex-row gap-2 rounded-lg bg-ink-800 p-3">
                 <Icon name="information-circle-outline" size={16} color={toneHex.stab} />
                 <Text className="flex-1 text-sm leading-5 text-fg-muted">
-                  {trp.releaseNote ?? 'No self-release protocol for this point in the current content pack.'}
+                  {trp.releaseNote ?? 'No self-release for this point in this version of the app.'}
                 </Text>
               </View>
             )}
-          </Block>
-
-          <Block title="Keeps coming back if…">
-            <BulletList items={trp.perpetuatingFactors} />
           </Block>
 
           <View className="gap-1.5 rounded-xl border border-caution/30 bg-caution/10 p-3">
@@ -111,6 +100,15 @@ export function TriggerPointCard({
             </View>
             <BulletList items={trp.ruleOut} tone="caution" />
           </View>
+          <Block title="What you’ll feel">
+            <BulletList items={trp.symptoms} tone="pain" />
+          </Block>
+          <Block title="Aggravated by">
+            <BulletList items={trp.aggravatedBy} tone="caution" />
+          </Block>
+          <Block title="Keeps coming back if…">
+            <BulletList items={trp.perpetuatingFactors} />
+          </Block>
         </View>
       ) : null}
     </View>

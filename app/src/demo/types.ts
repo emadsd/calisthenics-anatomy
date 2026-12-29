@@ -71,10 +71,12 @@ export interface SpineRot {
 }
 /** Where a hand presses on the body (self-massage): the arm reaches there by IK. */
 export interface Reach extends SurfacePoint {
-  /** fingers (default) · thumb · palm (flat hand) · fist */
-  tool?: 'fingers' | 'thumb' | 'palm' | 'fist';
+  /** fingers (default) · thumb · palm (flat hand) · back (of the hand) · fist */
+  tool?: 'fingers' | 'thumb' | 'palm' | 'back' | 'fist';
   /** Which way the elbow points while reaching. */
   elbow?: 'down' | 'out' | 'back' | 'up' | 'front';
+  /** Curl of the fingers (default: the tool's own) — e.g. a palm on the chest with the fingers hooked round its edge. */
+  grip?: number;
 }
 
 export interface Pose {
@@ -109,31 +111,32 @@ export type JointName =
 
 /**
  * A point in space: on the body surface, a named animated surface point, a joint, the lowest point
- * under some parts, or a spot fixed relative to where the body starts (`rel`: cm from the pelvis in
+ * under some parts (or a prop, by its id), or a spot fixed relative to where the body starts (`rel`: cm from the pelvis in
  * the body's own frame — x left, y up, z front).
  */
 export type PointRef =
   | SurfacePoint
   | { anchor: string }
   | { joint: JointName }
-  | { below: (BodyPart | PartAlias)[] }
+  | { below: (BodyPart | PartAlias | string)[] }
   | { rel: Vec3 };
 
 export type PropSpec =
   /** Lacrosse ball (or a peanut: two balls `pair` cm apart across the body). */
   | { kind: 'ball'; id?: string; at: PointRef; r?: number; pair?: number }
-  /** Foam roller lying across the body at the contact point. */
-  | { kind: 'roller'; id?: string; at: PointRef; r?: number; len?: number; along?: 'across' | 'along' }
+  /** Foam roller lying across the body at the contact point (`centred`: its middle on the body's midline). */
+  | { kind: 'roller'; id?: string; at: PointRef; r?: number; len?: number; along?: 'across' | 'along'; centred?: boolean }
   /** Rolled towel / cushion. */
   | { kind: 'towel'; id?: string; at: PointRef; r?: number; len?: number; along?: 'across' | 'along' }
-  /** Wall tangent to a prop (e.g. the ball behind the back) or through a point, square to the
-   *  body (or facing `face`), `gap` cm further out; fixed. */
-  | { kind: 'wall'; touch: PointRef | { prop: string }; face?: 'front' | 'back' | 'left' | 'right'; gap?: number }
+  /** Wall tangent to a prop (e.g. the ball behind the back), through a point, or just clear of some body parts
+   *  (`against`, with `face`), square to the body (or on its side `face`), `gap` cm further out; fixed. */
+  | { kind: 'wall'; touch: PointRef | { prop: string } | { against: (BodyPart | PartAlias)[] }; face?: 'front' | 'back' | 'left' | 'right'; gap?: number }
   /** Pull-up bar through the hands; fixed. */
   | { kind: 'bar'; at: PointRef; len?: number }
   /** Box (bench, block, table top) whose top face is at `top`; down to the floor unless `height`
-   *  is set (then a slab on a pedestal); `size` = [across the body, front-to-back]; fixed. */
-  | { kind: 'box'; top: PointRef; size: [width: number, depth: number]; height?: number; turn?: number }
+   *  is set (then a slab on legs); `size` = [across the body, front-to-back]; `shift` moves it to the body's
+   *  left and front (cm); fixed. */
+  | { kind: 'box'; top: PointRef; size: [width: number, depth: number]; height?: number; turn?: number; shift?: [left: number, front: number] }
   /** Elastic band between two points. */
   | { kind: 'band'; from: PointRef; to: PointRef }
   /** Band looped round the fingers of a hand. */
@@ -217,6 +220,8 @@ export interface DemoSpec {
   ground?: 'floor' | 'none';
   /** Parts (or prop ids) that rest on the support (default: everything). */
   support?: (BodyPart | PartAlias | string)[];
+  /** More parts that rest on something: hands, feet, forearms or knees brought down to it by their limb. */
+  rest?: (BodyPart | PartAlias)[];
   /** Height of the support surface (cm) — e.g. 46 for sitting on a bench. Default 0 (floor). */
   supportY?: number;
   /** Hold these joints at a height (cm) — e.g. the hands on a bar. */
@@ -228,12 +233,17 @@ export interface DemoSpec {
   pin?: (BodyPart | PartAlias)[] | PointRef;
   /** Keep the hand / foot of these limbs planted where it is in the first key (IK). */
   lock?: Limb[];
+  /** Leave these limbs exactly as posed, however close to the floor or a wall they come (otherwise a hand,
+   *  foot or forearm within a few cm of one is laid on it). */
+  free?: Limb[];
   props?: PropSpec[];
   focus: Focus[];
   /** Angle guides drawn behind the body (see Gauge). */
   gauges?: Gauge[];
   /** Push / resistance / movement arrows (see DemoArrow). */
   arrows?: DemoArrow[];
+  /** The key that shows the exercise best in one picture. Default: the one farthest from the first. */
+  still?: number;
   /** Draw this key's pose as a faint outline behind the moving figure — shows the range travelled. */
   ghost?: number;
   keys: Key[];

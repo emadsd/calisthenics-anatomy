@@ -1,8 +1,8 @@
 /** Demos — Train tab (flexibility, isometric holds, strength). Working side = right (nearest the default camera). */
-import { arms, flatDorsi, halfKneel, hang, key, legs, plank, pose, quadruped, reach, sitLong, sp, spine, stand, supine } from '../../../demo/poses';
+import { PALM_DOWN, arms, flatDorsi, halfKneel, hang, key, legs, plank, pose, quadruped, reach, sitLong, sp, spine, stand, supine } from '../../../demo/poses';
 import type { DemoSpec, Pose, PropSpec } from '../../../demo/types';
 import type { ExerciseId } from '../../../domain/schema';
-import { splitStance } from './common';
+import { SPLIT_LOW, SPLIT_TALL } from './common';
 
 // ─── Shared positions ───────────────────────────────────────────────────────────────────
 
@@ -16,7 +16,7 @@ export const ON_BAR: Pick<DemoSpec, 'ground' | 'hang' | 'pin' | 'props'> = {
 /** Dead hang (`elev` + shoulders up to the ears, − pulled down). */
 export const deadHang = (elev = 5, ...o: Pose[]) => hang(arms({ elev }), ...o);
 /** Chin over the bar: upper arms down at the sides, elbows fully bent. */
-export const chinOver = (...o: Pose[]) => hang(arms({ flex: 18, abd: 22, el: 148, elev: -2 }), legs({ flex: 14, kn: 38, dorsi: -25 }), { neck: { flex: -6 } }, ...o);
+export const chinOver = (...o: Pose[]) => hang(arms({ flex: 18, abd: 22, rot: 0, pron: 170, el: 148, elev: -2 }), legs({ flex: 14, kn: 38, dorsi: -25 }), { neck: { flex: -6 } }, ...o);
 
 /** Strap from both hands to the sole of the right foot. */
 const STRAP: PropSpec = { kind: 'band', from: { joint: 'palms' }, to: sp('footR', 0.68, 180, 0.6) };
@@ -41,12 +41,16 @@ export const standFold = (fold: number, round: number, kn = 0, ...o: Pose[]) => 
   );
 };
 
-/** Insteps flat on the floor behind flat shins. */
-export const PUPPY_FEET = legs({ dorsi: -82, toe: -10 });
+/** Frog: on the forearms, knees wide, shins parallel: hips over the knees, then rocked back 9 and 15 cm. */
+const frogPose = (pitch: number, armFlex: number, el: number, leg: Pose['legR']) =>
+  pose({ pitch }, arms({ flex: armFlex, abd: 10, el, pron: 165, ext: 6 }), legs({ toe: -8, ...leg }));
+const FROG = frogPose(86.9, 100.7, 78.2, { flex: 92.7, abd: 60.7, rot: -3.1, kn: 99.6, dorsi: -64 });
+const FROG_BACK = frogPose(92.7, 108.5, 75.5, { flex: 103.6, abd: 50.7, rot: -9.1, kn: 99.4, dorsi: -66.3 });
+const FROG_FAR = frogPose(91.8, 117.3, 65.6, { flex: 114.3, abd: 53, rot: -18.3, kn: 106.5, dorsi: -65.8 });
 
-/** Frog: on the forearms, knees wide, shins parallel (`back` = how far the hips rock back). */
-const frog = (back: number, ...o: Pose[]) =>
-  pose({ pitch: 90 }, arms({ flex: 90, abd: 10, el: 90, pron: 90, ext: 10 }), legs({ flex: 90 + back, abd: 58, kn: 90 + back, dorsi: -78, toe: -10, rot: 0 }), ...o);
+/** Kneeling, elbows on a bench in front, the head hanging between the arms (`pitch` of the trunk, `ribs` bend). */
+const elbowsOnBench = (pitch: number, ribs: number): Pose =>
+  pose({ pitch, thorax: { flex: ribs }, neck: { flex: 45 }, nod: 20 }, legs({ flex: pitch, kn: 91, dorsi: -59, abd: 4 }), arms({ flex: 177, abd: 9, el: 124, pron: 90 }));
 
 /** Wall sit: back flat, trunk upright; (hip, knee) chosen so the hips slide straight down the wall
  *  while the feet stay planted (hip→ankle distance stays one thigh length). */
@@ -69,34 +73,26 @@ export const boxSquat = (drop: number, single = false, ...o: Pose[]) => {
 export const tuckSit = (hip: number, kn: number, elev: number, ...o: Pose[]) =>
   stand({ lumbar: { flex: 6 } }, legs({ flex: hip, kn, dorsi: 2, abd: 4 }), arms({ flex: 6, abd: 8, el: 0, pron: 90, grip: 0.9, elev }), ...o);
 
-/** Push-up arms: top (hands under the shoulders) and bottom (chest near the support). */
-export const PUSH_TOP = arms({ flex: 74, abd: 8, el: 4 });
-export const PUSH_BOTTOM = arms({ flex: -12, abd: 36, el: 112, ext: 70 });
+/** Push-ups with the hands on a bench, and with the feet on one: top and bottom. */
+const INCLINE_TOP: Pose = { pitch: 52, ...pose(arms({ flex: 43.4, abd: 8.8, el: 3, ext: 88 }), legs({ dorsi: 6 })) };
+const INCLINE_BOTTOM: Pose = { pitch: 69.3, ...pose(arms({ flex: -42.7, abd: 32.4, rot: -3.7, el: 115.5, ext: 98 }), legs({ dorsi: 30 })) };
+const DECLINE_TOP: Pose = { pitch: 92, ...pose(arms({ flex: 80.2, abd: 8.8, el: 3, ext: 88 }), legs({ dorsi: 11 })) };
+const DECLINE_BOTTOM: Pose = { pitch: 105.4, neck: { flex: -20 }, ...pose(arms({ flex: -7.7, abd: 36.8, rot: 4.3, el: 131, ext: 98 }), legs({ dorsi: 0 })) };
 
-/** Low lunge → supported front split, right foot forward (`slide` 0 … 1). The hip height drops from a
- *  back-knee-down lunge (48 cm) toward a deep split; both legs are solved so the back knee and the front
- *  heel stay on the floor: back shin flat, front leg straightening as it slides. */
-export const splitSlide = (slide: number, ...o: Pose[]) => {
-  const pitch = 66 - 41 * slide;
-  const h = 46 - 22 * slide; // hip height above the floor, cm
-  const backThigh = -Math.acos(Math.min(1, (h - 5) / 43)) * (180 / Math.PI); // back knee on the floor
-  const frontKn = 112 - 100 * slide;
-  // Front thigh angle so the heel reaches the floor: 43·cos(t) + 42·cos(t − kn) ≈ h − 6.
-  let frontThigh = 60;
-  for (let t = 60; t <= 130; t += 0.5) {
-    const drop = 43 * Math.cos((t * Math.PI) / 180) + 42 * Math.cos(((t - frontKn) * Math.PI) / 180);
-    if (drop <= h - 6) {
-      frontThigh = t;
-      break;
-    }
-  }
+/** Low lunge → supported front split, right foot forward, the back knee down, hands on blocks (`slide` 0 … 1). */
+const SLIDES: Record<number, [pitch: number, backHip: number, backKnee: number, frontHip: number, frontKnee: number, ankle: number, arm: number, elbow: number, wrist: number]> = {
+  0: [52, 40.5, 81, 144.4, 112, 22.6, 31.7, 35.5, 85],
+  0.35: [40, 5.1, 57.6, 141.4, 77, 13.8, 24.7, 36.4, 81],
+  0.5: [33, -8.7, 50.8, 132.1, 62, 8.1, 22.1, 36.3, 77],
+  0.7: [26, -23.7, 42.8, 120, 42, 14.6, 17.4, 41.8, 72],
+  1: [14, -47, 30, 98, 12, 7.8, 12, 49.3, 60],
+};
+export const splitSlide = (slide: 0 | 0.35 | 0.5 | 0.7 | 1, ...o: Pose[]) => {
+  const [pitch, backHip, backKnee, frontHip, frontKnee, ankle, arm, elbow, wrist] = SLIDES[slide] as (typeof SLIDES)[number];
   return pose(
     { pitch },
-    {
-      legR: { flex: frontThigh + pitch, kn: frontKn, dorsi: Math.max(0, frontKn - frontThigh) * 0.4 + 6, abd: 3 },
-      legL: { flex: backThigh + pitch, kn: 90 + backThigh, dorsi: -78, toe: -10, abd: 3 },
-    },
-    arms({ flex: 30 + pitch, abd: 16, el: 32, pron: 90, ext: 52 }),
+    { legR: { flex: frontHip, kn: frontKnee, dorsi: ankle, abd: 3 }, legL: { flex: backHip, kn: backKnee, dorsi: -52, toe: -8, abd: 3 } },
+    arms({ ...PALM_DOWN, flex: arm, abd: 16, el: elbow, ext: wrist }),
     ...o,
   );
 };
@@ -143,16 +139,16 @@ export const trainDemos: Partial<Record<ExerciseId, DemoSpec>> = {
 
   ex_flex_frog_stretch: {
     view: { yaw: -132, elev: 34 },
-    balance: { a: ['forearms'], b: ['knees'], range: 40 },
-    support: ['forearmR', 'forearmL', 'knees', 'shankR', 'shankL'],
+    support: ['kneeR', 'kneeL'],
+    rest: ['forearms'],
     pin: ['knees'],
-    lock: ['armR', 'armL'],
+    free: ['legR', 'legL'],
     focus: [{ at: sp('thighR', 0.35, 270), len: 14, wid: 6 }],
     keys: [
-      key(frog(0), 1.2, 0.6, 'Knees wide, ankles in line with the knees'),
-      key(frog(34), 1.6, 0.3, 'Rock the hips back slowly…'),
-      key(frog(0), 1.4, 0.3, '…and forward'),
-      key(frog(24), 1.4, 2.4, 'Settle where it’s deepest · hold'),
+      key(FROG, 1.2, 0.6, 'Knees wide, ankles in line with the knees'),
+      key(FROG_FAR, 1.6, 0.3, 'Rock the hips back slowly…'),
+      key(FROG, 1.4, 0.3, '…and forward'),
+      key(FROG_BACK, 1.4, 2.4, 'Settle where it’s deepest · hold'),
     ],
   },
 
@@ -174,14 +170,16 @@ export const trainDemos: Partial<Record<ExerciseId, DemoSpec>> = {
 
   ex_flex_half_kneeling_hip_flexor: {
     view: { yaw: -90, elev: 6 },
-    support: ['kneeL', 'shankL', 'footR'],
+    support: ['kneeL'],
+    rest: ['shankL', 'footR'],
     pin: ['kneeL'],
+    lock: ['legR'],
     focus: [{ at: sp('thighL', 0.15, 0), len: 12, wid: 6 }, { at: sp('pelvis', 0.55, 75), len: 7, wid: 5 }],
     keys: [
-      key(halfKneel({ legR: { flex: 90, kn: 90, dorsi: 0 }, legL: { flex: -6, kn: 84, dorsi: -78, toe: -10 } }), 1, 0.6, 'Kneel tall, both knees at 90°'),
-      key(halfKneel({ pitch: -7, lumbar: { flex: 7 }, legR: { flex: 83, kn: 90, dorsi: flatDorsi(90, 83, -7) }, legL: { flex: -13, kn: 84, dorsi: -78, toe: -10 } }), 1.2, 0.8, 'Tuck the tailbone · squeeze the back glute'),
+      key(halfKneel({ legR: { flex: 92, kn: 86, dorsi: -6 } }), 1, 0.6, 'Kneel tall, both knees at 90°'),
+      key(halfKneel({ pitch: -7, lumbar: { flex: 7 }, legR: { flex: 88, kn: 88 }, legL: { flex: -13, kn: 84 } }), 1.2, 0.8, 'Tuck the tailbone · squeeze the back glute'),
       key(
-        halfKneel({ pitch: -7, lumbar: { flex: 7 }, thorax: { side: 8 }, legR: { flex: 64, kn: 110, dorsi: flatDorsi(110, 64, -7) }, legL: { flex: -30, kn: 66, dorsi: -78, toe: -10 }, armL: { flex: 168, abd: 12, el: 6, pron: 80 } }),
+        halfKneel({ pitch: -7, lumbar: { flex: 7 }, thorax: { side: 8 }, legR: { flex: 78, kn: 110 }, legL: { flex: -30, kn: 66 }, armL: { flex: 168, abd: 12, el: 6, pron: 80 } }),
         1.8,
         2.4,
         'Shift forward, reach up · hold',
@@ -191,7 +189,8 @@ export const trainDemos: Partial<Record<ExerciseId, DemoSpec>> = {
 
   ex_flex_split_slides: {
     view: { yaw: -90, elev: 8 },
-    support: ['kneeL', 'shankL', 'footR'],
+    support: ['kneeL', 'thighL'],
+    rest: ['footR'],
     pin: ['kneeL'],
     lock: ['armR', 'armL'],
     props: [
@@ -210,27 +209,28 @@ export const trainDemos: Partial<Record<ExerciseId, DemoSpec>> = {
 
   ex_flex_puppy_stretch: {
     view: { yaw: -90, elev: 8 },
-    // Pitches solved so the hands and knees both reach the floor with the thighs vertical.
-    support: ['hands', 'knees', 'shankR', 'shankL'],
+    support: ['kneeR', 'kneeL'],
+    rest: ['hands'],
     pin: ['knees'],
     focus: [{ at: sp('chest', 0.42, 125), len: 12, wid: 7 }, { at: sp('chest', 0.42, 235), len: 12, wid: 7 }],
     keys: [
-      key(quadruped(PUPPY_FEET), 1, 0.5, 'Hands and knees'),
-      key(quadruped({ pitch: 98.5 }, PUPPY_FEET, legs({ flex: 98.5 }), arms({ flex: 150, el: 0, ext: 40 })), 1.6, 0.4, 'Walk the hands forward, hips over the knees'),
-      key(quadruped({ pitch: 124.5, thorax: { flex: -14 } }, PUPPY_FEET, legs({ flex: 124.5 }), arms({ flex: 178, el: 0, ext: 22 })), 1.8, 2.6, 'Let the chest sink · hold'),
+      key(quadruped(), 1, 0.5, 'Hands and knees'),
+      key(quadruped({ pitch: 98 }, legs({ flex: 98 }), arms({ flex: 142.8, el: 0, ext: 50 })), 1.6, 0.4, 'Walk the hands forward, hips over the knees'),
+      key(quadruped({ pitch: 128.7, thorax: { flex: -14 }, neck: { flex: 12.6 } }, legs({ flex: 127.2 }), arms({ flex: 185, el: 0, ext: 19 })), 1.8, 2.6, 'Let the chest sink · hold'),
     ],
   },
 
   ex_flex_bench_lat_stretch: {
     view: { yaw: -90, elev: 8, pad: 0.2 },
-    support: ['knees', 'shankR', 'shankL'],
+    support: ['knees'],
     pin: ['knees'],
-    props: [{ kind: 'box', top: { rel: [0, -8, 90] }, size: [62, 30] }],
+    props: [{ kind: 'box', top: { below: ['forearms'] }, size: [62, 30], shift: [0, 14] }],
+    free: ['armR', 'armL'],
     focus: [{ at: sp('chest', 0.42, 125), len: 12, wid: 7 }, { at: sp('upperArmR', 0.4, 180), len: 10, wid: 4 }],
     keys: [
-      key(pose({ pitch: 90 }, legs({ flex: 90, kn: 90, dorsi: -60, toe: -25, abd: 4 }), arms({ flex: 165, abd: 14, el: 150, pron: 90 })), 1.2, 0.6, 'Elbows on the bench, hands behind the head'),
-      key(pose({ pitch: 104, thorax: { flex: -16 } }, legs({ flex: 104, kn: 90, dorsi: -60, toe: -25, abd: 4 }), arms({ flex: 172, abd: 14, el: 150, pron: 90 })), 1.8, 2.6, 'Chest sinks below the bench · hold'),
-      key(pose({ pitch: 90 }, legs({ flex: 90, kn: 90, dorsi: -60, toe: -25, abd: 4 }), arms({ flex: 165, abd: 14, el: 150, pron: 90 })), 1.4, 0.4, 'Ribs down — breathe out'),
+      key(elbowsOnBench(92.4, 0), 1.2, 0.6, 'Elbows on the bench, hands behind the head'),
+      key(elbowsOnBench(98.5, -8), 1.8, 2.6, 'Chest sinks below the bench · hold'),
+      key(elbowsOnBench(92.4, 0), 1.4, 0.4, 'Ribs down — breathe out'),
     ],
   },
 
@@ -242,9 +242,9 @@ export const trainDemos: Partial<Record<ExerciseId, DemoSpec>> = {
     pin: ['toes'],
     focus: [{ at: sp('abdomen', 0.45, 0), len: 14, wid: 9 }],
     keys: [
-      key(pose({ pitch: 90 }, arms({ flex: 90, abd: 8, el: 90, pron: 90, ext: 10 }), legs({ dorsi: 10, toe: 50 })), 1.2, 0.8, 'Elbows under the shoulders, body straight'),
-      key(pose({ pitch: 90, lumbar: { flex: 5 } }, arms({ flex: 90, abd: 8, el: 90, pron: 90, ext: 10 }), legs({ dorsi: 10, toe: 50 })), 0.8, 2.4, 'Ribs down, glutes squeezed · hold'),
-      key(pose({ pitch: 90, lumbar: { flex: 5 }, breath: 0.8 }, arms({ flex: 90, abd: 8, el: 90, pron: 90, ext: 10 }), legs({ dorsi: 10, toe: 50 })), 1.2, 1, 'Keep breathing — no sagging hips'),
+      key(pose({ pitch: 90 }, arms({ flex: 90, abd: 8, el: 90, pron: 165, ext: 6 }), legs({ dorsi: 10, toe: 50 })), 1.2, 0.8, 'Elbows under the shoulders, body straight'),
+      key(pose({ pitch: 90, lumbar: { flex: 5 } }, arms({ flex: 90, abd: 8, el: 90, pron: 165, ext: 6 }), legs({ dorsi: 10, toe: 50 })), 0.8, 2.4, 'Ribs down, glutes squeezed · hold'),
+      key(pose({ pitch: 90, lumbar: { flex: 5 }, breath: 0.8 }, arms({ flex: 90, abd: 8, el: 90, pron: 165, ext: 6 }), legs({ dorsi: 10, toe: 50 })), 1.2, 1, 'Keep breathing — no sagging hips'),
     ],
   },
 
@@ -291,6 +291,7 @@ export const trainDemos: Partial<Record<ExerciseId, DemoSpec>> = {
     view: { yaw: -68, elev: 6 },
     ...ON_BAR,
     focus: [{ at: sp('chest', 0.42, 125), len: 12, wid: 7 }, { at: sp('upperArmR', 0.5, 0), len: 10, wid: 4 }],
+    still: 0,
     keys: [
       key(chinOver(), 1.2, 2.6, 'Chin over the bar, elbows tight · hold'),
       key(chinOver({ breath: 0.6 }), 0.8, 0.8, 'Shoulders down — keep breathing'),
@@ -300,8 +301,10 @@ export const trainDemos: Partial<Record<ExerciseId, DemoSpec>> = {
 
   ex_iso_wall_sit: {
     view: { yaw: -90, elev: 6 },
-    pin: ['feet'],
-    props: [{ kind: 'wall', touch: sp('chest', 0.5, 180), face: 'back' }],
+    support: ['feet'],
+    pin: ['chest'],
+    lock: ['legR', 'legL'],
+    props: [{ kind: 'wall', touch: { against: ['chest', 'glutes', 'head'] }, face: 'back' }],
     focus: [{ at: sp('thighR', 0.4, 0), len: 16, wid: 7 }],
     keys: [
       key(wallSit(45, 28), 1, 0.4, 'Back flat on the wall, feet out'),
@@ -313,14 +316,15 @@ export const trainDemos: Partial<Record<ExerciseId, DemoSpec>> = {
 
   ex_iso_split_squat_hold: {
     view: { yaw: -90, elev: 6 },
-    support: ['footR', 'toesL'],
+    support: ['footR'],
+    rest: ['toesL'],
     lock: ['legR', 'legL'],
     focus: [{ at: sp('thighR', 0.4, 0), len: 16, wid: 7 }, { at: sp('glutes', 0.5, 150), len: 9, wid: 7 }],
     keys: [
-      key(stand(splitStance(26, 6, -22, 12, -28)), 1.2, 0.4, 'Long split stance, back heel up'),
-      key(stand(splitStance(86, 104, 2, 98, -10), { pitch: 4 }), 2, 2.6, 'Back knee just off the floor · hold'),
-      key(stand(splitStance(86, 104, 2, 98, -10), { pitch: 4, breath: 0.7 }), 1, 1, 'Tall torso, weight in the front heel'),
-      key(stand(splitStance(26, 6, -22, 12, -28)), 1.2, 0.4, 'Drive up through the front foot'),
+      key(SPLIT_TALL, 1.2, 0.4, 'Long split stance, back heel up'),
+      key(SPLIT_LOW, 2, 2.6, 'Back knee just off the floor · hold'),
+      key(pose(SPLIT_LOW, { breath: 0.7 }), 1, 1, 'Tall torso, weight in the front heel'),
+      key(SPLIT_TALL, 1.2, 0.4, 'Drive up through the front foot'),
     ],
   },
 
@@ -330,12 +334,12 @@ export const trainDemos: Partial<Record<ExerciseId, DemoSpec>> = {
     balance: { a: ['hands'], b: ['toes'], offset: 44, range: 70 },
     pin: ['toes'],
     lock: ['armR', 'armL'],
-    props: [{ kind: 'box', top: { below: ['hands'] }, size: [64, 34] }],
+    props: [{ kind: 'box', top: { below: ['hands'] }, size: [64, 34], shift: [0, 13] }],
     focus: [{ at: sp('chest', 0.3, 20), len: 12, wid: 10 }, { at: sp('upperArmR', 0.45, 180), len: 10, wid: 4 }],
     keys: [
-      key(plank(PUSH_TOP), 1.2, 0.5, 'Hands on the bench, body straight'),
-      key(plank(PUSH_BOTTOM), 2, 0.4, 'Chest to the bench edge · 2 s'),
-      key(plank(PUSH_TOP), 1, 0.4, 'Push the bench away'),
+      key(plank(INCLINE_TOP), 1.2, 0.5, 'Hands on the bench, body straight'),
+      key(plank(INCLINE_BOTTOM), 2, 0.4, 'Chest to the bench edge · 2 s'),
+      key(plank(INCLINE_TOP), 1.2, 0.4, 'Push the bench away'),
     ],
   },
 
@@ -348,9 +352,9 @@ export const trainDemos: Partial<Record<ExerciseId, DemoSpec>> = {
     props: [{ kind: 'box', top: { below: ['toes'] }, size: [44, 30] }],
     focus: [{ at: sp('chest', 0.15, 20), len: 12, wid: 10 }, { at: sp('upperArmR', 0.1, 30), len: 9, wid: 5 }],
     keys: [
-      key(plank(PUSH_TOP), 1.2, 0.5, 'Feet on the bench, body straight'),
-      key(plank(PUSH_BOTTOM), 3, 0.4, 'Lower for 3 s — hips stay up'),
-      key(plank(PUSH_TOP), 1, 0.4, 'Press up, push the floor away'),
+      key(plank(DECLINE_TOP), 1.2, 0.5, 'Feet on the bench, body straight'),
+      key(plank(DECLINE_BOTTOM), 3, 0.4, 'Lower for 3 s — hips stay up'),
+      key(plank(DECLINE_TOP), 1.3, 0.4, 'Press up, push the floor away'),
     ],
   },
 
@@ -363,9 +367,9 @@ export const trainDemos: Partial<Record<ExerciseId, DemoSpec>> = {
     props: [{ kind: 'bar', at: { joint: 'palms' } }],
     focus: [{ at: sp('chest', 0.42, 160), len: 12, wid: 8 }, { at: sp('chest', 0.45, 125), len: 10, wid: 6 }],
     keys: [
-      key(supine({ pitch: -62 }, legs({ flex: 0, kn: 0, dorsi: 6, abd: 3 }), arms({ flex: 92, abd: 12, el: 0, pron: 90, grip: 0.85 })), 1.2, 0.5, 'Under the bar, arms straight, body straight'),
-      key(supine({ pitch: -62 }, legs({ flex: 0, kn: 0, dorsi: 6, abd: 3 }), arms({ flex: 8, abd: 30, el: 108, pron: 90, grip: 0.85, pro: -2 })), 1.2, 1, 'Pull the chest to the bar · pause'),
-      key(supine({ pitch: -62 }, legs({ flex: 0, kn: 0, dorsi: 6, abd: 3 }), arms({ flex: 92, abd: 12, el: 0, pron: 90, grip: 0.85 })), 2, 0.4, 'Lower for 2 s to straight arms'),
+      key(supine({ pitch: -62 }, legs({ flex: 0, kn: 0, dorsi: 6, abd: 3 }), arms({ ...PALM_DOWN, flex: 92, abd: 12, el: 0, grip: 0.85 })), 1.2, 0.5, 'Under the bar, arms straight, body straight'),
+      key(supine({ pitch: -62 }, legs({ flex: 0, kn: 0, dorsi: 6, abd: 3 }), arms({ flex: 8, abd: 30, el: 108, rot: 0, pron: 170, grip: 0.85, pro: -2 })), 1.2, 1, 'Pull the chest to the bar · pause'),
+      key(supine({ pitch: -62 }, legs({ flex: 0, kn: 0, dorsi: 6, abd: 3 }), arms({ ...PALM_DOWN, flex: 92, abd: 12, el: 0, grip: 0.85 })), 2, 0.4, 'Lower for 2 s to straight arms'),
     ],
   },
 
@@ -373,6 +377,7 @@ export const trainDemos: Partial<Record<ExerciseId, DemoSpec>> = {
     view: { yaw: -68, elev: 6 },
     ...ON_BAR,
     focus: [{ at: sp('chest', 0.42, 125), len: 12, wid: 7 }, { at: sp('upperArmR', 0.5, 0), len: 10, wid: 4 }],
+    still: 0,
     keys: [
       key(chinOver(), 1.2, 0.8, 'Start with the chin over the bar'),
       key(deadHang(4), 5, 0.6, 'Lower for 5 s — fight the drop'),
@@ -396,8 +401,10 @@ export const trainDemos: Partial<Record<ExerciseId, DemoSpec>> = {
     view: { yaw: -90, elev: 6 },
     support: ['feet'],
     pin: ['feet'],
-    props: [{ kind: 'box', top: { below: ['butt'] }, size: [42, 34] }],
+    lock: ['legR', 'legL'],
+    props: [{ kind: 'box', top: { below: ['butt'] }, size: [42, 34], shift: [0, -5] }],
     focus: [{ at: sp('thighR', 0.4, 0), len: 16, wid: 7 }, { at: sp('glutes', 0.5, 150), len: 9, wid: 7 }],
+    still: 0,
     keys: [
       key(boxSquat(1), 2, 0.3, 'Hips back — sit to a light touch'),
       key(boxSquat(0), 1.2, 0.6, 'Stand straight back up, knees out'),
@@ -408,8 +415,10 @@ export const trainDemos: Partial<Record<ExerciseId, DemoSpec>> = {
     view: { yaw: -90, elev: 6 },
     support: ['footR'],
     pin: ['footR'],
-    props: [{ kind: 'box', top: { below: ['butt'] }, size: [42, 34] }],
+    lock: ['legR'],
+    props: [{ kind: 'box', top: { below: ['butt'] }, size: [42, 34], shift: [0, -5] }],
     focus: [{ at: sp('thighR', 0.4, 0), len: 16, wid: 7 }, { at: sp('glutes', 0.5, 150), len: 9, wid: 7 }],
+    still: 0,
     keys: [
       key(boxSquat(1, true), 3, 0.3, 'On one leg, sit back for 3 s'),
       key(boxSquat(0, true), 1.2, 0.6, 'Stand up — knee over the middle toes'),

@@ -81,7 +81,8 @@ export type SearchHit =
   | { kind: 'structure'; item: Structure; score: number; fuzzy?: true }
   | { kind: 'painZone'; item: PainZone; score: number; fuzzy?: true }
   | { kind: 'exercise'; item: Exercise; score: number; fuzzy?: true }
-  | { kind: 'skill'; item: CalisthenicsSkill; score: number; fuzzy?: true };
+  | { kind: 'skill'; item: CalisthenicsSkill; score: number; fuzzy?: true }
+  | { kind: 'track'; item: TrainingTrack; score: number; fuzzy?: true };
 
 export interface AnatomyRepository {
   readonly version: string;
@@ -253,6 +254,13 @@ export function createRepository(ds: Dataset): AnatomyRepository {
         a.other.name.localeCompare(b.other.name),
     );
 
+  /** Names of what an exercise works: its muscles and joints, and their parts of the body. */
+  const workedBy = (e: Exercise): string[] =>
+    e.targets.structureIds.flatMap((id) => {
+      const s = structures.get(id);
+      return s ? [s.name, ...s.aliases, regions.get(s.regionId)?.name ?? ''] : [];
+    });
+
   const repo: AnatomyRepository = {
     version: ds.version,
     regions: () => ds.regions,
@@ -409,12 +417,17 @@ export function createRepository(ds: Dataset): AnatomyRepository {
           if (s) hits.push({ kind: 'painZone', item, score: s + 3, ...tag });
         }
         for (const item of ds.exercises) {
-          const s = score(q, [item.name]);
+          // By its own name, else by the muscles and the part of the body it works.
+          const s = score(q, [item.name]) || Math.round(score(q, workedBy(item)) / 4);
           if (s) hits.push({ kind: 'exercise', item, score: s, ...tag });
         }
         for (const item of ds.skills) {
           const s = score(q, [item.name]);
           if (s) hits.push({ kind: 'skill', item, score: s + 4, ...tag });
+        }
+        for (const item of ds.tracks) {
+          const s = score(q, [item.name]);
+          if (s) hits.push({ kind: 'track', item, score: s + 2, ...tag });
         }
         return hits;
       };

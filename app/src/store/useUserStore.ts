@@ -50,7 +50,7 @@ export interface LoggedSet {
 }
 
 /** A finished guided session — `sourceId` is a routine (rt_…), skill (sk_…), Strengthen (st_…), check-plan (ck_…),
- *  Train track (tr_…) or Train-tab kind (tk_…) ID. */
+ *  Train track (tr_…), Train-tab kind (tk_…) or single exercise (ex_…, see src/features/exercise/context) ID. */
 export interface SessionLog {
   sourceId: string;
   /** Its name at the time ("Pike & Hamstrings · Level 2"): routines get renamed and deleted, levels change. */

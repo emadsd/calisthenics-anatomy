@@ -25,9 +25,9 @@ cp -R "$KIT/src" "$KIT/scripts" "$KIT/tools" "$KIT/modules" .   # modules/: the 
 [ -d "$KIT/docs" ] && cp -R "$KIT/docs" .   # screenshots, optional
 cp "$KIT"/{eas.json,babel.config.js,metro.config.js,tailwind.config.js,global.css,nativewind-env.d.ts,tsconfig.json} .
 cp "$KIT"/{README.md,ARCHITECTURE.md} .
-# The Z-Anatomy body (assets/anatomy/atlas.bin, CC BY-SA 4.0) — src/anatomy3d/generated/atlas.ts loads it.
-if [ -d "$KIT/assets/anatomy" ]; then mkdir -p assets && cp -R "$KIT/assets/anatomy" assets/; fi
-cp "$KIT/assets/notification-icon.png" assets/   # configure-app.mjs names it
+# assets/: the Z-Anatomy body (anatomy/atlas.bin, CC BY-SA 4.0 — src/anatomy3d/generated/atlas.ts loads it), the pictures
+# of the demonstrations (demos/, src/components/exercise/pictures.ts) and the notification icon (configure-app.mjs names it).
+mkdir -p assets && cp -R "$KIT/assets/." assets/
 rm -f App.tsx index.ts
 
 # `expo install` resolves versions that match the installed Expo SDK. react-dom is pinned with them: otherwise
@@ -36,7 +36,8 @@ rm -f App.tsx index.ts
 npx expo install react-dom expo-font expo-router expo-linking expo-constants expo-status-bar expo-haptics \
   react-native-screens react-native-safe-area-context react-native-svg \
   react-native-reanimated react-native-worklets expo-gl expo-keep-awake expo-asset expo-file-system \
-  @react-native-async-storage/async-storage @expo/vector-icons expo-observe expo-application expo-notifications
+  @react-native-async-storage/async-storage @expo/vector-icons expo-observe expo-application expo-notifications \
+  expo-system-ui   # without it Android ignores userInterfaceStyle: the app's own questions would be white boxes
 npx expo install babel-preset-expo -- --save-dev
 npm install nativewind@^4.2.7 zustand three@^0.187.0
 npm install --save-dev tailwindcss@^3.4.17 prettier-plugin-tailwindcss@^0.5.11 tsx @types/three@^0.187.0 @types/node

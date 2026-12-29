@@ -731,21 +731,25 @@ function samplesOf(clip: Clip): Samples {
   if (s) return s;
   const times = [...keyTimes(clip)];
   for (let i = 0; i < 10; i++) times.push((clip.duration * (i + 0.5)) / 10);
+  s = samplesAt(clip, times);
+  sampleCache.set(clip, s);
+  return s;
+}
+function samplesAt(clip: Clip, times: readonly number[]): Samples {
   const frames = times.map((t) => ({ t, fr: frameAt(clip, t) }));
   const arrows: Vec3[] = [];
   for (const { t, fr } of frames)
     for (const a of clip.spec.arrows ?? []) if (!a.keys || a.keys.includes(keyAt(clip, t).index)) arrows.push(...arrowEnds(fr, a));
-  s = { prims: frames.map(({ fr }) => bodyPrims(fr.body)), props: frames.map(({ fr }) => fr.props), arrows };
-  sampleCache.set(clip, s);
-  return s;
+  return { prims: frames.map(({ fr }) => bodyPrims(fr.body)), props: frames.map(({ fr }) => fr.props), arrows };
 }
 
-/** A fixed view box for the whole loop (no camera jitter), fitted to `aspect` = width / height. */
-export function frameView(clip: Clip, aspect: number, cv?: CamView): ViewBox {
+/** A fixed view box for the whole loop (no camera jitter), fitted to `aspect` = width / height.
+ *  `only`: close round the pose at that time instead (thumbnails). */
+export function frameView(clip: Clip, aspect: number, cv?: CamView, only?: number): ViewBox {
   const cam = cameraFor(clip, cv);
   const crop = expandParts(clip.spec.view?.crop as string[] | undefined);
   const acc = [Infinity, Infinity, -Infinity, -Infinity];
-  const smp = samplesOf(clip);
+  const smp = only === undefined ? samplesOf(clip) : samplesAt(clip, [only]);
   smp.prims.forEach((prims, i) => {
     for (const pr of prims) if (!crop.size || crop.has(pr.part)) primBounds(cam, pr, acc);
     if (!crop.size)
@@ -757,7 +761,7 @@ export function frameView(clip: Clip, aspect: number, cv?: CamView): ViewBox {
   });
   for (const a of smp.arrows) primBounds(cam, { k: 'sph', part: 'chest', c: a, r: 2 }, acc);
   const [x0, y0, x1, y1] = acc as [number, number, number, number];
-  const pad = clip.spec.view?.pad ?? 0.1;
+  const pad = only === undefined ? (clip.spec.view?.pad ?? 0.1) : 0.05;
   let w = (x1 - x0) * (1 + 2 * pad);
   let h = (y1 - y0) * (1 + 2 * pad);
   // Room under the feet for the floor line.

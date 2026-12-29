@@ -90,6 +90,7 @@ attribute vec4 aWt;
 attribute vec4 aMat;
 uniform mat4 uViewProj;
 uniform vec4 uBone[${HUMAN_BONES * 3}];
+uniform float uPush;
 varying vec3 vNormal;
 varying vec3 vWorld;
 varying vec4 vCloth;
@@ -118,6 +119,7 @@ void main() {
   vCloth = vec4(mix(aMat.y, -6.0, eye), aMat.z, aMat.w, 0.0);
   vEye = vec2(eye, aMat.y);
   gl_Position = uViewProj * vec4(sp, 1.0);
+  gl_Position.z += uPush;
 }`;
 
 // Lighting shared by the primitives and the human: a warm key from the viewer's upper left
@@ -162,8 +164,10 @@ vec3 shade(vec3 base, vec3 n, float glowOn, float spec, float sss) {
   vec3 ambient = mix(vec3(0.055, 0.06, 0.075), vec3(0.24, 0.27, 0.33), 0.5 + 0.5 * n.y);
   vec3 col = base * (ambient + vec3(1.0, 0.97, 0.92) * 0.88 * key + vec3(0.32, 0.42, 0.6) * 0.32 * max(dot(n, uFill), 0.0));
   col += base * vec3(1.0, 0.35, 0.22) * sss * 0.22 * (1.0 - abs(ndk)) * step(-0.6, ndk);
-  float facing = max(dot(n, uView), 0.0);
-  col += vec3(0.45, 0.66, 1.0) * 0.38 * pow(1.0 - facing, 2.6) * clamp(dot(n, uRim) + 0.55, 0.0, 1.0);
+  // The rim is for the outline only: deep in a fold the skin faces away, and would light up.
+  float toward = dot(n, uView);
+  float facing = max(toward, 0.0);
+  col += vec3(0.45, 0.66, 1.0) * 0.38 * pow(1.0 - facing, 2.6) * smoothstep(-0.4, 0.0, toward) * clamp(dot(n, uRim) + 0.55, 0.0, 1.0);
   vec3 h = normalize(uKey + uView);
   col += vec3(spec) * pow(max(dot(n, h), 0.0), 40.0) * step(0.0, ndk);
   col += glowCol * glow * (0.22 + 0.38 * uPulse);
@@ -415,6 +419,8 @@ const SHADE_UNIFORMS = [...LIGHT_UNIFORMS, 'uColor', 'uAlpha', 'uUnlit', 'uGlowO
 const DEPTH_PER_CM = 1 / 900;
 /** Shoulder blades and the spine show through this much skin. */
 const DECAL_DEPTH_CM = 2.5;
+/** The ghost sits this far behind, so it shows beside the body and doesn't grey the parts that haven't moved. */
+const GHOST_DEPTH_CM = 4;
 
 export class DemoGLRenderer {
   private readonly mesh: Program;
@@ -554,7 +560,7 @@ export class DemoGLRenderer {
   private humanGL() {
     if (this.human) return this.human;
     const gl = this.gl;
-    const prog = program(gl, HUMAN_VS, HUMAN_FS, [...LIGHT_UNIFORMS, 'uBone', 'uAlpha', 'uGhost', 'uGhostColor'], ['aPos', 'aNrm', 'aBone', 'aWt', 'aMat']);
+    const prog = program(gl, HUMAN_VS, HUMAN_FS, [...LIGHT_UNIFORMS, 'uBone', 'uPush', 'uAlpha', 'uGhost', 'uGhostColor'], ['aPos', 'aNrm', 'aBone', 'aWt', 'aMat']);
     const m = humanMesh();
     const buffer = this.buffer(m.vertices);
     const index = gl.createBuffer();
@@ -573,6 +579,7 @@ export class DemoGLRenderer {
     gl.useProgram(p.prog);
     this.shared(p, scene);
     gl.uniform4fv(p.u.uBone ?? null, bones);
+    gl.uniform1f(p.u.uPush ?? null, ghost ? GHOST_DEPTH_CM * DEPTH_PER_CM : 0);
     gl.uniform1f(p.u.uAlpha ?? null, ghost ? 0.22 : 1);
     gl.uniform1f(p.u.uGhost ?? null, ghost ? 1 : 0);
     gl.uniform3fv(p.u.uGhostColor ?? null, this.vec3(COLORS3D.ghost));

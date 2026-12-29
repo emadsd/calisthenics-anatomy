@@ -24,7 +24,8 @@ const expo = (json.expo ??= {});
 expo.name = 'Calisthenics Anatomy';
 expo.slug = 'calisthenics-anatomy';
 expo.scheme = 'calisthenics-anatomy';
-expo.userInterfaceStyle = 'dark';
+expo.userInterfaceStyle = 'dark'; // Android needs expo-system-ui for it (setup.sh)
+expo.backgroundColor = BACKGROUND; // the window behind the app: seen when it opens and when the keyboard moves
 expo.web = { ...expo.web, bundler: 'metro' };
 
 // An id already in app.json is kept unless APP_ID is given (pick it before the first store upload: it can't change after).
@@ -37,6 +38,9 @@ const pluginName = (p) => (Array.isArray(p) ? p[0] : p);
 const plugins = expo.plugins ?? [];
 const routerAt = plugins.findIndex((p) => pluginName(p) === 'expo-router');
 expo.plugins = routerAt >= 0 ? plugins.filter((p, i) => pluginName(p) !== 'expo-router' || i === routerAt) : [...plugins, 'expo-router'];
+
+// Dark for what Android itself draws in the app, such as its questions.
+if (!expo.plugins.some((p) => pluginName(p) === 'expo-system-ui')) expo.plugins.push('expo-system-ui');
 
 // The cues for the watch are notifications: Android draws their icon in one colour, so it needs a white one of its own.
 const NOTIFICATIONS = ['expo-notifications', { icon: './assets/notification-icon.png', color: '#22D3EE' }];

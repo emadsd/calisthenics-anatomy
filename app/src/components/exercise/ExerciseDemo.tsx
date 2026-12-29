@@ -1,9 +1,9 @@
 /**
- * Animated demonstration: the demo mannequin (src/demo). The demo being played is drawn in 3D on the
- * GPU (DemoSurface: lit body, floor shadows, the target area glowing on the skin, every display
- * frame); the others show a still drawn with react-native-svg — shaded limbs, a face, shoulder
- * blades and spine on the back, gauges and push arrows. If 3D can't start on a device, every demo
- * keeps the 2D drawing (animated at ~30 fps) and the failure is reported.
+ * Animated demonstration (src/demo). The demo being played is drawn in 3D on the GPU (DemoSurface: the
+ * human body, floor shadows, the target area glowing on the skin, every display frame); until it starts,
+ * and while another one plays, a picture of the same body stands in its place, framed the same
+ * (./pictures). If 3D can't start on a device, every demo becomes a simpler 2D figure drawn with
+ * react-native-svg (animated at ~30 fps) and the failure is reported.
  *
  * Controls (`controls`):
  *   none    — tap to pause / play (small previews)
@@ -15,11 +15,11 @@
  */
 import { useIsFocused } from 'expo-router';
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { AccessibilityInfo, Modal, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Image, Modal, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import { demoFor } from '@/data/seed/demos';
-import { cueAt, drawFrame, frameAt, frameView, keyAt, keyTimes, prepareClip, type CamView, type Clip, type DrawItem, type Tone, type ViewBox } from '@/demo';
+import { cueAt, drawFrame, frameAt, frameView, keyAt, keyTimes, prepareClip, stillTime, type CamView, type Clip, type DrawItem, type Tone, type ViewBox } from '@/demo';
 import type { AssessmentId, ExerciseId, ProvocationId } from '@/domain/schema';
 import { cx } from '@/lib/cx';
 import { tapFeedback } from '@/lib/haptics';
@@ -27,6 +27,7 @@ import { reportError } from '@/lib/report';
 import { palette } from '@/theme/semantic';
 import { Icon, type IconName } from '../ui/primitives';
 import { DemoSurface } from './DemoSurface';
+import { PICTURES } from './pictures';
 
 // ─── One animation at a time ─────────────────────────────────────────────────────────────
 // `activeToken` is the demo playing now. `glToken` is the demo holding the one 3D view: the last one
@@ -42,6 +43,13 @@ const setActive = (t: object | null) => {
   if (t) glToken = t;
   notify();
 };
+/** Brings this demo's 3D view up without playing it (to turn it, or freeze it on a step). */
+const holdView = (t: object) => {
+  if (glToken === t) return;
+  glToken = t;
+  if (activeToken !== t) activeToken = null;
+  notify();
+};
 const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => {
@@ -50,6 +58,7 @@ const subscribe = (l: () => void) => {
 };
 const useActiveToken = () => useSyncExternalStore(subscribe, () => activeToken);
 const useGlToken = () => useSyncExternalStore(subscribe, () => (glOff ? null : glToken));
+const useGlOff = () => useSyncExternalStore(subscribe, () => glOff);
 
 /** The 3D view's background (a shade above the card, like a screen inside it). */
 const BG3D: readonly [number, number, number] = [0x0f / 255, 0x14 / 255, 0x1d / 255];
@@ -83,11 +92,8 @@ function viewFor(id: DemoId, clip: Clip, aspect: number, cam: CamView | null): V
 
 export const hasDemo = (id: DemoId): boolean => !!demoFor(id);
 
-/** The working position (the second key, else the first) — used for stills. */
-const stillTime = (clip: Clip): number => {
-  const t = keyTimes(clip);
-  return (t[1] ?? t[0] ?? 0) as number;
-};
+/** Width / height of the pictures (tools/pictures). */
+const PICTURE_ASPECT = 1.6;
 
 type Controls = 'none' | 'compact' | 'full';
 
@@ -273,18 +279,27 @@ export function ExerciseDemo({
   const focused = useIsFocused();
   const playing = !!clip && active && focused && current === token && !full;
 
-  // 3D: this demo holds the GPU view (and the screen is showing) → DemoSurface draws it; the 2D
-  // drawing stays underneath until the first 3D frame is up.
+  // 3D: this demo holds the GPU view (and the screen is showing) → DemoSurface draws it. Its picture stays
+  // underneath until the first 3D frame is up; the 2D figure only shows on a device without 3D.
   const glHolder = useGlToken();
   const gl3d = !!clip && glHolder === token && focused && !full;
+  const glFailed = useGlOff();
+  const picture = glFailed ? undefined : PICTURES[exerciseId]?.still;
   const [glReady, setGlReady] = useState(false);
   useEffect(() => {
     if (!gl3d) setGlReady(false);
   }, [gl3d]);
   const glDriven = gl3d && glReady;
+  // Back to the picture's own moment, so the 3D view takes over from exactly what is on screen.
+  useEffect(() => {
+    if (gl3d || !clip || !picture) return;
+    const t = stillTime(clip);
+    timeRef.current = t;
+    setTime(t);
+  }, [gl3d, clip, picture]);
 
   useEffect(() => {
-    if (!playing || !clip || glDriven) return;
+    if (!playing || !clip || glDriven || picture) return;
     let raf = 0;
     let last = Date.now();
     const tick = () => {
@@ -300,7 +315,7 @@ export function ExerciseDemo({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, clip, glDriven]);
+  }, [playing, clip, glDriven, picture]);
 
   // Drag sideways to turn the figure (vertical drags still scroll the page).
   const dragged = useRef(0);
@@ -313,6 +328,7 @@ export function ExerciseDemo({
         onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
         onPanResponderGrant: () => {
           yaw0.current = (camRef.current ?? own).yaw;
+          holdView(token);
         },
         onPanResponderMove: (_e, g) => {
           dragged.current = Date.now();
@@ -330,21 +346,35 @@ export function ExerciseDemo({
   );
 
   const view = useMemo(() => (clip ? viewFor(exerciseId, clip, aspect, cam) : null), [clip, exerciseId, aspect, cam]);
+  // The picture stands exactly where the 3D view will draw the same pose.
+  const still = useMemo(() => {
+    if (!picture || !clip || !view) return null;
+    const p = viewFor(exerciseId, clip, PICTURE_ASPECT, null);
+    const pct = (v: number): `${number}%` => `${Math.round(v * 10000) / 100}%`;
+    return { left: pct((p.x - view.x) / view.w), top: pct((p.y - view.y) / view.h), width: pct(p.w / view.w), height: pct(p.h / view.h) };
+  }, [picture, clip, view, exerciseId]);
   const items = useMemo(
-    () => (clip && view && !glDriven ? drawFrame(clip, frameAt(clip, time), view, time, tone, { cam: cam ?? undefined, shade: SHADE }) : []),
-    [clip, view, time, tone, cam, glDriven],
+    () => (clip && view && !still ? drawFrame(clip, frameAt(clip, time), view, time, tone, { cam: cam ?? undefined, shade: SHADE }) : []),
+    [clip, view, time, tone, cam, still],
   );
   const cues = useMemo(() => (clip ? clip.keys.map((k) => k.cue).filter((c): c is string => !!c) : []), [clip]);
   const times = useMemo(() => (clip ? keyTimes(clip) : []), [clip]);
   if (!clip || !view) return null;
-  const cue = cueAt(clip, time);
-  const keyIndex = keyAt(clip, time).index;
+  // While another demo has the 3D view, this one shows its picture: the cue is that moment's.
+  const now = still && !gl3d ? stillTime(clip) : time;
+  const cue = cueAt(clip, now);
+  const keyIndex = keyAt(clip, now).index;
   const toggle = () => {
     if (Date.now() - dragged.current < 350) return; // the click that ends a drag
     setActive(playing ? null : token);
   };
+  const turnTo = (v: CamView | null) => {
+    holdView(token);
+    setCam(v);
+  };
   const freeze = (i: number) => {
     setActive(null);
+    holdView(token);
     const t = times[i] ?? 0;
     timeRef.current = t;
     setTime(t);
@@ -360,10 +390,18 @@ export function ExerciseDemo({
       accessibilityHint={showControls ? 'Drag sideways to turn the figure' : undefined}
       style={{ aspectRatio: aspect, width: '100%' }}
     >
-      <View style={{ flex: 1, transform: mirror ? [{ scaleX: -1 }] : [] }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Svg width="100%" height="100%" viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}>
-          <SvgItems items={items} uid={uid} />
-        </Svg>
+      <View
+        style={{ flex: 1, overflow: 'hidden', backgroundColor: palette.ink['850'], transform: mirror ? [{ scaleX: -1 }] : [] }}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        {still && picture ? (
+          <Image source={picture} style={{ position: 'absolute', ...still }} resizeMode="stretch" fadeDuration={0} />
+        ) : (
+          <Svg width="100%" height="100%" viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}>
+            <SvgItems items={items} uid={uid} />
+          </Svg>
+        )}
       </View>
       {gl3d ? (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: glReady ? 1 : 0 }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -440,17 +478,17 @@ export function ExerciseDemo({
         </View>
       ) : null}
 
-      {showControls ? (
+      {controls === 'full' || (controls === 'compact' && rotated) ? (
         <View className="gap-1.5 border-t border-ink-700 px-1.5 py-1.5">
           <View className="flex-row flex-wrap items-center gap-0.5">
             {controls === 'full'
               ? PRESETS.map((p) => {
                   const v = p.view(cam ?? own);
                   const on = !!cam && Math.round(cam.yaw) === Math.round(v.yaw) && Math.round(cam.elev) === Math.round(v.elev);
-                  return <Pill key={p.key} label={p.label} a11y={p.a11y} on={on} onPress={() => setCam(v)} />;
+                  return <Pill key={p.key} label={p.label} a11y={p.a11y} on={on} onPress={() => turnTo(v)} />;
                 })
               : null}
-            {rotated ? <Pill icon="refresh" label="Reset" a11y="Reset the view" onPress={() => setCam(null)} /> : null}
+            {rotated ? <Pill icon="refresh" label="Reset" a11y="Reset the view" onPress={() => turnTo(null)} /> : null}
             <View className="flex-1" />
             {controls === 'full' ? (
               <Pill label="½×" a11y={speed === 1 ? 'Play at half speed' : 'Play at normal speed'} on={speed !== 1} onPress={() => setSpeed(speed === 1 ? 0.5 : 1)} />

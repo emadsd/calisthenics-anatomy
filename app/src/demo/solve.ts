@@ -1,18 +1,21 @@
 /**
  * Turns a DemoSpec into a playable clip: interpolates the key poses, then for every frame places
- * the body (balance → floor/hang → pin), plants locked hands/feet with IK, reaches self-massage
- * hands to their spot and attaches the props.
+ * the body (balance → floor/hang → pin) on the human's skin, lays hands, feet and forearms on what
+ * they rest on (./contact), keeps planted ones in place with IK, brings hands to the body (./reach)
+ * and attaches the props.
  */
 import { add, clamp, lerp, madd, normalize, scale, smoothstep, sub, type Vec3 } from '../anatomy3d/vec';
-import { apply, col, cross, dot, fromCols, length, mul, type M3 } from './math';
+import { ENDS, classify, clearElbow, clearFloor, mixContacts, plant, settle, sideOf, type Contacts, type End, type Spot, type Surface, type Touches } from './contact';
+import { SKIN_PARTS, skinOf, softness } from './human/skin';
+import { apply, col, cross, dot, fromCols, length, mul, rx, ry, rz, type M3 } from './math';
+import { reachArm, type Reaching } from './reach';
 import {
-  bodyPrims,
+  elbowWay,
   extrasOf,
   fk,
   flatten,
+  kneeWay,
   partAxis,
-  primCenter,
-  primMinY,
   setArm,
   setLeg,
   surfacePoint,
@@ -20,9 +23,8 @@ import {
   type Body,
   type FlatPose,
   type PoseExtras,
-  type Prim,
 } from './rig';
-import type { BodyPart, DemoSpec, JointName, Limb, PartAlias, PointRef, PropSpec, Reach, Side, SurfacePoint } from './types';
+import type { Balance, BodyPart, DemoSpec, JointName, Limb, PartAlias, PointRef, PropSpec, Reach, Side, SurfacePoint } from './types';
 
 // ─── Part groups ────────────────────────────────────────────────────────────────────────
 const ALIASES: Record<PartAlias, BodyPart[]> = {
@@ -93,6 +95,8 @@ interface ClipKey {
   dur: number;
   hold: number;
   cue?: string;
+  /** The limb ends that rest on something in this key. */
+  contacts: Contacts;
 }
 
 export interface Clip {
@@ -102,6 +106,12 @@ export interface Clip {
   starts: number[];
   duration: number;
   ref: Ref;
+  /** What things can rest on: the floor, walls, tops of boxes. */
+  surfaces: Surface[];
+  /** Ends that rest on one spot through the whole loop, and that spot. */
+  spots: Partial<Record<End, Spot>>;
+  /** Frames at the holds, solved once. */
+  held: Map<number, Frame>;
 }
 
 const FIXED_KINDS = new Set<PropSpec['kind']>(['wall', 'bar', 'box']);
@@ -124,29 +134,34 @@ export function jointPoint(b: Body, j: JointName): Vec3 {
   }
 }
 
-function groupPrims(prims: Prim[], names: readonly string[] | undefined): Prim[] {
+/** The body parts among `names` (all of them when `names` means everything). */
+function partsIn(names: readonly string[] | undefined): readonly string[] {
   const set = expandParts(names);
-  return set.size ? prims.filter((p) => set.has(p.part)) : prims;
+  return set.size ? SKIN_PARTS.filter((p) => set.has(p)) : SKIN_PARTS;
 }
 
-function lowestUnder(prims: Prim[], names: readonly string[]): Vec3 {
-  const sel = groupPrims(prims, names);
-  let best: Prim | undefined;
-  let y = Infinity;
-  for (const p of sel) {
-    const m = primMinY(p);
-    if (m < y) {
-      y = m;
-      best = p;
-    }
+/** The lowest skin under some parts: its height (soft tissue pressed in), above the middle of what is down there. */
+function lowestUnder(b: Body, names: readonly string[]): Vec3 {
+  const skin = skinOf(b);
+  const parts = partsIn(names);
+  const y = Math.min(...parts.map((p) => skin.low(p)));
+  let x = 0;
+  let z = 0;
+  let n = 0;
+  for (const p of parts) {
+    const pts = skin.points(p);
+    for (let k = 0; k < pts.length; k += 3)
+      if ((pts[k + 1] as number) + softness(p) < y + 3) {
+        x += pts[k] as number;
+        z += pts[k + 2] as number;
+        n++;
+      }
   }
-  const c = best ? primCenter(best) : ([0, 0, 0] as Vec3);
-  return [c[0], y, c[2]];
+  return n ? [x / n, y, z / n] : [0, y, 0];
 }
 
 interface Ctx {
   body: Body;
-  prims: Prim[];
   extras: PoseExtras;
   ref?: Ref;
   props?: Map<string, SolvedProp>;
@@ -167,7 +182,7 @@ function resolvePoint(ctx: Ctx, pr: PointRef): { pos: Vec3; n: Vec3 } {
       const c = s0 && (s0.k === 'sph' || s0.k === 'box') ? s0.c : s0 && s0.k === 'cap' ? scale(add(s0.a, s0.b), 0.5) : ([0, 0, 0] as Vec3);
       return { pos: [c[0], prop.minY, c[2]], n: [0, -1, 0] };
     }
-    return { pos: lowestUnder(ctx.prims, pr.below), n: [0, -1, 0] };
+    return { pos: lowestUnder(ctx.body, pr.below), n: [0, -1, 0] };
   }
   const ref = ctx.ref;
   if (!ref) return { pos: pr.rel, n: [0, 1, 0] };
@@ -205,6 +220,12 @@ const yawFrame = (b: Body): M3 => {
   const x = horizontal(col(b.R.pelvis, 0));
   return fromCols(x, [0, 1, 0], cross(x, [0, 1, 0]));
 };
+
+/** The way out on one side of the body, along the floor. */
+function faceWay(b: Body, face: 'front' | 'back' | 'left' | 'right'): Vec3 {
+  const Y = yawFrame(b);
+  return { front: col(Y, 2), back: scale(col(Y, 2), -1), left: col(Y, 0), right: scale(col(Y, 0), -1) }[face];
+}
 
 // ─── Props ──────────────────────────────────────────────────────────────────────────────
 function attachOf(ctx: Ctx, at: PointRef, n: Vec3): SolvedProp['attach'] {
@@ -253,14 +274,29 @@ function solvePropShapes(ctx: Ctx, spec: PropSpec, index: number): SolvedProp {
       const { pos, n } = resolvePoint(ctx, spec.at);
       const part = 'part' in spec.at ? spec.at.part : 'anchor' in spec.at ? ctx.extras.at[spec.at.anchor]?.part : undefined;
       const axisP = part ? partAxis(ctx.body, part) : ([0, 0, 1] as Vec3);
-      const dir = spec.along === 'along' ? axisP : normalize(cross(axisP, n));
-      const c = madd(pos, n, r * 0.9);
+      let dir = spec.along === 'along' ? axisP : normalize(cross(axisP, n));
+      // A foam roller lies level on the floor (or against the wall), however the body leans on it.
+      if (spec.kind === 'roller' && Math.hypot(dir[0], dir[2]) > 0.35) dir = horizontal(dir);
+      let c = madd(pos, n, r * 0.9);
+      if (spec.kind === 'roller' && spec.centred) {
+        // Under both arms alike: square across the body.
+        dir = horizontal(col(ctx.body.R.pelvis, 0));
+        c = madd(c, dir, dot(sub(ctx.body.p.root, c), dir));
+      }
       return mk([{ k: 'cap', a: madd(c, dir, -len / 2 + r), b: madd(c, dir, len / 2 - r), r, tone: spec.kind === 'roller' ? 'prop' : 'towel' }], false);
     }
     case 'wall': {
       let pos: Vec3;
       let n: Vec3;
-      if ('prop' in spec.touch) {
+      const side = spec.face && faceWay(ctx.body, spec.face);
+      if ('against' in spec.touch) {
+        // Just clear of the farthest of those parts, soft tissue pressed in.
+        n = side ?? [0, 0, 1];
+        const skin = skinOf(ctx.body);
+        const back = scale(n, -1);
+        const far = Math.min(...partsIn(spec.touch.against).map((part) => skin.distance(part, ctx.body.p.root, back)));
+        pos = madd(ctx.body.p.root, back, far);
+      } else if ('prop' in spec.touch) {
         const other = ctx.props?.get(spec.touch.prop);
         const ball = other?.shapes[0];
         if (!other || !ball || ball.k === 'box' || ball.k === 'line') throw new Error(`demo: wall needs prop "${spec.touch.prop}" first`);
@@ -272,10 +308,7 @@ function solvePropShapes(ctx: Ctx, spec: PropSpec, index: number): SolvedProp {
         pos = r.pos;
         n = snapToBody(ctx.body, r.n);
       }
-      if (spec.face) {
-        const Y = yawFrame(ctx.body);
-        n = { front: col(Y, 2), back: scale(col(Y, 2), -1), left: col(Y, 0), right: scale(col(Y, 0), -1) }[spec.face];
-      }
+      if (side) n = side;
       if (spec.gap) pos = madd(pos, n, spec.gap);
       const t = cross([0, 1, 0], n);
       const R = fromCols(t, [0, 1, 0], n);
@@ -289,14 +322,25 @@ function solvePropShapes(ctx: Ctx, spec: PropSpec, index: number): SolvedProp {
       return mk([{ k: 'cap', a: madd(pos, x, -half), b: madd(pos, x, half), r: 1.7, tone: 'metal' }], false, false);
     }
     case 'box': {
-      const { pos } = resolvePoint(ctx, spec.top);
-      const R = spec.turn ? mul(yawFrame(ctx.body), rotY(spec.turn)) : yawFrame(ctx.body);
+      const Y = yawFrame(ctx.body);
+      const [left, front] = spec.shift ?? [0, 0];
+      const pos = madd(madd(resolvePoint(ctx, spec.top).pos, col(Y, 0), left), col(Y, 2), front);
+      const R = spec.turn ? mul(Y, rotY(spec.turn)) : Y;
       const [w, d] = spec.size;
       if (spec.height) {
         const slab: PropShape = { k: 'box', c: [pos[0], pos[1] - spec.height / 2, pos[2]], R, half: [w / 2, spec.height / 2, d / 2], tone: 'bench' };
         const legH = Math.max(0, pos[1] - spec.height);
-        const leg: PropShape = { k: 'box', c: [pos[0], legH / 2, pos[2]], R, half: [3, legH / 2, 3], tone: 'bench' };
-        return { ...mk(legH > 1 ? [leg, slab] : [slab], false, false), slabTop: pos[1] };
+        // A post near each corner, or one at each end of a rail.
+        const t = 1.6;
+        const xs = w > 14 ? [-w / 2 + t + 1, w / 2 - t - 1] : [0];
+        const zs = d > 14 ? [-d / 2 + t + 1, d / 2 - t - 1] : [0];
+        const posts = xs.flatMap((x) =>
+          zs.map((z): PropShape => {
+            const at = add(pos, apply(R, [x, 0, z]));
+            return { k: 'box', c: [at[0], legH / 2, at[2]], R, half: [t, legH / 2, t], tone: 'bench' };
+          }),
+        );
+        return { ...mk(legH > 1 ? [...posts, slab] : [slab], false, false), slabTop: pos[1] };
       }
       const h = Math.max(1, pos[1]);
       return mk([{ k: 'box', c: [pos[0], h / 2, pos[2]], R, half: [w / 2, h / 2, d / 2], tone: 'bench' }], true, false);
@@ -376,22 +420,6 @@ function shapeMinY(s: PropShape): number {
   }
 }
 
-function translateProp(p: SolvedProp, d: Vec3): SolvedProp {
-  const shapes = p.shapes.map((s): PropShape => {
-    switch (s.k) {
-      case 'sph':
-        return { ...s, c: add(s.c, d) };
-      case 'cap':
-        return { ...s, a: add(s.a, d), b: add(s.b, d) };
-      case 'box':
-        return { ...s, c: add(s.c, d) };
-      case 'line':
-        return { ...s, pts: s.pts.map((q) => add(q, d)) };
-    }
-  });
-  return { ...p, shapes, minY: p.minY + d[1] };
-}
-
 /** Body-attached props (balls, rollers…) — needed while placing the body. */
 function attachedProps(ctx: Ctx, spec: DemoSpec): SolvedProp[] {
   const out: SolvedProp[] = [];
@@ -402,39 +430,89 @@ function attachedProps(ctx: Ctx, spec: DemoSpec): SolvedProp[] {
 }
 
 // ─── Placing the body ───────────────────────────────────────────────────────────────────
-function supportMinY(prims: Prim[], props: SolvedProp[], names: readonly string[] | undefined): number {
-  const set = expandParts(names);
-  let m = Infinity;
-  for (const p of prims) if (!set.size || set.has(p.part)) m = Math.min(m, primMinY(p));
-  for (const p of props) if (!set.size || set.has(p.id)) m = Math.min(m, p.minY);
-  return m;
-}
-
 type Tilt = { pitch?: number; roll?: number; twist?: number };
 
-function placeBody(spec: DemoSpec, flat: FlatPose, extras: PoseExtras, ref?: Ref): { body: Body; attached: SolvedProp[]; tilt: Tilt } {
-  const build = (extra: Tilt) => {
-    const body = fk(flat, extra);
-    const prims = bodyPrims(body);
-    const attached = attachedProps({ body, prims, extras }, spec);
-    return { body, prims, attached };
+/** A joint or two of each part, and how far below them its skin can be (cm) — enough to skip most parts. */
+const BELOW: Record<string, readonly [reach: number, ...joints: string[]]> = {
+  pelvis: [20, 'root'], glutes: [22, 'root'], abdomen: [24, 'lumbar', 'thor'], chest: [30, 'thor', 'c7'], neck: [14, 'c7', 'pivot'], head: [20, 'headC'], jaw: [20, 'headC'],
+  upperArm: [12, 'gh', 'elbow'], forearm: [10, 'elbow', 'wrist'], hand: [22, 'wrist'],
+  thigh: [16, 'hip', 'knee'], knee: [13, 'knee'], shank: [11, 'knee', 'ankle'], foot: [23, 'ankle'], toes: [25, 'ankle'],
+};
+/** Height of the lowest skin or prop under `names`. */
+function lowestHeight(b: Body, props: readonly SolvedProp[], names: readonly string[] | undefined): number {
+  const set = expandParts(names);
+  const skin = skinOf(b);
+  const bound = (part: string): number => {
+    const side = part.endsWith('R') ? 'R' : part.endsWith('L') ? 'L' : '';
+    const [reach, ...joints] = BELOW[side ? part.slice(0, -1) : part] as [number, ...string[]];
+    return Math.min(...joints.map((j) => b.p[`${j}${side}` as 'root'][1])) - reach;
   };
-  const all = spec.balance ? (Array.isArray(spec.balance) ? spec.balance : [spec.balance]) : [];
-  // `once` balances reuse the tilt found on the first key.
-  const tilt: Tilt = {};
-  if (ref?.tilt) for (const b of all) if (b.once) tilt[b.axis ?? 'pitch'] = ref.tilt[b.axis ?? 'pitch'];
-  const balances = ref?.tilt ? all.filter((b) => !b.once) : all;
-  let cur = build(tilt);
+  let min = Infinity;
+  for (const p of props) if ((!set.size || set.has(p.id)) && p.minY < min) min = p.minY;
+  const parts = partsIn(names).map((part) => ({ part, y: bound(part) })).sort((p, q) => p.y - q.y);
+  for (const { part, y } of parts) {
+    if (y > min) break;
+    min = Math.min(min, skin.low(part));
+  }
+  return min;
+}
+
+/** What can touch the floor under `names`, in the pelvis frame: x, y, z and a radius (negative: soft tissue gives). */
+function restingPoints(b: Body, props: readonly SolvedProp[], names: readonly string[] | undefined): number[] {
+  const set = expandParts(names);
+  const skin = skinOf(b);
+  const P = b.R.pelvis;
+  const [ox, oy, oz] = b.p.root;
+  const out: number[] = [];
+  const put = (x: number, y: number, z: number, r: number) => {
+    x -= ox;
+    y -= oy;
+    z -= oz;
+    out.push(P[0] * x + P[3] * y + P[6] * z, P[1] * x + P[4] * y + P[7] * z, P[2] * x + P[5] * y + P[8] * z, r);
+  };
+  for (const part of partsIn(names)) {
+    const pts = skin.points(part);
+    const soft = softness(part);
+    for (let k = 0; k < pts.length; k += 3) put(pts[k] as number, pts[k + 1] as number, pts[k + 2] as number, -soft);
+  }
+  for (const p of props) {
+    if ((set.size && !set.has(p.id)) || p.minY === Infinity) continue;
+    for (const s of p.shapes) {
+      if (s.k === 'sph') put(s.c[0], s.c[1], s.c[2], s.r);
+      else if (s.k === 'cap') {
+        put(s.a[0], s.a[1], s.a[2], s.r);
+        put(s.b[0], s.b[1], s.b[2], s.r);
+      }
+    }
+  }
+  return out;
+}
+
+/** Lowest of the points with the pelvis turned by R (heights relative to the pelvis). */
+function lowest(pts: readonly number[], R: M3): number {
+  let min = Infinity;
+  for (let k = 0; k < pts.length; k += 4) {
+    const y = R[3] * (pts[k] as number) + R[4] * (pts[k + 1] as number) + R[5] * (pts[k + 2] as number) - (pts[k + 3] as number);
+    if (y < min) min = y;
+  }
+  return min;
+}
+
+/** Tilts the body (as it is posed, rigid) until each balance's two groups touch down together. */
+function solveTilts(flat: FlatPose, b: Body, props: readonly SolvedProp[], balances: readonly Balance[], tilt: Tilt, reach = 1): void {
+  const g = (k: string) => flat[k] ?? 0;
+  const pelvis = (t: Tilt): M3 =>
+    mul(mul(ry(g('yaw')), rx(g('pitch') + (t.pitch ?? 0))), mul(rz(g('roll') + (t.roll ?? 0)), ry(-(g('twist') + (t.twist ?? 0)))));
+  const groups = balances.map((bal) => ({ bal, a: restingPoints(b, props, bal.a), b: restingPoints(b, props, bal.b) }));
   // One balance: a 1-D root solve. Several: a few rounds of coordinate descent.
-  for (let round = 0; round < (balances.length > 1 ? 2 : 1); round++) {
-    for (const bal of balances) {
+  for (let round = 0; round < (balances.length > 1 ? 3 : 1); round++) {
+    for (const { bal, a, b: under } of groups) {
       const axis = bal.axis ?? 'pitch';
-      const range = bal.range ?? 30;
-      const offset = bal.offset ?? 0;
+      const range = (bal.range ?? 30) * reach;
       const base = tilt[axis] ?? 0;
       const f = (d: number) => {
-        const t = build({ ...tilt, [axis]: d });
-        return { d, v: supportMinY(t.prims, t.attached, bal.a) - supportMinY(t.prims, t.attached, bal.b) - offset, t };
+        const R = pelvis({ ...tilt, [axis]: d });
+        return { d, v: lowest(a, R) - lowest(under, R) - (bal.offset ?? 0) };
       };
       // Illinois (regula falsi) — converges in a handful of evaluations.
       let lo = base - range;
@@ -446,7 +524,7 @@ function placeBody(spec: DemoSpec, flat: FlatPose, extras: PoseExtras, ref?: Ref
         let fa = A.v;
         let fb = B.v;
         let side = 0;
-        for (let i = 0; i < 12 && Math.abs(best.v) > 0.05; i++) {
+        for (let i = 0; i < 20 && Math.abs(best.v) > 0.01; i++) {
           const x = (lo * fb - hi * fa) / (fb - fa);
           const C = f(x);
           if (Math.abs(C.v) < Math.abs(best.v)) best = C;
@@ -462,116 +540,159 @@ function placeBody(spec: DemoSpec, flat: FlatPose, extras: PoseExtras, ref?: Ref
             side = 1;
           }
         }
+      } else if (reach < 1) {
+        // Fine-tuning: stay unless an end of the range is better.
+        const C = f(base);
+        if (Math.abs(C.v) <= Math.abs(best.v)) best = C;
       }
       tilt[axis] = best.d;
-      cur = best.t;
+    }
+  }
+}
+
+/** The pose tilted as it should be, the ends in `touches` laid flat — and how far to raise it (`dy`) to stand, lie or hang. */
+function placeBody(spec: DemoSpec, flat: FlatPose, extras: PoseExtras, touches: Touches, ref?: Ref): { body: Body; tilt: Tilt; dy: number } {
+  const all = spec.balance ? (Array.isArray(spec.balance) ? spec.balance : [spec.balance]) : [];
+  // `once` balances reuse the tilt found on the first key.
+  const tilt: Tilt = {};
+  if (ref?.tilt) for (const b of all) if (b.once) tilt[b.axis ?? 'pitch'] = ref.tilt[b.axis ?? 'pitch'];
+  const balances = ref?.tilt ? all.filter((b) => !b.once) : all;
+  let body = fk(flat, tilt);
+  settle(body, touches);
+  let props = attachedProps({ body, extras }, spec);
+  if (balances.length) {
+    const turn = () => {
+      body = fk(flat, tilt);
+      settle(body, touches);
+      props = attachedProps({ body, extras }, spec);
+    };
+    solveTilts(flat, body, props, balances, tilt);
+    turn();
+    // Once more: hands and feet were laid flat for the first tilt.
+    if (Object.keys(touches).length) {
+      solveTilts(flat, body, props, balances, tilt, 0.25);
+      turn();
     }
   }
   let dy = 0;
-  if (spec.hang) dy = spec.hang.y - jointPoint(cur.body, spec.hang.joint)[1];
-  else if (spec.ground !== 'none') dy = (spec.supportY ?? 0) - supportMinY(cur.prims, cur.attached, spec.support);
-  const d: Vec3 = [0, dy, 0];
-  return { body: translateBody(cur.body, d), attached: cur.attached.map((p) => translateProp(p, d)), tilt };
+  if (spec.hang) dy = spec.hang.y - jointPoint(body, spec.hang.joint)[1];
+  else if (spec.ground !== 'none') dy = (spec.supportY ?? 0) - lowestHeight(body, props, spec.support);
+  return { body, tilt, dy };
 }
 
 function pinPoint(spec: DemoSpec, body: Body, extras: PoseExtras): Vec3 | undefined {
   const pin = spec.pin;
   if (!pin) return undefined;
   if (Array.isArray(pin)) {
-    const sel = groupPrims(bodyPrims(body), pin as string[]);
-    if (!sel.length) return undefined;
-    let acc: Vec3 = [0, 0, 0];
-    for (const p of sel) acc = add(acc, primCenter(p));
-    return scale(acc, 1 / sel.length);
+    const skin = skinOf(body);
+    let x = 0;
+    let y = 0;
+    let z = 0;
+    let n = 0;
+    for (const part of partsIn(pin as string[])) {
+      const pts = skin.points(part);
+      for (let k = 0; k < pts.length; k += 3) {
+        x += pts[k] as number;
+        y += pts[k + 1] as number;
+        z += pts[k + 2] as number;
+        n++;
+      }
+    }
+    return n ? [x / n, y / n, z / n] : undefined;
   }
-  return resolvePoint({ body, prims: [], extras }, pin as PointRef).pos;
+  return resolvePoint({ body, extras }, pin as PointRef).pos;
 }
 
-const POLE: Record<NonNullable<Reach['elbow']>, Vec3> = {
-  down: [0, -1, 0.2],
-  out: [1, -0.4, 0],
-  back: [0, -0.4, -1],
-  up: [0, 1, 0],
-  front: [0, -0.3, 1],
-};
-
-function reachArm(body: Body, side: Side, reach: Reach): void {
-  const { pos, n } = surfacePoint(body, reach);
-  const tool = reach.tool ?? 'fingers';
-  const stand = tool === 'fingers' ? 14.5 : tool === 'thumb' ? 9 : tool === 'fist' ? 9.5 : 4;
-  // Fingers/thumb/fist press straight in; a flat palm lies along the part.
-  const axisIn = scale(n, -1);
-  const along = partAxis(body, reach.part);
-  const handDir = tool === 'palm' ? normalize(sub(along, scale(n, dot(along, n)))) : axisIn;
-  const wrist = tool === 'palm' ? madd(madd(pos, n, stand), handDir, -7) : madd(pos, n, stand);
-  // Hand frame: fingers along −Y, palm normal = Z, X = Y × Z (right-handed for both hands).
-  const Y = scale(handDir, -1);
-  let Z: Vec3 = tool === 'palm' ? axisIn : cross(handDir, along);
-  Z = sub(Z, scale(Y, dot(Z, Y)));
-  if (length(Z) < 1e-3) Z = normalize(cross(Y, [0, 1, 0.3]));
-  Z = normalize(Z);
-  const R = fromCols(cross(Y, Z), Y, Z);
-  const poleLocal = POLE[reach.elbow ?? 'down'];
-  const sideFlip: Vec3 = [poleLocal[0] * (side === 'R' ? -1 : 1), poleLocal[1], poleLocal[2]];
-  const pole = add(body.p[`gh${side}`], scale(apply(body.R.thorax, sideFlip), 30));
-  setArm(body, side, wrist, R, pole);
+/** What a frame is solved with, besides the pose. */
+interface Moment {
+  touches: Touches;
+  reaching: Partial<Record<Side, Reaching>>;
 }
 
-function solveFrame(clip: { spec: DemoSpec; ref?: Ref }, flat: FlatPose, extras: PoseExtras, recording?: Ref): Frame {
-  const { spec } = clip;
-  const ref = recording ?? clip.ref;
-  const placed = placeBody(spec, flat, extras, recording ? undefined : ref);
-  if (recording) recording.tilt = placed.tilt;
-  let body = placed.body;
+function solveFrame(clip: Pick<Clip, 'spec' | 'ref' | 'spots'>, flat: FlatPose, extras: PoseExtras, at: Moment, recording = false): Frame {
+  const { spec, ref } = clip;
+  const placed = placeBody(spec, flat, extras, at.touches, recording ? undefined : ref);
+  if (recording) ref.tilt = placed.tilt;
+  // Up onto its support, and sideways to where the first key pinned it.
+  const pp = pinPoint(spec, placed.body, extras);
+  if (recording) ref.pin = pp;
+  const to = (recording ? undefined : ref.pin) ?? pp ?? [0, 0, 0];
+  const body = translateBody(placed.body, [to[0] - (pp?.[0] ?? 0), placed.dy, to[2] - (pp?.[2] ?? 0)]);
 
-  // Pin horizontally to where the first key put it.
-  const pp = pinPoint(spec, body, extras);
-  if (pp && ref) {
-    if (recording) recording.pin = pp;
-    else if (ref.pin) body = translateBody(body, [ref.pin[0] - pp[0], 0, ref.pin[2] - pp[2]]);
+  // Hands, feet and forearms onto what they rest on; planted limbs to where the first key put them.
+  const locked = new Set<string>(spec.lock ?? []);
+  for (const end of ENDS) {
+    const side = sideOf(end);
+    const limb: Limb = `${end.startsWith('foot') || end.startsWith('shank') ? 'leg' : 'arm'}${side}`;
+    if (locked.has(limb) && !recording) continue;
+    const t = at.touches[end];
+    if (t && !(end.startsWith('hand') && at.touches[`forearm${side}`])) plant(body, end, t, clip.spots[end]);
   }
-  body = { p: { ...body.p }, R: { ...body.R }, pose: body.pose };
-
-  // Planted limbs.
   for (const limb of spec.lock ?? []) {
-    const side: Side = limb.endsWith('R') ? 'R' : 'L';
+    const side = sideOf(limb);
     const isArm = limb.startsWith('arm');
-    const endKey = isArm ? (`wrist${side}` as const) : (`ankle${side}` as const);
-    const frameKey = isArm ? (`hand${side}` as const) : (`foot${side}` as const);
+    const joint = isArm ? (`wrist${side}` as const) : (`ankle${side}` as const);
+    const frame = isArm ? (`hand${side}` as const) : (`foot${side}` as const);
     if (recording) {
-      recording.locks[limb] = { pos: body.p[endKey], R: body.R[frameKey] };
+      ref.locks[limb] = { pos: body.p[joint], R: body.R[frame] };
       continue;
     }
-    const target = ref?.locks[limb];
-    if (!target) continue;
-    const midKey = isArm ? (`elbow${side}` as const) : (`knee${side}` as const);
-    const rootKey = isArm ? (`gh${side}` as const) : (`hip${side}` as const);
-    const pole = add(body.p[midKey], scale(sub(body.p[midKey], scale(add(body.p[rootKey], body.p[endKey]), 0.5)), 2));
-    if (isArm) setArm(body, side, target.pos, target.R, pole);
-    else setLeg(body, side, target.pos, target.R, pole);
+    const to = ref.locks[limb];
+    if (!to) continue;
+    if (isArm) setArm(body, side, to.pos, to.R, elbowWay(body, side));
+    else setLeg(body, side, to.pos, to.R, kneeWay(body, side));
   }
 
-  // Self-massage reaches.
-  if (extras.reachR) reachArm(body, 'R', extras.reachR);
-  if (extras.reachL) reachArm(body, 'L', extras.reachL);
+  // What rests on nothing at the moment stays clear of the floor.
+  const free = new Set<string>(spec.free ?? []);
+  const onFloor = spec.ground !== 'none';
+  for (const side of ['R', 'L'] as const) {
+    const [hand, foot] = [`hand${side}`, `foot${side}`] as const;
+    if (onFloor && !at.touches[foot] && !locked.has(`leg${side}`) && !free.has(`leg${side}`)) clearFloor(body, foot);
+    // Hands on the body.
+    const r = at.reaching[side];
+    if (r) reachArm(body, side, r);
+    if (!onFloor || free.has(`arm${side}`) || at.touches[`forearm${side}`]?.hold === 1) continue;
+    const held = !!r || !!at.touches[hand] || locked.has(`arm${side}`);
+    clearElbow(body, side, held);
+    if (!held) clearFloor(body, hand);
+  }
 
   // Props: body-attached ones are re-solved on the final body; fixed ones come from the first key.
-  const prims = bodyPrims(body);
   const props = new Map<string, SolvedProp>();
-  const ctx: Ctx = { body, prims, extras, ref, props };
-  const solved: SolvedProp[] = [];
-  (spec.props ?? []).forEach((p, i) => {
-    let sp: SolvedProp;
-    if (FIXED_KINDS.has(p.kind) && !recording && ref?.fixed.has(i)) sp = ref.fixed.get(i) as SolvedProp;
-    else sp = solveProp(ctx, p, i);
-    if (recording && FIXED_KINDS.has(p.kind)) recording.fixed.set(i, sp);
+  const ctx: Ctx = { body, extras, ref, props };
+  const solved = (spec.props ?? []).map((p, i) => {
+    const sp = ref.fixed.get(i) ?? solveProp(ctx, p, i);
     props.set(sp.id, sp);
-    solved.push(sp);
+    return sp;
   });
   return { body, props: solved, extras };
 }
 
 // ─── Clips ──────────────────────────────────────────────────────────────────────────────
+const NOWHERE: Moment = { touches: {}, reaching: {} };
+const reachingOf = (e: PoseExtras): Moment['reaching'] => ({
+  ...(e.reachR ? { R: { at: e.reachR } } : {}),
+  ...(e.reachL ? { L: { at: e.reachL } } : {}),
+});
+
+/** The floor, and the faces of the walls and boxes the body can rest on. */
+function surfacesOf(spec: DemoSpec, fixed: Iterable<SolvedProp>): Surface[] {
+  const out: Surface[] = spec.ground === 'none' ? [] : [{ p: [0, 0, 0], n: [0, 1, 0] }];
+  for (const p of fixed) {
+    const s = p.shapes[p.shapes.length - 1];
+    if (!s || s.k !== 'box') continue;
+    if (p.spec.kind === 'wall') {
+      const n = scale(col(s.R, 2), -1);
+      out.push({ p: madd(s.c, n, s.half[2]), n });
+    } else out.push({ p: madd(s.c, [0, 1, 0], s.half[1]), n: [0, 1, 0], top: { c: s.c, R: s.R, half: s.half } });
+  }
+  return out;
+}
+
+/** A spot of an end that stays put: the ball of the foot (the heel, when the toes lift), the middle of the palm. */
+const SPOT_IN: Record<'hand' | 'foot' | 'heel', Vec3> = { hand: [0, -8, 2], foot: [0, -5.3, 13], heel: [0, -6, -3] };
+
 export function prepareClip(spec: DemoSpec): Clip {
   if (!spec.keys.length) throw new Error('demo: no keys');
   const keys: ClipKey[] = spec.keys.map((k) => ({
@@ -580,6 +701,7 @@ export function prepareClip(spec: DemoSpec): Clip {
     dur: Math.max(0.05, k.dur),
     hold: Math.max(0, k.hold ?? 0),
     cue: k.cue,
+    contacts: {},
   }));
   const starts: number[] = [];
   let t = 0;
@@ -588,13 +710,84 @@ export function prepareClip(spec: DemoSpec): Clip {
     t += k.dur + k.hold;
   }
   const first = keys[0] as ClipKey;
-  // Reference solve of the first key: pin target, planted limbs, fixed props.
-  const probe = fk(first.flat);
-  const ref: Ref = { root: [0, 0, 0], yawR: yawFrame(probe), locks: {}, fixed: new Map() };
-  const placed = placeBody(spec, first.flat, first.extras);
-  ref.root = placed.body.p.root;
-  solveFrame({ spec }, first.flat, first.extras, ref);
-  return { spec, keys, starts, duration: t, ref };
+  const ref: Ref = { root: [0, 0, 0], yawR: yawFrame(fk(first.flat)), locks: {}, fixed: new Map() };
+  const clip: Clip = { spec, keys, starts, duration: t, ref, surfaces: [], spots: {}, held: new Map() };
+
+  // 1. The first key as posed: where the body is, and what is built round it (walls, boxes, bars).
+  const stood = placeBody(spec, first.flat, first.extras, {});
+  ref.root = add(stood.body.p.root, [0, stood.dy, 0]);
+  const start = solveFrame(clip, first.flat, first.extras, { ...NOWHERE, reaching: reachingOf(first.extras) }, true);
+  start.props.forEach((p, i) => {
+    if (FIXED_KINDS.has(p.spec.kind)) ref.fixed.set(i, p);
+  });
+  clip.surfaces = surfacesOf(spec, ref.fixed.values());
+
+  // 2. What rests on what in every key.
+  const balances = spec.balance ? (Array.isArray(spec.balance) ? spec.balance : [spec.balance]) : [];
+  const named = expandParts([...(spec.support ?? []), ...(spec.rest ?? []), ...balances.flatMap((b) => [...b.a, ...b.b])].filter((n) => n !== 'body'));
+  const locked = new Set<string>(spec.lock ?? []);
+  const limbOf = (end: End): Limb => `${end.startsWith('foot') || end.startsWith('shank') ? 'leg' : 'arm'}${sideOf(end)}`;
+  const free = new Set<string>(spec.free ?? []);
+  if (clip.surfaces.length)
+    keys.forEach((k, i) => {
+      const body = i ? solveFrame({ ...clip, spots: {} }, k.flat, k.extras, NOWHERE).body : start.body;
+      for (const end of ENDS) {
+        const side = sideOf(end);
+        if (free.has(limbOf(end))) continue;
+        if (limbOf(end).startsWith('arm') && (side === 'R' ? k.extras.reachR : k.extras.reachL)) continue;
+        if (locked.has(limbOf(end)) && i) {
+          // Planted: wherever the pose would take it, it stays as on the first key.
+          if (first.contacts[end]) k.contacts[end] = first.contacts[end];
+          continue;
+        }
+        const also = end.startsWith('foot') ? `toes${side}` : end.startsWith('shank') ? `knee${side}` : end;
+        const isNamed = named.has(end) || named.has(also) || (locked.has(limbOf(end)) && !end.startsWith('shank'));
+        const c = classify(body, end, clip.surfaces, isNamed);
+        if (c) k.contacts[end] = c;
+      }
+      // A forearm beside a wall while its hand stands on the floor isn't leaning on the wall.
+      for (const side of ['R', 'L'] as const) {
+        const hand = k.contacts[`hand${side}`];
+        if (hand && k.contacts[`forearm${side}`] && k.contacts[`forearm${side}`]?.on !== hand.on) delete k.contacts[`forearm${side}`];
+      }
+    });
+  // A palm that lies flat in one key and is only half turned in the next is meant to stay flat.
+  for (const end of ['handR', 'handL'] as const) {
+    const flat = keys.find((k) => k.contacts[end]?.kind === 'flat')?.contacts[end];
+    if (flat) for (const k of keys) {
+      const c = k.contacts[end];
+      if (c && c.kind === 'touch' && c.on === flat.on && c.facing > 0.3) c.kind = 'flat';
+    }
+  }
+
+  // 3. The first key again, laid down properly: the pin, the tilt and the planted limbs come from it.
+  const momentOf = (k: ClipKey): Moment => ({ touches: mixContacts(k.contacts, k.contacts, 1, clip.surfaces), reaching: reachingOf(k.extras) });
+  solveFrame(clip, first.flat, first.extras, momentOf(first), true);
+
+  // 4. Ends that hardly move while they rest on one thing all along are meant to stay there.
+  if (keys.length > 1) {
+    const bodies = keys.map((k) => solveFrame(clip, k.flat, k.extras, momentOf(k)).body);
+    const b0 = bodies[0] as Body;
+    for (const end of ENDS) {
+      const c0 = first.contacts[end];
+      if (end.startsWith('forearm') || end.startsWith('shank') || !c0 || locked.has(limbOf(end)) || !keys.every((k) => k.contacts[end]?.on === c0.on)) continue;
+      const side = sideOf(end);
+      if (!end.startsWith('foot') && keys.some((k) => k.contacts[`forearm${side}`])) continue;
+      const joint = end.startsWith('foot') ? (`ankle${side}` as const) : (`wrist${side}` as const);
+      const frame = end as 'handR' | 'footR';
+      const onHeel = keys.some((k) => k.contacts[end]?.kind === 'touch' && (k.contacts[end]?.toward ?? 0) < -0.15);
+      const local = SPOT_IN[!end.startsWith('foot') ? 'hand' : onHeel ? 'heel' : 'foot'];
+      const spot = (b: Body) => add(b.p[joint], apply(b.R[frame], local));
+      const at = spot(b0);
+      const n = clip.surfaces[c0.on]?.n ?? [0, 1, 0];
+      const away = (b: Body) => {
+        const d = sub(spot(b), at);
+        return length(sub(d, scale(n, dot(d, n))));
+      };
+      if (Math.max(...bodies.map(away)) < 7) clip.spots[end] = { local, at };
+    }
+  }
+  return clip;
 }
 
 function lerpPoint<T extends SurfacePoint>(a: T | undefined, b: T | undefined, u: number): T | undefined {
@@ -613,6 +806,15 @@ function lerpExtras(a: PoseExtras, b: PoseExtras, u: number): PoseExtras {
     if (v) at[k] = v;
   }
   return { reachR: lerpPoint(a.reachR, b.reachR, u), reachL: lerpPoint(a.reachL, b.reachL, u), at };
+}
+
+/** An arm's reach between two keys: gliding along one part, or on the way from one place to another. */
+function mixReach(a: Reach | undefined, b: Reach | undefined, u: number): Reaching | undefined {
+  if (!a && !b) return undefined;
+  if (a && b && a.part === b.part && a.tool === b.tool && a.elbow === b.elbow && Math.abs(a.s - b.s) < 0.6) return { at: lerpPoint(a, b, u) as Reach };
+  if (u <= 0) return a ? { at: a } : undefined;
+  if (u >= 1) return b ? { at: b } : undefined;
+  return { from: a, to: b, u };
 }
 
 /** Index of the key being moved into / held at time t, and the eased progress of that move. */
@@ -669,6 +871,11 @@ export function frameAt(clip: Clip, time: number): Frame {
   const t = ((time % clip.duration) + clip.duration) % clip.duration;
   const local = t - (clip.starts[index] as number);
   const s = to.dur > 0 ? clamp(local / to.dur, 0, 1) : 1;
+  // At a hold nothing changes: solved once.
+  if (s === 1) {
+    const held = clip.held.get(index);
+    if (held) return held;
+  }
   const flat = hermitePose(clip, index, s);
   // Hand and contact points ride the same timing: rest at a stop, unit speed through a passing key.
   const n = clip.keys.length;
@@ -678,7 +885,14 @@ export function frameAt(clip: Clip, time: number): Frame {
   const s3 = s2 * s;
   const f = (s3 - 2 * s2 + s) * m0 + (-2 * s3 + 3 * s2) + (s3 - s2) * m1;
   const extras = lerpExtras(from.extras, to.extras, f);
-  return solveFrame(clip, flat, extras);
+  const R = mixReach(from.extras.reachR, to.extras.reachR, f);
+  const L = mixReach(from.extras.reachL, to.extras.reachL, f);
+  const frame = solveFrame(clip, flat, extras, {
+    touches: mixContacts(from.contacts, to.contacts, f, clip.surfaces),
+    reaching: { ...(R ? { R } : {}), ...(L ? { L } : {}) },
+  });
+  if (s === 1) clip.held.set(index, frame);
+  return frame;
 }
 
 export const cueAt = (clip: Clip, time: number): string | undefined => clip.keys[keyAt(clip, time).index]?.cue;
@@ -686,3 +900,26 @@ export const cueAt = (clip: Clip, time: number): string | undefined => clip.keys
 /** Time at the end of each key's move — handy for still frames. */
 export const keyTimes = (clip: Clip): number[] => clip.keys.map((k, i) => (clip.starts[i] as number) + k.dur + k.hold * 0.5);
 
+const stills = new WeakMap<Clip, number>();
+/** The moment that shows an exercise best in one picture: the key pose farthest from the first one. */
+export function stillTime(clip: Clip): number {
+  const known = stills.get(clip);
+  if (known !== undefined) return known;
+  const times = keyTimes(clip);
+  const first = frameAt(clip, times[0] ?? 0).body.p;
+  const named = clip.spec.still === undefined ? undefined : times[clip.spec.still];
+  let best = named ?? times[0] ?? 0;
+  let far = 0;
+  for (const t of named === undefined ? times.slice(1) : []) {
+    const { p } = frameAt(clip, t).body;
+    let sum = 0;
+    for (const j of Object.keys(p) as (keyof Body['p'])[]) sum += length(sub(p[j], first[j]));
+    // A little farther isn't better: the earlier of two near-equal poses, as the exercise is told.
+    if (sum > far * 1.05 + 1) {
+      far = sum;
+      best = t;
+    }
+  }
+  stills.set(clip, best);
+  return best;
+}

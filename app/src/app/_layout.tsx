@@ -3,8 +3,8 @@ import '../../global.css';
 import { DarkTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Pressable, ScrollView, Text } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dataset, validateDataset } from '@/data';
 import { DEMOS, TEST_DEMOS } from '@/data/seed/demos';
 import { useCueCleanup } from '@/features/watch/useCueCleanup';
@@ -45,23 +45,31 @@ export default function RootLayout() {
         <StatusBar style="light" />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.ink['950'] } }}>
           <Stack.Screen name="(tabs)" />
-          {/* Root-level so it can be pushed from any tab and stacked (muscle → muscle → …). */}
+          {/* Pages: root-level, so they can be pushed from any tab and stacked (muscle → exercise → muscle → …). */}
+          <Stack.Screen name="program/[kind]" />
+          <Stack.Screen name="track/[id]" />
+          <Stack.Screen name="skill/[id]" />
+          <Stack.Screen name="routine/[id]" />
+          <Stack.Screen name="exercise/[id]" />
           <Stack.Screen name="structure/[id]" />
+          <Stack.Screen name="watch" />
+          <Stack.Screen name="about" />
           {/* Guided player: no swipe-back, so a stray edge swipe can't end a set. This option is iOS only —
               on Android the player answers Back itself (useBackPress in SessionScreen). */}
           <Stack.Screen name="session/[id]" options={{ gestureEnabled: false, animation: 'slide_from_bottom' }} />
-          {/* A Train track (level test, levels, exercises) — pushed from the Train tab, skills or muscles. */}
-          <Stack.Screen name="track/[id]" />
-          {/* Graphs over time and the session history — opened from Train, My Routines or a finished session. */}
-          <Stack.Screen name="progress" />
-          {/* The buzz on the watch and the heart-rate sensor — opened from Train. */}
-          <Stack.Screen name="watch" />
           {/* Guided "Find your cause" check — a modal-style flow over any screen. */}
           <Stack.Screen name="check/[id]" options={{ animation: 'slide_from_bottom' }} />
         </Stack>
+        <TopEdge />
       </ThemeProvider>
     </SafeAreaProvider>
   );
+}
+
+/** Pages scroll all the way up: this keeps the strip with the phone's clock and icons clear of what passes under it. */
+function TopEdge() {
+  const { top } = useSafeAreaInsets();
+  return <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: top, backgroundColor: palette.ink['950'] }} />;
 }
 
 /** Any error while drawing a screen shows here (with a retry) instead of closing the app. */

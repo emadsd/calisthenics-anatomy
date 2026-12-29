@@ -1,5 +1,5 @@
 /**
- * Continue cards for the sessions left before the end (Train and My Routines), newest first. Nothing shows
+ * Continue cards for the sessions left before the end (on Train), newest first. Nothing shows
  * when there are none.
  */
 import { Alert, Pressable, Text, View } from 'react-native';

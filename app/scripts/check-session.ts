@@ -18,8 +18,10 @@ import {
   type SessionItem,
   type SessionStep,
 } from '../src/features/session/buildSession';
+import { entryIn, levelContext, oneExerciseSession, readOneExercise } from '../src/features/exercise/context';
 import { SAVED_MAX_AGE_DAYS, expiredSaves, fromSaved, placeIn, toSaved, usableSaves, type SavedSession } from '../src/features/session/savedSession';
 import { migrateUserState } from '../src/store/migrate';
+import type { ExerciseId } from '../src/domain/schema';
 import type { LoggedSet } from '../src/store/useUserStore';
 
 const errors: string[] = [];
@@ -297,6 +299,32 @@ console.log(`  Strengthen: ${strengthSessions} muscles can start a session · lo
   check(expiredSaves(stored, now).map((x) => x.sourceId).join() === 'rt_old', 'saves: the expired ones move on to the history, never the malformed');
   check(usableSaves(null, now).length === 0 && usableSaves(undefined, now).length === 0 && expiredSaves(null, now).length === 0, 'saves: nothing stored is an empty list');
   console.log(`  Continue: ${continued} places left and picked up again · edited routines · expired and malformed saves`);
+}
+
+// ── One exercise, from every plan it is part of ─────────────────────────────────────────────
+{
+  const dose = (d: unknown) => JSON.stringify(d);
+  let contexts = 0;
+  const from = (context: string, exerciseId: ExerciseId, expected: unknown, note: string | undefined) => {
+    contexts++;
+    const entry = entryIn(context, exerciseId, []);
+    check(!!entry && dose(entry.dosage) === dose(expected) && entry.note === note && entry.label.length > 3, `${exerciseId} opened from ${context} shows that plan's dose and note`);
+    const id = oneExerciseSession(exerciseId, context);
+    const back = readOneExercise(id);
+    check(/^[\w~-]+$/.test(id) && back.id === exerciseId && back.context === context, `${id} is a route parameter that reads back`);
+  };
+  for (const e of dataset.exercises) {
+    sessions++;
+    check(buildSession([{ exercise: e, dosage: e.dosage }]).some((s) => s.kind === 'work'), `${e.id} runs on its own`);
+    check(readOneExercise(oneExerciseSession(e.id)).id === e.id && entryIn(undefined, e.id, []) === null, `${e.id} on its own has no plan`);
+  }
+  for (const t of dataset.tracks) for (const l of t.levels) for (const x of l.exercises) from(levelContext(t.id, l.level), x.exerciseId, x.dosage ?? dataset.exercises.find((e) => e.id === x.exerciseId)?.dosage, x.note);
+  for (const k of dataset.skills)
+    for (const x of [...k.routine.release, ...k.routine.activeMobility, ...k.routine.stability]) from(k.id, x.exerciseId, x.dosage ?? dataset.exercises.find((e) => e.id === x.exerciseId)?.dosage, x.note);
+  const mine = { id: 'rt_a', name: 'Mine', items: [{ exerciseId: 'ex_str_pullup' as ExerciseId, addedAt: 1, dosage: { kind: 'reps', sets: 9, reps: 1, perSide: false } as const }], createdAt: 1, updatedAt: 1 };
+  check(entryIn('rt_a', 'ex_str_pullup', [mine])?.dosage.kind === 'reps' && entryIn('rt_a', 'ex_str_dip', [mine]) === null && entryIn('rt_gone', 'ex_str_pullup', [mine]) === null, 'a routine gives the dose of its own exercises only');
+  check(entryIn('tr_gone~2', 'ex_str_pullup', []) === null && entryIn('tr_str_pull~9', 'ex_str_dip', []) === null, 'a plan that is gone falls back to the general dose');
+  console.log(`  One exercise: ${dataset.exercises.length} on their own · ${contexts} from a track level or skill`);
 }
 
 for (const e of errors) console.error(`✖ ${e}`);

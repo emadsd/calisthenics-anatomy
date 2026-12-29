@@ -16,6 +16,7 @@ import { ExerciseDemo } from '@/components/exercise/ExerciseDemo';
 import { Badge, EmptyState, Icon, IconButton } from '@/components/ui/primitives';
 import { TRACK_KINDS, anatomy, check, isCheckSubjectId, isTrackKind, strengthPlan, train, type TrackItem } from '@/data';
 import type { Exercise, ExerciseCategory } from '@/domain/schema';
+import { entryIn, readOneExercise } from '@/features/exercise/context';
 import { WatchButton } from '@/features/watch/WatchButton';
 import { WatchSheet } from '@/features/watch/WatchScreen';
 import { announces, cueAt, finishedCue, leadCue, pausedCue, type Cue, type CueButton, type Moved } from '@/features/watch/cues';
@@ -94,6 +95,14 @@ function useSource(id: string): Source | null {
       if (!result?.items.length) return null;
       const name = anatomy.structure(subjectId as never)?.name ?? anatomy.painZone(subjectId as never)?.name ?? '';
       return withRules(`Your plan · ${name}`, result.items, subjectId);
+    }
+    if (id.startsWith('ex_')) {
+      // One exercise from its page, with the dose of the plan it was opened from.
+      const one = readOneExercise(id);
+      const exercise = anatomy.exercise(one.id);
+      if (!exercise) return null;
+      const dosage = entryIn(one.context, one.id, useUserStore.getState().routines)?.dosage ?? exercise.dosage;
+      return withRules(exercise.name, [{ exercise, dosage }]);
     }
     if (id.startsWith('sk_')) {
       const skill = anatomy.skill(id as never);
@@ -188,7 +197,7 @@ function Session({ id, resume }: { id: string; resume: boolean }) {
                 ? 'Every exercise here was left out because of your recent checks.'
                 : id.startsWith('tk_')
                   ? 'Take the level test on a track first — this session trains every track you have a level for.'
-                  : 'This routine is empty or was deleted. Add exercises in My Routines first.'
+                  : 'This routine is empty or was deleted. “Add to routine” on any exercise puts it there.'
             }
           />
           {ruledOut ? <ChangesCard changes={source.changes} /> : null}
@@ -301,6 +310,8 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
   });
   const [notes, setNotes] = useState<{ painBefore?: number; painAfter?: number; rpe?: number }>({ painBefore: from?.painBefore });
   const [showHow, setShowHow] = useState(false);
+  /** What the trainee says they did in the step `at` (a set of reps). */
+  const [counted, setCounted] = useState<(Count & { at: number }) | null>(null);
   /** The watch settings, open over the session; whether it was running before. */
   const [sheet, setSheet] = useState<'closed' | 'was running' | 'was paused'>('closed');
 
@@ -554,7 +565,7 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
     const { at, of } = placeIn(steps, st.index);
     // Android shows at most three buttons, the last one as the main action.
     if (st.logged.size) {
-      ask('Leave the session?', `You’re at step ${at} of ${of}. Save it to continue from here later — it waits in Train and My Routines.`, (stay) => [
+      ask('Leave the session?', `You’re at step ${at} of ${of}. Save it to continue from here later — it waits on the Train tab.`, (stay) => [
         { text: 'Discard', style: 'destructive', onPress: () => leave('discard') },
         { text: 'Keep going', style: 'cancel', onPress: stay },
         { text: 'Save & leave', onPress: () => leave('save') },
@@ -637,7 +648,7 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
           ) : null}
           <View className="mt-2 flex-row flex-wrap items-center justify-center gap-3">
             <Pressable
-              onPress={() => openProgress({ replace: true })}
+              onPress={openProgress}
               accessibilityRole="button"
               className="rounded-full border border-ink-600 px-5 py-3 active:opacity-70"
             >
@@ -672,6 +683,9 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
         : step.mode === 'cycle' && heldReps > 0
           ? `Done after ${heldReps}`
           : null;
+  // Reps (null for a timed step): the target's lower bound until the trainee says otherwise.
+  const target = step.kind === 'work' && step.mode === 'reps' ? lo(step.reps) : null;
+  const count: Count = counted?.at === st.index ? counted : { reps: target ?? 0 };
   const doneEarly = () => {
     record('done');
     goTo(st.index + 1, 'phone');
@@ -689,7 +703,7 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
 
   return (
     <View className="flex-1 bg-ink-950">
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 24, paddingHorizontal: 16, gap: 14 }}>
+      <ScrollView className="flex-1" contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: 20, paddingHorizontal: 16, gap: 14 }}>
         {/* Header */}
         <View className="flex-row items-center gap-3">
           <IconButton icon="chevron-back" onPress={confirmLeave} accessibilityLabel="Leave the session" />
@@ -761,32 +775,10 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
           tone={tone}
           askRir={exercise.category === 'stability'}
           waitingFor={st.hold === 'on' ? restUnder : null}
-          onDone={(done) => {
-            record('done', done);
-            goTo(st.index + 1, 'phone');
-          }}
+          count={count}
+          onCount={(c) => setCounted({ ...c, at: st.index })}
         />
 
-        {/* Controls */}
-        <View className="flex-row items-center justify-center gap-5">
-          <RoundButton icon="play-skip-back" label="Previous step" onPress={() => goTo(st.index - 1, 'phone')} disabled={st.index === 0} />
-          <Pressable
-            onPress={paused ? resume : pause}
-            accessibilityRole="button"
-            accessibilityLabel={paused ? 'Resume' : 'Pause'}
-            className="h-16 w-16 items-center justify-center rounded-full bg-fg active:opacity-80"
-          >
-            <Icon name={paused ? 'play' : 'pause'} size={28} color={palette.ink['950']} />
-          </Pressable>
-          <RoundButton
-            icon="play-skip-forward"
-            label={step.kind === 'rest' ? 'Skip the rest' : 'Skip this step'}
-            onPress={() => {
-              record('skip');
-              goTo(st.index + 1, 'phone');
-            }}
-          />
-        </View>
         {total !== null && step.kind === 'work' ? (
           <View className="flex-row justify-center gap-2.5">
             <Pressable
@@ -844,9 +836,49 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
           </Pressable>
         ) : null}
       </ScrollView>
+      {/* Controls: always in reach, however far the page is scrolled. */}
+      <View className="flex-row items-center justify-center gap-4 border-t border-ink-700 bg-ink-900 px-4 pt-3" style={{ paddingBottom: insets.bottom + 12 }}>
+        <RoundButton icon="play-skip-back" label="Previous step" onPress={() => goTo(st.index - 1, 'phone')} disabled={st.index === 0} />
+        {target === null ? null : (
+          <Pressable
+            onPress={() => {
+              record('done', { reps: count.reps, rir: count.rir });
+              goTo(st.index + 1, 'phone');
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Done, next step"
+            className="h-14 flex-1 flex-row items-center justify-center gap-2 rounded-full bg-stab active:opacity-80"
+          >
+            <Icon name="checkmark" size={20} color={palette.ink['950']} />
+            <Text className="text-lg font-bold text-ink-950">Done</Text>
+          </Pressable>
+        )}
+        <Pressable
+          onPress={paused ? resume : pause}
+          accessibilityRole="button"
+          accessibilityLabel={paused ? 'Resume' : 'Pause'}
+          className={cx('items-center justify-center rounded-full bg-fg active:opacity-80', target === null ? 'h-14 w-24' : 'h-12 w-12')}
+        >
+          <Icon name={paused ? 'play' : 'pause'} size={target === null ? 26 : 20} color={palette.ink['950']} />
+        </Pressable>
+        <RoundButton
+          icon="play-skip-forward"
+          label={step.kind === 'rest' ? 'Skip the rest' : 'Skip this step'}
+          onPress={() => {
+            record('skip');
+            goTo(st.index + 1, 'phone');
+          }}
+        />
+      </View>
       <WatchSheet visible={sheet !== 'closed'} onClose={closeSheet} />
     </View>
   );
+}
+
+/** What was done in a set of reps: how many, and how many were left in the tank. */
+interface Count {
+  reps: number;
+  rir?: number;
 }
 
 function RoundButton({ icon, label, onPress, disabled }: { icon: 'play-skip-back' | 'play-skip-forward'; label: string; onPress: () => void; disabled?: boolean }) {
@@ -872,7 +904,8 @@ function StepPanel({
   tone,
   askRir,
   waitingFor,
-  onDone,
+  count: { reps, rir },
+  onCount,
 }: {
   step: SessionStep;
   elapsed: number;
@@ -883,11 +916,9 @@ function StepPanel({
   askRir: boolean;
   /** This rest goes on until the heart rate is under this. */
   waitingFor: number | null;
-  onDone: (done?: { reps?: number; rir?: number }) => void;
+  count: Count;
+  onCount: (count: Count) => void;
 }) {
-  const target = step.kind === 'work' && step.mode === 'reps' ? lo(step.reps) : 0;
-  const [reps, setReps] = useState(target);
-  const [rir, setRir] = useState<number | undefined>(undefined);
   const bar = (fraction: number, color: string) => (
     <View className="h-2 w-full overflow-hidden rounded-full bg-ink-700">
       <View className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, fraction * 100))}%`, backgroundColor: color }} />
@@ -920,23 +951,19 @@ function StepPanel({
         {step.tempo ? <Text className="text-xs text-fg-muted">Tempo · {step.tempo}</Text> : null}
         <View className="flex-row items-center gap-3">
           <Text className="text-xs text-fg-faint">Done</Text>
-          <Pressable onPress={() => setReps((r) => Math.max(0, r - 1))} accessibilityRole="button" accessibilityLabel="One rep fewer" hitSlop={6} className="h-8 w-8 items-center justify-center rounded-full border border-ink-600 active:opacity-70">
+          <Pressable onPress={() => onCount({ reps: Math.max(0, reps - 1), rir })} accessibilityRole="button" accessibilityLabel="One rep fewer" hitSlop={6} className="h-8 w-8 items-center justify-center rounded-full border border-ink-600 active:opacity-70">
             <Icon name="remove" size={16} color={palette.fg.DEFAULT} />
           </Pressable>
           <Text accessibilityLabel={`${reps} reps done`} className="w-8 text-center text-lg font-bold tabular-nums text-fg">
             {reps}
           </Text>
-          <Pressable onPress={() => setReps((r) => r + 1)} accessibilityRole="button" accessibilityLabel="One rep more" hitSlop={6} className="h-8 w-8 items-center justify-center rounded-full border border-ink-600 active:opacity-70">
+          <Pressable onPress={() => onCount({ reps: reps + 1, rir })} accessibilityRole="button" accessibilityLabel="One rep more" hitSlop={6} className="h-8 w-8 items-center justify-center rounded-full border border-ink-600 active:opacity-70">
             <Icon name="add" size={16} color={palette.fg.DEFAULT} />
           </Pressable>
         </View>
         {askRir ? (
-          <ScoreRow label="Reps left in the tank (RIR)" from={0} to={5} value={rir} onPick={setRir} compact lastLabel="5+" />
+          <ScoreRow label="Reps left in the tank (RIR)" from={0} to={5} value={rir} onPick={(v) => onCount({ reps, rir: v })} compact lastLabel="5+" />
         ) : null}
-        <Pressable onPress={() => onDone({ reps, rir })} accessibilityRole="button" accessibilityLabel="Done, next step" className="mt-1 flex-row items-center gap-2 rounded-full bg-stab px-7 py-3 active:opacity-80">
-          <Icon name="checkmark" size={18} color={palette.ink['950']} />
-          <Text className="text-base font-bold text-ink-950">Done</Text>
-        </Pressable>
       </View>
     );
   }

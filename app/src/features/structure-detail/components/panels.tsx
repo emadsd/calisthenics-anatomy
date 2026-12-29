@@ -1,15 +1,18 @@
+/** What each tab of a muscle's or joint's page shows. */
 import { useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { AssessmentCard } from '@/components/exercise/AssessmentCard';
-import { ExerciseCard } from '@/components/exercise/ExerciseCard';
+import { ExerciseRow } from '@/components/exercise/ExerciseRow';
 import { SafetyCard } from '@/components/safety/SafetyCard';
 import { BulletList, Card, Chip, EmptyState, FactRow, Icon, SectionLabel } from '@/components/ui/primitives';
-import { check, strengthPlan } from '@/data';
+import { anatomy, check, strengthPlan } from '@/data';
 import type { SkillRole } from '@/data/repository';
-import type { KineticLinkId, TriggerPointId } from '@/domain/schema';
+import type { Exercise, KineticLinkId, Muscle, TriggerPointId } from '@/domain/schema';
 import { cx } from '@/lib/cx';
 import { FindCauseCard } from '@/features/check/FindCauseCard';
-import { openSkill } from '@/lib/navigation';
+import { buildSession, formatMinutes, sessionSeconds } from '@/features/session/buildSession';
+import { TrackLinks } from '@/features/train/trainUi';
+import { openSkill, startSession } from '@/lib/navigation';
 import { useSavedCheck } from '@/store/useUserStore';
 import { palette, toneClass, toneHex, type Tone } from '@/theme/semantic';
 import type { StructureDetail } from '../useStructureDetail';
@@ -18,6 +21,7 @@ import { KineticChainGraph } from './KineticChainGraph';
 import { KineticLinkDetail } from './KineticLinkDetail';
 import { TriggerPointCard } from './TriggerPointCard';
 
+const LAYER_LABEL = { superficial: 'Superficial', intermediate: 'Intermediate', deep: 'Deep' } as const;
 const ROLE_LABEL: Record<SkillRole, string> = { stabilizer: 'stabiliser', restriction: 'common blocker', demand: 'mobility demand' };
 
 function SummaryNotice() {
@@ -32,7 +36,7 @@ function SummaryNotice() {
   );
 }
 
-// ─── Tab 1 (muscles): trigger points & release ─────────────────────────────────────────
+// ─── Pain (muscles): the guided check, then the trigger points and their release ────────
 
 export function TriggerPointsPanel({
   detail,
@@ -43,11 +47,15 @@ export function TriggerPointsPanel({
   selectedTrpId: TriggerPointId | null;
   onSelectTrp: (id: TriggerPointId | null) => void;
 }) {
-  const { structure, triggerPoints, redFlags } = detail;
+  const { structure, triggerPoints, chain, redFlags } = detail;
   return (
     <View className="gap-3">
+      {triggerPoints.length || chain.upstream.length ? (
+        <FindCauseCard subjectId={structure.id} intro="Is this your pain? A few movements and points to press, each demonstrated, find the source and what overloads it." />
+      ) : null}
       <SafetyCard flags={redFlags} />
       {structure.coverage === 'summary' ? <SummaryNotice /> : null}
+      {triggerPoints.length ? <SectionLabel className="mb-0 mt-2">Trigger points</SectionLabel> : null}
       {triggerPoints.length ? (
         triggerPoints.map((t) => (
           <TriggerPointCard
@@ -60,23 +68,75 @@ export function TriggerPointsPanel({
       ) : (
         <EmptyState icon="body-outline" title="No trigger points mapped" body="This structure has no mapped trigger points yet." />
       )}
-      <Text className="px-1 text-[11px] leading-4 text-fg-faint">
-        Referral maps follow Travell & Simons’ Trigger Point Manual. Self-release mostly buys a short window of range and
-        comfort — follow it with active mobility or stability work, not instead of it.
+      <Text className="px-1 text-xs leading-4 text-fg-faint">
+        Self-release mostly buys a short window of range and comfort — follow it with mobility or strength work, not instead of it.
       </Text>
     </View>
   );
 }
 
-// ─── Tab 1 (joints): mobility ───────────────────────────────────────────────────────────
+// ─── Strengthen (muscles): the drills that load it ──────────────────────────────────────
+
+/** Its strengthening drills with Start — or, for a muscle that isn't a strength target, why, and what to train
+ *  instead — then its other drills and the Train tracks that work it. */
+export function StrengthenPanel({ muscle, exercises }: { muscle: Muscle; exercises: readonly Exercise[] }) {
+  const plan = strengthPlan(muscle.id);
+  const drills = plan.drills.length ? plan.drills : plan.instead;
+  const shown = new Set(drills.map((e) => e.id));
+  const more = exercises.filter((e) => e.category !== 'release' && !shown.has(e.id));
+  const tracks = anatomy.tracks().filter((t) => t.structureIds.includes(muscle.id));
+  const minutes = drills.length ? formatMinutes(sessionSeconds(buildSession(drills.map((exercise) => ({ exercise, dosage: exercise.dosage }))))) : null;
+  const name = muscle.name.toLowerCase();
+  return (
+    <View className="gap-5">
+      <View className="gap-2">
+        {plan.note ? <Text className="mb-1 text-[15px] leading-6 text-fg-muted">{plan.note}</Text> : null}
+        {minutes ? (
+          <Pressable
+            onPress={() => startSession(`st_${muscle.id}`)}
+            accessibilityRole="button"
+            accessibilityLabel={`Start the ${plan.drills.length ? 'strengthening' : 'suggested'} drills for the ${name}, about ${minutes}`}
+            className="mb-1 flex-row items-center justify-center gap-2 rounded-xl bg-stab py-3 active:opacity-80"
+          >
+            <Icon name="play" size={18} color={palette.ink['950']} />
+            <Text className="text-base font-bold text-ink-950">Start · {minutes}</Text>
+          </Pressable>
+        ) : null}
+        {!plan.drills.length && drills.length ? <SectionLabel className="mb-0">Train instead</SectionLabel> : null}
+        {drills.map((exercise) => (
+          <ExerciseRow key={exercise.id} exercise={exercise} />
+        ))}
+        {!drills.length && !plan.note && !more.length && !tracks.length ? (
+          <EmptyState icon="barbell-outline" title="No drills yet" body="This muscle has no exercises of its own in the app yet." />
+        ) : null}
+      </View>
+      {more.length ? (
+        <View className="gap-2">
+          <SectionLabel className="mb-0">More for it</SectionLabel>
+          {more.map((exercise) => (
+            <ExerciseRow key={exercise.id} exercise={exercise} kind />
+          ))}
+        </View>
+      ) : null}
+      {tracks.length ? (
+        <View className="gap-2">
+          <SectionLabel className="mb-0">Tracks that work it</SectionLabel>
+          <TrackLinks tracks={tracks} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+// ─── Mobility (joints): benchmarks, self-tests and drills ───────────────────────────────
 
 export function MobilityPanel({ detail }: { detail: StructureDetail }) {
   const { structure, assessments, exercises, redFlags } = detail;
   if (structure.kind !== 'joint') return null;
   const drills = exercises.filter((e) => e.category !== 'stability');
+  const strength = exercises.filter((e) => e.category === 'stability');
   return (
-    <View className="gap-4">
-      <SafetyCard flags={redFlags} />
+    <View className="gap-5">
       {structure.coverage === 'summary' ? <SummaryNotice /> : null}
       <Card>
         <SectionLabel>Benchmarks</SectionLabel>
@@ -89,7 +149,7 @@ export function MobilityPanel({ detail }: { detail: StructureDetail }) {
       </Card>
       {assessments.length ? (
         <View className="gap-2">
-          <SectionLabel>Test yourself</SectionLabel>
+          <SectionLabel className="mb-0">Test yourself</SectionLabel>
           {assessments.map((a) => (
             <AssessmentCard key={a.id} assessment={a} />
           ))}
@@ -97,17 +157,26 @@ export function MobilityPanel({ detail }: { detail: StructureDetail }) {
       ) : null}
       {drills.length ? (
         <View className="gap-2">
-          <SectionLabel>Mobility work</SectionLabel>
+          <SectionLabel className="mb-0">Mobility work</SectionLabel>
           {drills.map((ex) => (
-            <ExerciseCard key={ex.id} exercise={ex} source={{ structureId: structure.id }} />
+            <ExerciseRow key={ex.id} exercise={ex} kind />
           ))}
         </View>
       ) : null}
+      {strength.length ? (
+        <View className="gap-2">
+          <SectionLabel className="mb-0">Control it</SectionLabel>
+          {strength.map((ex) => (
+            <ExerciseRow key={ex.id} exercise={ex} />
+          ))}
+        </View>
+      ) : null}
+      <SafetyCard flags={redFlags} />
     </View>
   );
 }
 
-// ─── Tab 2: kinetic chain ───────────────────────────────────────────────────────────────
+// ─── Chain: what drives it and what it drives ───────────────────────────────────────────
 
 const LEGEND: { tone: Tone; label: string }[] = [
   { tone: 'mob', label: 'Mobility deficit' },
@@ -167,7 +236,6 @@ export function ChainPanel({ detail }: { detail: StructureDetail }) {
         <KineticLinkDetail
           key={selected.link.id}
           node={selected}
-          focalId={structure.id}
           position={selected.direction === 'upstream' ? { index: chain.upstream.indexOf(selected) + 1, count: chain.upstream.length } : null}
           verdict={verdicts?.get(selected.link.id) ?? null}
         />
@@ -183,29 +251,24 @@ export function ChainPanel({ detail }: { detail: StructureDetail }) {
   );
 }
 
-// ─── Tab 3: anatomy & training ─────────────────────────────────────────────────────────
+// ─── Anatomy: what it is and does ───────────────────────────────────────────────────────
 
 export function AnatomyPanel({ detail }: { detail: StructureDetail }) {
-  const { structure, skills, exercises } = detail;
-  // Muscles: what the Strengthen card above doesn't already show (mobility + any further strength drills).
-  const plan = structure.kind === 'muscle' ? strengthPlan(structure.id) : null;
-  const featured = new Set([...(plan?.drills ?? []), ...(plan?.instead ?? [])].map((e) => e.id));
-  const trainIt = exercises.filter(
-    (e) => !featured.has(e.id) && (structure.kind === 'muscle' ? e.category !== 'release' : e.category === 'stability'),
-  );
-
+  const { structure, skills } = detail;
   return (
     <View className="gap-4">
+      <Text className="text-[15px] leading-6 text-fg-muted">{structure.summary}</Text>
       {structure.kind === 'muscle' ? (
         <Card>
           <SectionLabel>Attachments & nerve</SectionLabel>
+          <FactRow label="Layer" value={LAYER_LABEL[structure.layer]} />
           <FactRow label="Origin" value={structure.origin} />
           <FactRow label="Insertion" value={structure.insertion} />
           <FactRow label="Nerve" value={`${structure.innervation.nerve} · ${structure.innervation.roots}`} />
           <SectionLabel className="mt-4">Actions</SectionLabel>
           {structure.actions.map((a) => (
             <View key={a.motion} className="gap-0.5 border-b border-ink-700 py-2.5">
-              <Text className="text-[11px] font-semibold uppercase tracking-[0.6px] text-fg-faint">{a.joint}</Text>
+              <Text className="text-xs font-semibold text-fg-faint">{a.joint}</Text>
               <Text className="text-sm leading-5 text-fg">{a.motion}</Text>
             </View>
           ))}
@@ -239,17 +302,6 @@ export function AnatomyPanel({ detail }: { detail: StructureDetail }) {
           </View>
         ) : null}
       </Card>
-
-      {trainIt.length ? (
-        <View className="gap-2">
-          <SectionLabel right={<Icon name="barbell-outline" size={14} color={palette.fg.faint} />}>
-            {structure.kind === 'muscle' ? 'More drills' : 'Train it'}
-          </SectionLabel>
-          {trainIt.map((ex) => (
-            <ExerciseCard key={ex.id} exercise={ex} source={{ structureId: structure.id }} />
-          ))}
-        </View>
-      ) : null}
     </View>
   );
 }

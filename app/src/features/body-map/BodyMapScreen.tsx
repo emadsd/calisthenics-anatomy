@@ -1,11 +1,11 @@
 /**
- * Body Map tab — the 3D, whole-body entry point.
+ * Body tab — the whole body in 3D.
  *   Mode A "Where does it hurt?": tap the spot → the zone lights up and the muscles that refer pain
  *     there glow, with their trigger-point X's; the card ranks them.
  *   Mode B "Explore": tap a muscle → it glows, its X's appear and its referral pattern heats up.
  * A list toggle lays the accessible list (same queries) over the 3D view; the GL view stays mounted
  * but stops drawing, so switching back is instant and the camera flies to anything picked in the list.
- * Deep links: /?zone=pz_… (Mode A) · /?structure=mus_…&trp=trp_… (Mode B); in-app links add `at`.
+ * Deep links: /body?zone=pz_… (Mode A) · /body?structure=mus_…&trp=trp_… (Mode B); in-app links add `at`.
  */
 import { useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -14,9 +14,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EMPTY_REQUEST, xrayFor, type DrawRequest, type XrayLevel } from '@/anatomy3d/drawState';
 import type { FocusTarget } from '@/anatomy3d/focus';
 import type { BodySide } from '@/anatomy3d/picking';
-import { atlasCredit } from '@/anatomy3d/runtime';
 import { AnatomyView, type AnatomyViewHandle, type BodyTap, type StructureTap } from '@/components/anatomy3d/AnatomyView';
 import { ViewPresets, XrayControl } from '@/components/anatomy3d/ViewerControls';
+import { TabHeader } from '@/components/ui/PageHeader';
 import { Badge, Chip, Icon, IconButton, SegmentedControl } from '@/components/ui/primitives';
 import { anatomy, dataset } from '@/data';
 import {
@@ -28,14 +28,12 @@ import {
   type TriggerPointId,
 } from '@/domain/schema';
 import { tapFeedback } from '@/lib/haptics';
-import { openCheck, openStructure } from '@/lib/navigation';
+import { openAbout, openCheck, openStructure } from '@/lib/navigation';
 import { reportError } from '@/lib/report';
 import { palette, toneHex } from '@/theme/semantic';
 import { BodyMapList } from './BodyMapList';
 
 type Mode = 'hurt' | 'explore';
-
-const MODEL_CREDIT = atlasCredit();
 
 /** Approximate height of a selection card; the camera frames its subject above it. */
 const CARD_INSET = 250;
@@ -79,7 +77,7 @@ export default function BodyMapScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [focus, setFocus] = useState<{ target: FocusTarget; key: string }>({ target: { kind: 'body' }, key: 'body' });
 
-  // Deep links from Search / detail screens.
+  // Deep links from the search and from muscle pages.
   useEffect(() => {
     if (isPainZoneId(params.zone)) {
       setMode('hurt');
@@ -227,26 +225,16 @@ export default function BodyMapScreen() {
 
   return (
     <View className="flex-1 bg-ink-950" style={{ paddingTop: insets.top + 8 }}>
-      <View className="flex-row items-center justify-between gap-3 px-4 pb-3">
-        <View className="flex-1">
-          <Text accessibilityRole="header" className="text-3xl font-bold tracking-tight text-fg">
-            Body Map
-          </Text>
-          <Text className="text-xs text-fg-faint">
-            Whole body · {dataset.structures.length} structures · {dataset.triggerPoints.length} trigger points
-          </Text>
-          {/* CC BY-SA attribution for an imported anatomy atlas (none for the built-in body). */}
-          {MODEL_CREDIT ? (
-            <Text className="mt-0.5 text-[10px] leading-3 text-fg-faint" numberOfLines={2}>
-              {MODEL_CREDIT}
-            </Text>
-          ) : null}
-        </View>
-        <IconButton
-          icon={listView ? 'body-outline' : 'list-outline'}
-          onPress={() => setListView((v) => !v)}
-          accessibilityLabel={listView ? 'Show the 3D body' : 'Show as a list'}
-        />
+      <View className="px-4 pb-3">
+        <TabHeader title="Body">
+          {/* The anatomy model's makers and licence are there (CC BY-SA). */}
+          <IconButton icon="information-circle-outline" onPress={openAbout} accessibilityLabel="About the app and the anatomy model" />
+          <IconButton
+            icon={listView ? 'body-outline' : 'list-outline'}
+            onPress={() => setListView((v) => !v)}
+            accessibilityLabel={listView ? 'Show the 3D body' : 'Show as a list'}
+          />
+        </TabHeader>
       </View>
 
       <View className="px-4 pb-3">
@@ -406,7 +394,7 @@ function ZoneCard({ selection, onClose }: { selection: ZoneSelection; onClose: (
                 tone="focus"
                 selected
                 onPress={() => openStructure(s.structure.id, s.triggerPoints[0]?.id)}
-                accessibilityLabel={`${s.structure.name}, primary source. Open its protocol.`}
+                accessibilityLabel={`${s.structure.name}, primary source. Open it.`}
               />
             ))}
           </View>
@@ -421,7 +409,7 @@ function ZoneCard({ selection, onClose }: { selection: ZoneSelection; onClose: (
                 key={s.structure.id}
                 label={s.structure.name}
                 onPress={() => openStructure(s.structure.id, s.triggerPoints[0]?.id)}
-                accessibilityLabel={`${s.structure.name}, secondary source. Open its protocol.`}
+                accessibilityLabel={`${s.structure.name}, secondary source. Open it.`}
               />
             ))}
           </View>
@@ -439,7 +427,7 @@ function ZoneCard({ selection, onClose }: { selection: ZoneSelection; onClose: (
           <Text className="text-sm font-bold text-ink-950">Which one is it? Find the source</Text>
         </Pressable>
       ) : null}
-      <Text className="text-[11px] leading-4 text-fg-faint">Tap a glowing muscle’s X or a name for the release protocol.</Text>
+      <Text className="text-[11px] leading-4 text-fg-faint">Tap a glowing muscle’s X, or a name, to see how to release it.</Text>
     </CardShell>
   );
 }
@@ -524,7 +512,7 @@ function StructureCard({
         accessibilityRole="button"
         className="flex-row items-center justify-center gap-2 rounded-xl bg-focus/15 py-3 active:opacity-80"
       >
-        <Text className="text-sm font-semibold text-focus">{trps.length ? 'Open protocol & kinetic chain' : 'Open details'}</Text>
+        <Text className="text-sm font-semibold text-focus">{trps.length ? 'Release, strengthen & what drives it' : 'Open'}</Text>
         <Icon name="arrow-forward" size={15} color={toneHex.focus} />
       </Pressable>
     </CardShell>

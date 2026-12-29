@@ -1,16 +1,17 @@
 /**
- * List mode of the Body Map — the screen-reader-friendly twin of the 3D view.
+ * List mode of the Body tab — the screen-reader-friendly twin of the 3D view.
  *  Mode A "Where does it hurt?": pain zone → ranked trigger-point sources (primary / secondary)
- *  Mode B "Explore": muscle or joint → detail screen
+ *  Mode B "Explore": what you saved and opened last, then every muscle and joint → detail screen
  */
 import { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Badge, Icon, SectionLabel } from '@/components/ui/primitives';
+import { Badge, Chip, Icon, SectionLabel } from '@/components/ui/primitives';
 import { anatomy, type ReferralSource } from '@/data';
-import type { PainZone, PainZoneId, Structure } from '@/domain/schema';
+import type { PainZone, PainZoneId, Structure, StructureId } from '@/domain/schema';
 import { cx } from '@/lib/cx';
 import { tapFeedback } from '@/lib/haptics';
 import { openStructure } from '@/lib/navigation';
+import { useUserStore } from '@/store/useUserStore';
 import { palette, toneHex } from '@/theme/semantic';
 
 export function BodyMapList({
@@ -58,11 +59,40 @@ export function BodyMapList({
   }
   return (
     <View className="gap-4">
+      <Kept />
       {byRegion.map(({ region, items }) => (
         <StructureGroup key={region.id} title={region.name} items={items} />
       ))}
     </View>
   );
+}
+
+/** The muscles and joints you bookmarked, and the last few you opened. */
+function Kept() {
+  const favorites = useUserStore((s) => s.favorites);
+  const recent = useUserStore((s) => s.recent);
+  const chips = (ids: readonly StructureId[], icon?: 'bookmark') =>
+    ids.map((id) => {
+      const s = anatomy.structure(id);
+      return s ? <Chip key={id} label={s.name} icon={icon} tone="focus" onPress={() => openStructure(id)} /> : null;
+    });
+  const last = recent.filter((id) => !favorites.includes(id)).slice(0, 6);
+  return favorites.length || last.length ? (
+    <View className="gap-4">
+      {favorites.length ? (
+        <View>
+          <SectionLabel>Saved</SectionLabel>
+          <View className="flex-row flex-wrap gap-2">{chips(favorites, 'bookmark')}</View>
+        </View>
+      ) : null}
+      {last.length ? (
+        <View>
+          <SectionLabel>Opened last</SectionLabel>
+          <View className="flex-row flex-wrap gap-2">{chips(last)}</View>
+        </View>
+      ) : null}
+    </View>
+  ) : null;
 }
 
 function ZoneRow({ zone, open, onToggle }: { zone: PainZone; open: boolean; onToggle: () => void }) {

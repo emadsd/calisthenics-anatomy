@@ -75,6 +75,28 @@ export function rotationBetween(from: Vec3, to: Vec3): M3 {
   return axisAngle(scale(axis, 1 / s), Math.atan2(s, c));
 }
 
+export const transpose = (m: M3): M3 => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
+
+/** Part `t` (0 … 1) of the way from frame A to frame B, by the shortest turn. */
+export function slerp(A: M3, B: M3, t: number): M3 {
+  if (t <= 0) return A;
+  if (t >= 1) return B;
+  const D = mul(B, transpose(A));
+  const angle = Math.acos(Math.max(-1, Math.min(1, (D[0] + D[4] + D[8] - 1) / 2)));
+  if (angle < 1e-5) return B;
+  let axis: Vec3 = [D[7] - D[5], D[2] - D[6], D[3] - D[1]];
+  if (length(axis) < 1e-4) {
+    // Half a turn: the axis is the direction D leaves alone.
+    const c: Vec3[] = [
+      [D[0] + 1, D[3], D[6]],
+      [D[1], D[4] + 1, D[7]],
+      [D[2], D[5], D[8] + 1],
+    ];
+    axis = c.reduce((a, b) => (length(b) > length(a) ? b : a));
+  }
+  return mul(axisAngle(normalize(axis), angle * t), A);
+}
+
 /** Re-aim a frame so its local `axis` points along `dir`, with the least twist. */
 export function aimFrame(R: M3, axis: Vec3, dir: Vec3): M3 {
   return mul(rotationBetween(normalize(apply(R, axis)), normalize(dir)), R);

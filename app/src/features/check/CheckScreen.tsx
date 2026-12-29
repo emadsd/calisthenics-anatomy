@@ -1,6 +1,6 @@
 /**
  * Guided check ("Find your cause") — route: /check/[id]?view=result
- * `id` is a muscle/joint (opened from its page) or a pain zone (opened from the body map).
+ * `id` is a muscle/joint (opened from its page) or a pain zone (opened from the Body tab).
  *
  *  ┌ Header: close · "Find your cause" + subject · progress (Safety · Where · Moves · Press · Drivers)
  *  ├ One question at a time: demonstration (animated mannequin, or the 3D body for a press test),

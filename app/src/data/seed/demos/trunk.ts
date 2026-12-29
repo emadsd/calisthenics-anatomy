@@ -1,45 +1,65 @@
 /** Demos — trunk and hip flexors. Working side = right. */
-import { arms, halfKneel, hooklying, key, legs, reach, sideLyingL, sp, supine } from '../../../demo/poses';
-import type { DemoSpec } from '../../../demo/types';
+import { arms, halfKneel, hooklying, key, legs, pose, reach, sideLyingL, sp, supine } from '../../../demo/poses';
+import type { DemoSpec, Pose } from '../../../demo/types';
 import type { ExerciseId } from '../../../domain/schema';
 import { ball } from './common';
+
+/** On the back, a ball under the low back on the right. */
+const LOW_BACK_ON_BALL = hooklying({ twist: -2, lumbar: { flex: 10.5, rot: -17 }, thorax: { flex: -8, rot: 17 }, neck: { flex: -8, rot: 2 } });
+/** Half kneeling, back shin up a wall, both hands on the front thigh. */
+const couch = (...o: Pose[]) =>
+  halfKneel(
+    { legL: { flex: -31, kn: 146, dorsi: -72 }, legR: { flex: 106, kn: 112, dorsi: 6 } },
+    { reachR: reach('thighR', 0.88, 0, { tool: 'palm' }), reachL: reach('thighR', 0.8, 330, { tool: 'palm' }) },
+    ...o,
+  );
+/** On the left forearm, the right hand on the hip. */
+const sidePlank = (...o: Pose[]) =>
+  sideLyingL(
+    { lumbar: { side: 0 }, neck: { side: 0 }, armL: { flex: 0, abd: 88, el: 90, rot: 0, pron: 90 }, reachR: reach('pelvis', 0.3, 88, { tool: 'palm', elbow: 'out' }) },
+    legs({ flex: 0, kn: 0, abd: 0, rot: 0, dorsi: 0 }),
+    ...o,
+  );
 
 export const trunkDemos: Partial<Record<ExerciseId, DemoSpec>> = {
   ex_rel_ql_ball: {
     view: { yaw: -40, elev: 48 },
-    balance: { a: ['ball'], b: ['chest'], axis: 'twist', range: 25, once: true },
+    rest: ['feet'],
     props: [ball(sp('abdomen', 0.62, 138))],
     focus: [{ at: sp('abdomen', 0.55, 130), len: 9, wid: 6 }],
     keys: [
-      key(hooklying(), 1.2, 1.8, 'Ball below the ribs, off the spine · hold'),
-      key(hooklying({ legR: { rot: -28, abd: -12 }, legL: { rot: 30, abd: 18 } }), 2, 0.5, 'Let the knees drop away from the ball'),
-      key(hooklying(), 1.8, 0.4, 'and return'),
+      key(LOW_BACK_ON_BALL, 1.2, 1.8, 'Ball below the ribs, off the spine · hold'),
+      key(pose(LOW_BACK_ON_BALL, { legR: { rot: -26, abd: -10 }, legL: { rot: 28, abd: 18 } }), 2, 0.5, 'Let the knees drop away from the ball'),
+      key(LOW_BACK_ON_BALL, 1.8, 0.4, 'and return'),
     ],
   },
 
   ex_rel_lumbar_erector_ball: {
     view: { yaw: -75, elev: 22 },
-    balance: { a: ['ball'], b: ['chest'], axis: 'twist', range: 25, once: true },
+    rest: ['feet'],
     props: [ball(sp('abdomen', 0.75, 162))],
     focus: [{ at: sp('abdomen', 0.72, 160), len: 9, wid: 5 }],
     keys: [
-      key(hooklying(), 1.2, 1.8, 'Ball on the muscle beside the spine · hold'),
-      key(hooklying({ pitch: -97, lumbar: { flex: 7 } }), 1.4, 0.4, 'Flatten the low back…'),
-      key(hooklying({ pitch: -84, lumbar: { flex: -6 } }), 1.6, 0.4, '…then arch gently'),
+      key(LOW_BACK_ON_BALL, 1.2, 1.8, 'Ball on the muscle beside the spine · hold'),
+      key(pose(LOW_BACK_ON_BALL, { pitch: -95, lumbar: { flex: 14 } }), 1.4, 0.4, 'Flatten the low back…'),
+      key(pose(LOW_BACK_ON_BALL, { pitch: -85, lumbar: { flex: 5 } }), 1.6, 0.4, '…then arch gently'),
     ],
   },
 
   ex_mob_couch_stretch_active: {
     view: { yaw: -90, elev: 6 },
-    support: ['kneeL', 'shankL', 'footR'],
+    support: ['kneeL'],
+    rest: ['footR'],
     pin: ['kneeL'],
-    props: [{ kind: 'wall', touch: sp('shankL', 0.6, 0), face: 'back' }],
+    lock: ['legR'],
+    props: [{ kind: 'wall', touch: { against: ['shankL', 'footL', 'toesL', 'kneeL'] }, face: 'back' }],
+    free: ['legL'],
     focus: [{ at: sp('thighL', 0.15, 0), len: 12, wid: 6 }, { at: sp('pelvis', 0.55, 75), len: 7, wid: 5 }],
     keys: [
-      key(halfKneel({ legL: { flex: -30, kn: 150, dorsi: -35 }, legR: { flex: 100, kn: 105, dorsi: 5 }, reachR: reach('thighR', 0.88, 0, { tool: 'palm' }), reachL: reach('thighR', 0.82, 330, { tool: 'palm' }) }), 1.2, 0.8, 'Back shin up the wall, front foot flat'),
-      key(halfKneel({ pitch: -9, lumbar: { flex: 9 }, legL: { flex: -36, kn: 150, dorsi: -35 }, legR: { flex: 100, kn: 105, dorsi: 5 }, reachR: reach('thighR', 0.88, 0, { tool: 'palm' }), reachL: reach('thighR', 0.82, 330, { tool: 'palm' }) }), 1.6, 2, 'Tuck the tailbone · squeeze the back glute'),
-      key(halfKneel({ pitch: -9, lumbar: { flex: 9 }, legL: { flex: -38, kn: 146, dorsi: -35 }, legR: { flex: 100, kn: 105, dorsi: 5 }, reachR: reach('thighR', 0.88, 0, { tool: 'palm' }), reachL: reach('thighR', 0.82, 330, { tool: 'palm' }) }), 0.8, 1.6, 'Press the shin into the wall 5 s'),
-      key(halfKneel({ pitch: -9, lumbar: { flex: 9 }, legL: { flex: -32, kn: 140, dorsi: -35 }, legR: { flex: 100, kn: 105, dorsi: 5 }, reachR: reach('thighR', 0.88, 0, { tool: 'palm' }), reachL: reach('thighR', 0.82, 330, { tool: 'palm' }) }), 1, 1.6, 'Try to lift the back knee'),
+      key(couch({}), 1.2, 0.8, 'Back shin up the wall, front foot flat'),
+      key(couch({ pitch: -9, lumbar: { flex: 9 }, legL: { flex: -38, kn: 147.5 }, legR: { flex: 97, kn: 104, dorsi: -1.5 } }), 1.6, 2, 'Tuck the tailbone · squeeze the back glute'),
+      key(couch({ pitch: -10, lumbar: { flex: 10 }, legL: { flex: -39, kn: 147.5 }, legR: { flex: 97, kn: 104, dorsi: -1.5 } }), 0.8, 1.6, 'Press the shin into the wall 5 s'),
+      key(couch({ pitch: -9, lumbar: { flex: 9 }, legL: { flex: -37, kn: 146 }, legR: { flex: 97, kn: 104, dorsi: -1.5 } }), 1, 1.6, 'Try to lift the back knee'),
     ],
   },
 
@@ -72,9 +92,9 @@ export const trunkDemos: Partial<Record<ExerciseId, DemoSpec>> = {
     pin: ['forearmL'],
     focus: [{ at: sp('abdomen', 0.5, 270), len: 12, wid: 8 }, { at: sp('pelvis', 0.45, 270), len: 8, wid: 6 }],
     keys: [
-      key(sideLyingL({ armL: { abd: 90, el: 90, pron: 90 }, armR: { abd: 5, el: 10 } }, legs({ flex: 0, kn: 0, dorsi: 0 })), 1.2, 1.6, 'Hips up — straight line head to feet'),
-      key(sideLyingL({ armL: { abd: 90, el: 90, pron: 90 }, armR: { abd: 5, el: 10 }, legR: { flex: 0, kn: 0, abd: 32 }, legL: { flex: 0, kn: 0 } }), 1.4, 2, 'Lift the top leg · hold 5 s'),
-      key(sideLyingL({ armL: { abd: 90, el: 90, pron: 90 }, armR: { abd: 5, el: 10 } }, legs({ flex: 0, kn: 0, dorsi: 0 })), 1.4, 0.6, 'Lower — keep the hips up'),
+      key(sidePlank({}), 1.2, 1.6, 'Hips up — straight line head to feet'),
+      key(sidePlank({ legR: { abd: 32 } }), 1.4, 2, 'Lift the top leg · hold 5 s'),
+      key(sidePlank({}), 1.4, 0.6, 'Lower — keep the hips up'),
     ],
   },
 };

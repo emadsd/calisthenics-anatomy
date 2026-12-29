@@ -1,17 +1,30 @@
-# Calisthenics Anatomy 1.2 — a real human in the demos, 22 Train tracks, and your watch in the session
+# Calisthenics Anatomy 1.3 — four clear tabs, a picture of every exercise, and demos that hold up to a close look
 
 Trigger points, referred pain, kinetic chains, strengthening and skill prehab for calisthenics athletes, on an
 interactive 3D body covering head to ankle. A guided check now works out **which** of the possible causes is yours —
 movements with demonstrations, pressing the trigger points, a self-test for every driver — and builds a plan from
-what tested positive. The **Train** tab adds graded flexibility, isometric and strength tracks: a one-minute self-test
-puts you at level 1–3 and the level decides the exercises. Every drill and test is animated — in 3D, by a real human
+what tested positive. **Train** has graded flexibility, isometric and strength tracks: a one-minute self-test puts you at
+level 1–3 and the level decides the exercises. Every drill and test is animated — in 3D, by a real human
 body — any plan plays set by set, with cues and a Done button **on your watch** and your heart rate along the way,
 **Progress** graphs what it adds up to, and the 3D body map can be swapped for the Z-Anatomy atlas.
 Expo · TypeScript · Expo Router · NativeWind v4 · three.js on expo-gl · react-native-svg · Zustand (offline-first).
 
-![Preview](docs/screenshots/preview-grid.png)
+![Train, Exercises, an exercise, the 3D body, a muscle and a session, on Android 16](docs/preview.webp)
 
-## What's new in 1.2 — your watch in the session
+## What's new in 1.3 — tidied up, and the demos corrected
+
+| | Deliverable | Where |
+|---|---|---|
+| Four tabs | **Train** (what to do now: a session to continue, today's session of each program, your routines, the skills) · **Exercises** (all 186 with pictures, by kind and body part, and the one search) · **Body** (the 3D body) · **Progress**. It was five, with skills, tracks and routines spread over three of them | `src/app/`, `src/features/train/`, `src/features/library/` |
+| A page for each thing | Programs, tracks, skills, routines and **every exercise** have a page of their own instead of long lists of cards that unfold: demo, dose, *Start*, how to do it, the muscles it works. Opened from a plan, an exercise shows the dose it has there, and can be done on its own | `src/features/exercise/`, `src/features/skills/`, `src/features/routines/` |
+| Muscle page | Four parts — **Pain · Strengthen · Chain · Anatomy** — right under the 3D card | `src/features/structure-detail/` |
+| Pictures | **Every exercise and test has a picture** of the same human body that demonstrates it: in lists, and in the player until the 3D view is up (the grey drawn figure only shows on a phone without 3D) | `assets/demos/`, `tools/pictures/` |
+| Demos corrected | **All 231 re-checked on the drawn body and rebuilt where they were wrong**: in planks, push-ups and handstands the fingers point forward (they pointed sideways), hands hold the bar the right way, massaging hands lie on the skin instead of going through the shoulder, nobody sinks into the floor, the bench or the roller, and nothing jumps between positions. Shoulders keep their shape with the arm overhead | `src/demo/`, `src/data/seed/demos/` |
+| Session player | *Done*, pause and skip stay at the bottom of the screen, always in reach | `src/features/session/SessionScreen.tsx` |
+| Getting around | Going from a muscle to the 3D body and back no longer opens a second copy of the whole app underneath | `src/lib/navigation.ts` |
+| On the phone | Pages no longer run under the clock when they scroll, and Android's own question boxes are dark like the app | `src/app/_layout.tsx`, `expo-system-ui` |
+
+## Version 1.2 — your watch in the session
 
 | | Deliverable | Where |
 |---|---|---|
@@ -24,10 +37,10 @@ Expo · TypeScript · Expo Router · NativeWind v4 · three.js on expo-gl · rea
 
 | | Deliverable | Where |
 |---|---|---|
-| Progress | **Graphs over 30 days, 90 days or all time**, from Train, My Routines or the end of a session: *Exercises* (holds and reps, one point per training day — best set or whole day, right and left as two lines when they differ), *Pain* (before and after training, for everything or one programme, and what training does to it on average) and *Levels* (every test on every Train track, and each level picked by hand). Tap or slide on a graph to read a day | `src/features/progress/`, `src/components/charts/` |
+| Progress | **Graphs over 30 days, 90 days or all time**, on a tab of its own: *Exercises* (holds and reps, one point per training day — best set or whole day, right and left as two lines when they differ), *Pain* (before and after training, for everything or one programme, and what training does to it on average) and *Levels* (every test on every Train track, and each level picked by hand). Tap or slide on a graph to read a day | `src/features/progress/`, `src/components/charts/` |
 | History | Every session by month, set by set, with pain, effort and reps in reserve; one can be deleted, and leaves the graphs with it. Room for 500 sessions (it was 60) | `src/features/progress/components/HistoryTab.tsx`, `src/store/history.ts` |
 | What counts | **Real numbers, and no lost work**: *Done at 14 s* logs a hold let go early (it used to count as skipped); *Finish here* ends a session early and logs what was done; a saved session that isn't continued goes into the history — by hand (*Log it*), after 7 days, on *Start over*, or when its routine is deleted | `src/features/session/SessionScreen.tsx`, `src/store/useSavedSessions.ts` |
-| Build numbers | **Every build has its own number** (EAS counts it up). It is at the bottom of Progress, on the error screen and in every crash report, so a crash leads to one build | `eas.json`, `src/lib/appInfo.ts` |
+| Build numbers | **Every build has its own number** (EAS counts it up). It is on the About page, on the error screen and in every crash report, so a crash leads to one build | `eas.json`, `src/lib/appInfo.ts` |
 | Saved data | Store **version 4** keeps every level over time; the graphs start from the sessions and levels already on the phone | `src/store/useUserStore.ts`, `src/store/migrate.ts` |
 
 ## Milestone 7 — the human demo body and many more exercises
@@ -39,7 +52,7 @@ Expo · TypeScript · Expo Router · NativeWind v4 · three.js on expo-gl · rea
 | Drills | **66 new drills with demos** — push (knee, diamond, pike, archer, pseudo-planche push-ups), pull (chin-up, tuck front lever), dips and support (bench, negative and bar dips, support hold, support shrugs), hanging core (lying, knee and leg raises, toes-to-bar), handstand (box pike, wall L, chest-to-wall, toe pulls), core (arch hold, L-sit, hollow rock), legs (reverse lunge, step-up, Cossack, Bulgarian split and shrimp squats, horse stance), glutes and hamstrings (bridge, hinge, single-leg RDL, hip thrust, sliding curl), wrists, upper back, hip rotation and more stretches; for the shoulders: slow shoulder circles (CARs), cross-body and sleeper stretches, the towel behind-back stretch, 90/90 turn-in and turn-out, behind-back and prone lift-offs, the doorway turn-out, wall angels, band pass-throughs, Cuban rotations, the behind-back chest opener, the bench shoulder-extension stretch, reverse tabletop, the feet-down German hang and the deep dip hold | `src/data/seed/train/upper.ts`, `lower.ts`, `mobility.ts`, `shoulder.ts`, `src/data/seed/demos/trainMore.ts`, `trainShoulder.ts` |
 | Level tests | **6 new self-tests** with demos: support hold, wall handstand, max dips, hanging leg raise, lying 90/90 turn-out, behind-back arm lift (with an angle guide); the internal-rotation track uses the hand-behind-back reach | `src/data/seed/train/assessments.ts` |
 | Today's session | Now a balanced pick of about **40 minutes**: each tested track adds its next exercise in turn (stretches and strength first); the rest stay in each track's own session | `src/data/train.ts` |
-| Leaving a session | **Never by accident, never lost**: the back button and Android's Back (or an edge swipe) ask first — *Keep going · Save & leave · Discard*. A session is saved after every step, also if the phone closes the app; *Continue* on Train or My Routines picks it up at the same set. In the guided check, Back returns to the previous question | `src/features/session/SessionScreen.tsx`, `savedSession.ts`, `SavedSessions.tsx`, `src/store/useSavedSessions.ts`, `src/lib/useBackPress.ts` |
+| Leaving a session | **Never by accident, never lost**: the back button and Android's Back (or an edge swipe) ask first — *Keep going · Save & leave · Discard*. A session is saved after every step, also if the phone closes the app; *Continue* on Train picks it up at the same set. In the guided check, Back returns to the previous question | `src/features/session/SessionScreen.tsx`, `savedSession.ts`, `SavedSessions.tsx`, `src/store/useSavedSessions.ts`, `src/lib/useBackPress.ts` |
 
 ## Milestone 6 — the Train tab
 
@@ -58,7 +71,7 @@ Expo · TypeScript · Expo Router · NativeWind v4 · three.js on expo-gl · rea
 |---|---|---|
 | Check | **“Find your cause”** — a guided check from any muscle or joint page (*Is this your pain?*), the Chain tab, or a pain area on the body map (*Which one is it? Find the source*). Which side → a safety screen (the region's red flags stop it) → where it hurts → up to 5 movements that bring it on → pressing up to 4 likely trigger points on the 3D body → one self-test per driver of the likely source. About 3–5 minutes, never more than 16 questions; Back changes any answer | `src/data/check.ts`, `src/features/check/` |
 | Result | **Ranked and explained**: *Most likely / possible / ruled out*, every point traced to an answer (“Side raise — ‘around shoulder height’: a painful arc…”). Drivers marked *Likely yours · Ruled out · Not tested*. It can also land on what isn't a trigger point — a cuff tendon, the AC joint, the lower neck, a stiff (frozen) shoulder — with what to do and when to see a clinician | `src/features/check/components/ResultView.tsx`, `src/data/seed/checks/conditions.ts` |
-| Plan | **Built only from what tested positive**: release for the points that reproduced the pain (that side only), calming work for a tendon, one fix per positive driver, then rebuilding. **Start** runs it set by set (under 20 min); one tap adds it to My Routines. Saved, and shown on the Chain tab with ✓/✕ on each driver | `src/data/check.ts`, `src/features/session/SessionScreen.tsx` |
+| Plan | **Built only from what tested positive**: release for the points that reproduced the pain (that side only), calming work for a tendon, one fix per positive driver, then rebuilding. **Start** runs it set by set (under 20 min); one tap adds it to your routine. Saved, and shown on the Chain tab with ✓/✕ on each driver | `src/data/check.ts`, `src/features/session/SessionScreen.tsx` |
 | Tests | **10 movement questions** (side raise with the 60–120° painful arc drawn on, full-can hold, resisted turn-out, palm-up push, cross-body, hand up the back, turn-out range, three neck movements) and **11 new self-tests** so every common driver has a test of its own — e.g. serratus (resisted forward raise) vs lower trapezius (prone diagonal arm lift), which used to share one | `src/data/seed/checks/` |
 | Demos | **33 new animated demos** for every movement question and self-test, and an **angle gauge** in the demo engine that shades the range to watch (painful arc, pass zones) | `src/data/seed/demos/checks.ts`, `src/demo/draw.ts` |
 | Chain | No arrow is pre-selected any more (a highlighted one read like a diagnosis); a tapped one says *Possible cause 2 of 5 · not a diagnosis* | `src/features/structure-detail/components/` |
@@ -102,7 +115,7 @@ notes, not by un-pinning the template.
 ## The 3D body
 
 The kit ships the **Z-Anatomy** body (`assets/anatomy/atlas.bin`, 200 meshes, ~263k triangles, CC BY-SA 4.0 —
-see `assets/anatomy/LICENSE.txt`); `setup.sh` copies it into the app and the Body Map shows its credit line. Without
+see `assets/anatomy/LICENSE.txt`); `setup.sh` copies it into the app and the About page (from Body and Progress) shows its credit line. Without
 that file the app falls back to its built-in parametric body.
 
 ## Install it on your phone (EAS Build)
@@ -153,7 +166,7 @@ npm pkg set main=expo-router/entry
 | `npm run validate:data` | content integrity + 3D checks (anchors, every X on its muscle) + stale-scene / stale-atlas check + every muscle has a strengthening drill or note + Mode A rankings |
 | `npm run build:scene` | regenerate the shipped 3D scene after editing models, anchors or zone volumes |
 | `npm run check:3d` | pack round-trip, picking smoke test, zone heat coverage, timings |
-| `npm run check:demos` | every drill, self-test and movement question has a demo; every demo solves over its whole loop — nothing through the floor, planted hands and feet stay put, cues fit |
+| `npm run check:demos` | every drill, self-test and movement question has a demo and up-to-date pictures; on the drawn body, over the whole loop: nothing through the floor or the props, planted hands and feet stay put with the fingers the right way, hands stay out of the trunk, joints stay within their range, nothing jumps, cues fit |
 | `npm run check:session` | every drill, skill routine, Strengthen card and Train level expands into a sane set-by-set session and continues from any step; check rules; saved-data migration |
 | `npm run check:progress` | history and graphs: days and ranges across time zones, what counts as a result, pain, levels, limits (a full history fits the phone's storage), axes, saved-data migration |
 | `npm run check:watch` | the watch: every message a heart-rate sensor can send, a session's curve, what the watch is told in every session the app can build, and the sensor connection against a make-believe Bluetooth |
@@ -167,10 +180,10 @@ npm pkg set main=expo-router/entry
 
 - **Train → Flexibility → Pike & Hamstrings:** the level test plays its demo; answer *My ankles or toes* → *Your
   level: 2 · Fold*, with the seated pike and the active pike lifts at level 2. **Start level 2** runs them (~5 min).
-  Back on the Train tab, *Today's flexibility* now runs every track you've tested. Tap *Level 3* and Start to train
+  Back on Train, the play button beside *Flexibility* now runs every track you've tested. Tap *Level 3* and Start to train
   there instead — it becomes your level; *Retest* takes the test again.
 
-- **Supraspinatus → *Is this your pain? Find your cause*:** Right → *None of these* → *Top of shoulder blade*. The
+- **Supraspinatus → Pain → *Find your cause*:** Right → *None of these* → *Top of shoulder blade*. The
   side raise shows the painful arc in red (60–120°) and the top of the lift in amber; pick *Around shoulder height*.
   Then the full-can hold, cross-body hug and two neck movements, then press the X's on the 3D body — the supraspinatus
   first, then the upper trapezius and the **lower trapezius, whose trigger point sends pain up to the top of the
@@ -180,41 +193,41 @@ npm pkg set main=expo-router/entry
   with neck care instead of release.
 - **Tilt your ear away → *Tingling down the arm*:** the check stops and shows the nerve red flag.
 - **Back on the Chain tab:** *Your check* sums it up and the graph marks each driver ✓ / ✕.
-- **Body Map → tap the top of the shoulder blade → *Which one is it? Find the source*:** the same check from the
+- **Body → tap the top of the shoulder blade → *Which one is it? Find the source*:** the same check from the
   pain area (no “where” step).
-- **Search “supra” → Supraspinatus:** under the 3D card, *Strengthen* plays the full-can raise and lists the isometric
-  wall abduction; **Start** runs both set by set (about 11 minutes). On *Masseter* the card explains why the jaw
-  isn't trained for strength.
-- **Body Map → Explore:** the realistic body — fibred muscle, white tendons at the wrists and ankles, darker creases
+- **Exercises → search “supra” → Supraspinatus:** under the 3D card, *Strengthen* lists its drills; **Start** runs them
+  set by set (about 11 minutes). On *Masseter* it explains why the jaw isn't trained for strength.
+- **Exercises → Release → Shoulder → Subscapularis Armpit Release:** its page — the demo, the dose, Start, how to do it
+  and the muscles it works. Search a muscle (“hamstrings”) and the exercises that work it come up too.
+- **Body → Explore:** the realistic body — fibred muscle, white tendons at the wrists and ankles, darker creases
   between muscles. Select a muscle and its referral area glows and pulses on top.
-- **Skills → Handstand → Start routine:** the player runs the whole prehab block — 9 drills, ~25 min. Release
+- **Train → Handstand → Start prehab:** the player runs the whole prehab block — 9 drills, ~25 min. Release
   spots count down, rep sets wait for *Done*, rests show what is next, and left-side sets show the demo mirrored.
-- **Any drill card → tap to open:** the demo plays (tap it to pause). Drag it sideways to turn the figure, pick
+- **Any exercise → its page:** the demo plays (tap it to pause). Drag it sideways to turn the figure, pick
   *Back* to watch the shoulder blades, tap *Step 2* to freeze the working position, *½×* for slow motion, or the
   expand button for full screen. In *Reduce motion* it shows a still of the working position until you press play.
 - **The check's *Resisted Forward Raise (Serratus Check)*:** the amber arrow shows where the partner presses; step 3
   shows what failing looks like — the blade's inner edge lifting off the ribs, in amber.
-- **My Routines → Start:** the same player for your own routine, ordered release → mobility → stability. The card
+- **Train → My routines → ▶:** the same player for your own routine, ordered release → mobility → strength. The row
   then shows when you last finished it.
 - **Any session → *Finish here* → *See your progress*:** what you did is on the graphs: today's holds and reps, pain
   before and after. *Whole day* adds the sets up; *History* opens the session set by set.
-- **Train → Progress → Levels:** each tested track's level over time. Tap a track to retest it and come back: the new
+- **Progress → Levels:** each tested track's level over time. Tap a track to retest it and come back: the new
   test is on the graph.
 - **Train → watch icon → *Buzz on your watch* → *Send a test*:** the watch buzzes; press *Done* on it and the app says
   that it got through. Then start any session and put the phone down.
 - **Same panel → *Find my watch or strap*** (with the broadcast running on the watch): pick yours, and its heart rate is
   there — here, and in every session from then on. *Rest until you've recovered* → *120* makes rests wait for it.
-- **In a session → swipe from the edge → Save & leave:** a *Continue* card appears on Train and My Routines and opens
-  the same set. Close the app in the middle of a session instead, and the card is there too.
-- **Body Map → Explore → Back → tap the top of the shoulder blade:** the trapezius (or the back of the deltoid)
+- **In a session → swipe from the edge → Save & leave:** a *Continue* card appears on Train and opens the same set. Close the app in the middle of a session instead, and the card is there too.
+- **Body → Explore → Back → tap the top of the shoulder blade:** the trapezius (or the back of the deltoid)
   covers the supraspinatus there, so the card adds *Under it here: Supraspinatus*; tap it and the depth switches to
   Deep to show it. The same works anywhere — on the calf it offers the soleus, plantaris and tibialis posterior.
-- **Search “suprasonatus”:** no exact match, so the closest spellings are shown — Supraspinatus first.
-- **Body Map → tap the outer elbow:** the zone glows red and the muscles that refer there light up with their X's —
+- **Exercises → search “suprasonatus”:** no exact match, so the closest spellings are shown — Supraspinatus first.
+- **Body → tap the outer elbow:** the zone glows red and the muscles that refer there light up with their X's —
   wrist extensors, brachioradialis, supinator, triceps, supraspinatus and now the anconeus.
-- **Search “de quervain” or “thumb side of wrist”:** the new zone lights up the thumb extensors (APL & EPB).
-- **Search “behind the eye”:** splenius cervicis joins the forehead-and-eye sources.
-- **Gastrocnemius page → TrP1 (medial head):** the heat moves from the calf to the arch of the foot.
+- **Exercises → search “de quervain” or “thumb side of wrist”:** the new zone lights up the thumb extensors (APL & EPB).
+- **Exercises → search “behind the eye”:** splenius cervicis joins the forehead-and-eye sources.
+- **Gastrocnemius → Pain → TrP1 (medial head):** the heat moves from the calf to the arch of the foot.
 - **Hip joint → Chain:** short adductors cap the straddle upstream; downstream, stiff hips push the low back into
   rounding (Van Dillen 2008).
 
@@ -225,8 +238,9 @@ npm pkg set main=expo-router/entry
 
 **Demos.** Each drill's demo is a few key poses in `src/data/seed/demos/*.ts` — anatomical angles (hip flexion,
 shoulder abduction, knee bend…), props, the glowing target area and a cue per key. Base postures and helpers are in
-`src/demo/poses.ts`; the conventions are at the top of `src/demo/types.ts`. Run `npm run check:demos`; for a
-picture, `npm run demo:sheets -- <id-fragment>` writes contact sheets of the key poses to `demo-sheets/`.
+`src/demo/poses.ts`; the conventions are at the top of `src/demo/types.ts`. Run `npm run check:demos`; it also says which
+pictures are out of date — `node tools/pictures/render.mjs <id>` draws them again (needs esbuild and playwright). For a
+quick look, `npm run demo:sheets -- <id-fragment>` writes contact sheets of the key poses to `demo-sheets/`.
 
 ## Verification status
 
@@ -234,7 +248,8 @@ Type-checks strictly; `validate:data`, `check:3d`, `check:demos`, `check:session
 `check:native`, `check:checks` and `check:atlas` pass with 0 errors. Screens were rendered from the real components in headless Chrome (the 3D views through a WebGL2
 stand-in that runs the app's own shaders, picking and packed scene), and a phone-size browser test played demos, ran a
 full guided session, a Strengthen session and a complete “Find your cause” check — Back, every stage, the result, its
-plan as a session, the marks on the Chain tab, and the check from a body-map pain area — the Train tab (level test,
+plan as a session, the marks on the Chain tab, and the check from a pain area on the 3D body — the tabs and every page
+(programs, skills, routines, exercises, the library's filters and search), the Train tracks (level test,
 your level saved, switching levels, a level session and today's session), used the demo player:
 drag to turn, the view buttons, freezing on a step, half speed and full screen, left and continued sessions, and read
 every graph on months of made-up training (that test harness is not part of this kit). For the watch, the release build
@@ -254,8 +269,8 @@ origin/insertion landmarks, layered deep → superficial — simplified shapes, 
 a realistic material. For scan-quality anatomy, import **Z-Anatomy** (BodyParts3D-based, CC BY-SA 4.0) with
 `tools/atlas/` — about 15 minutes, once; the licence requires attribution and share-alike for the model file (see
 `tools/atlas/README.md`). The demos use a separate figure: a jointed skeleton built for clear movement, drawn in 3D as
-a human body from **MakeHuman**'s base mesh (CC0 1.0 — no attribution required; rebuilt with `tools/human/`), and as a
-simple drawn mannequin when 3D is unavailable.
+a human body from **MakeHuman**'s base mesh (CC0 1.0 — no attribution required; rebuilt with `tools/human/`), which the
+pictures in lists show too, and as a simple drawn mannequin when 3D is unavailable.
 
 ## Medical note
 

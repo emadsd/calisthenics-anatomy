@@ -1,15 +1,16 @@
 /**
- * Progress — what training has done over time: holds and reps per exercise, pain before and after, heart rate
+ * Progress — the last tab: what training has done over time: holds and reps per exercise, pain before and after, heart rate
  * (once a sensor was used), the level on every Train track, and every session set by set. One period applies to
  * everything on the screen.
  * The numbers come from ./progress (pure); nothing here is stored.
  */
-import { useMemo, useState } from 'react';
+import { useIsFocused, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TabHeader } from '@/components/ui/PageHeader';
 import { Chip, IconButton, SegmentedControl, type SegmentOption } from '@/components/ui/primitives';
-import { appVersion } from '@/lib/appInfo';
-import { goBack } from '@/lib/navigation';
+import { openAbout } from '@/lib/navigation';
 import { useUserStore } from '@/store/useUserStore';
 import { ExercisesTab } from './components/ExercisesTab';
 import { HeartTab } from './components/HeartTab';
@@ -32,8 +33,17 @@ export default function ProgressScreen() {
   const sessions = useUserStore((s) => s.sessions);
   const [range, setRange] = useState<RangeKey>('90');
   const [tab, setTab] = useState<Tab>('exercises');
-  // One "now" for the whole screen, so every part covers the same days.
-  const [now] = useState(() => Date.now());
+  // Opened from a finished session (src/lib/navigation): its graphs first.
+  const { at } = useLocalSearchParams<{ at?: string }>();
+  useEffect(() => {
+    if (at) setTab('exercises');
+  }, [at]);
+  // One "now" for the whole screen, so every part covers the same days — set again each time the tab shows.
+  const focused = useIsFocused();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (focused) setNow(Date.now());
+  }, [focused]);
   const from = rangeStart(range, now);
   const shown = useMemo(() => sessionsFrom(sessions, from), [sessions, from]);
   const sum = useMemo(() => totals(shown), [shown]);
@@ -43,13 +53,10 @@ export default function ProgressScreen() {
 
   return (
     <View className="flex-1 bg-ink-950">
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32, paddingHorizontal: 16, gap: 16 }}>
-        <View className="flex-row items-center gap-3">
-          <IconButton icon="chevron-back" onPress={goBack} accessibilityLabel="Back" />
-          <Text accessibilityRole="header" className="flex-1 text-3xl font-bold tracking-tight text-fg">
-            Progress
-          </Text>
-        </View>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 32, paddingHorizontal: 16, gap: 16 }}>
+        <TabHeader title="Progress">
+          <IconButton icon="information-circle-outline" onPress={openAbout} accessibilityLabel="About the app" />
+        </TabHeader>
 
         <View className="flex-row gap-2">
           {RANGES.map((r) => (
@@ -75,14 +82,7 @@ export default function ProgressScreen() {
           <HistoryTab key={range} sessions={shown} earlier={earlier} now={now} />
         )}
 
-        <View className="mt-4 gap-0.5">
-          <Text className="text-center text-xs text-fg-faint">Your history is stored on this phone only.</Text>
-          {appVersion ? (
-            <Text selectable className="text-center text-xs text-fg-faint">
-              {appVersion}
-            </Text>
-          ) : null}
-        </View>
+        <Text className="mt-4 text-center text-xs text-fg-faint">Your history is stored on this phone only.</Text>
       </ScrollView>
     </View>
   );
