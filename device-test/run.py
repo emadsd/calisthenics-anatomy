@@ -588,8 +588,11 @@ def places():
     shot("exercises")
     check(skin((0, int(h * 0.35), w // 3, int(h * 0.85))) > 0.02, "each with its picture")
     tap("Search")
-    d.send_keys("subscap", clear=True)
-    time.sleep(1.5)
+    time.sleep(3)  # the keyboard comes up
+    shell("input text subscap")  # letter by letter, much faster than a thumb
+    typed = until(lambda: d(className="android.widget.EditText").get_text() == "subscap", 20)
+    check(typed, f"the search keeps every letter ({d(className='android.widget.EditText').get_text()})")
+    check(sees("Subscapularis Armpit Release, ", 15), "and finds it")
     d.press("back")  # the keyboard
     time.sleep(1)
     shot("search")
