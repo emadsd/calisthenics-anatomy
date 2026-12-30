@@ -170,7 +170,8 @@ npm pkg set main=expo-router/entry
 | `npm run check:session` | every drill, skill routine, Strengthen card and Train level expands into a sane set-by-set session and continues from any step; check rules; saved-data migration |
 | `npm run check:progress` | history and graphs: days and ranges across time zones, what counts as a result, pain, levels, limits (a full history fits the phone's storage), axes, saved-data migration |
 | `npm run check:watch` | the watch: every message a heart-rate sensor can send, a session's curve, what the watch is told in every session the app can build, and the sensor connection against a make-believe Bluetooth |
-| `npm run check:native` | the native code the app relies on (heart-rate module, notifications) is really linked in, and speaks the same language as the TypeScript side |
+| `npm run check:exits` | the report of why the app ended last time: which of Android's records are new, and how each one reads |
+| `npm run check:native` | the native code the app relies on (heart-rate and exit-report modules, notifications) is really linked in, and speaks the same language as the TypeScript side |
 | `npm run check:checks` | the guided check: scripted answer sets land where they should (source, drivers, plan, red-flag stops, assess-first), and every muscle, joint and pain zone runs to a result with no repeated question and a plan under 25 min |
 | `npm run demo:sheets` | contact sheets of the demos (key poses + cues) as SVG, PNG too if `rsvg-convert` is installed; `-- pv_,as_` for the check's |
 | `npm run import:atlas -- <dir>` | import a Blender export of Z-Anatomy (see `tools/atlas/README.md`); `-- --remove` goes back to the built-in body |

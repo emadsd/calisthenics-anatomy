@@ -56,6 +56,7 @@ calisthenics-anatomy/
 │  ├─ demo-sheets.ts          contact sheets of the demos' key poses (npm run demo:sheets)
 │  ├─ import-atlas.ts         Blender export → assets/anatomy/atlas.bin + generated/atlas.ts (npm run import:atlas)
 │  └─ check-atlas.ts          the atlas pipeline on a synthetic atlas (npm run check:atlas)
+├─ modules/app-exits/         Android's record of why the app's earlier runs ended (Kotlin, an Expo module; src/lib/useExitReport.ts)
 ├─ modules/heart-rate-sensor/ the app's own Android code (Kotlin, an Expo module): finds a Bluetooth heart-rate sensor,
 │                             connects, passes its messages on (§7.4)
 ├─ tools/atlas/               export_blend.py (Blender exporter) + README (step-by-step Z-Anatomy import)
@@ -764,7 +765,7 @@ tap a driver for "Possible cause n of N" · mechanism · evidence · self-test �
 | Command | What it guarantees |
 |---|---|
 | GitHub Actions (`.github/workflows/ci.yml` in the repo) | on every push to `app/`: builds the app from the kit with `setup.sh` (the same steps as the EAS build) and runs every check below |
-| Crash reporting | `expo-observe`: release builds send uncaught JS errors and native crashes to Expo Observe on their own; `src/lib/report.ts` adds handled ones (the root error screen, a 3D view that couldn't start). Off in Expo Go and the web preview |
+| Crash reporting | `expo-observe`: release builds send uncaught JS errors and native crashes to Expo Observe on their own; `src/lib/report.ts` adds handled ones (the root error screen, a 3D view that couldn't start). A kill by Android (SIGKILL) sends nothing itself, so on the next launch `useExitReport` reads why earlier runs ended (`modules/app-exits`, ApplicationExitInfo, Android 11+) and reports each new one as *App ended: reason, how visible · memory · when*. Off in Expo Go and the web preview |
 | Build numbers | EAS gives every build the next number (`appVersionSource: remote` + `autoIncrement` in `eas.json`). Crash reports carry it (`appBuildNumber`), and `src/lib/appInfo.ts` shows it on the About page and on the error screen: crash → build number → the build on expo.dev → its commit. The version (1.3.0) is set in the repo's `app/app.json` |
 | `npm run typecheck` | strict TypeScript, `noUncheckedIndexedAccess`: the app, then the scripts and tools (Node types) |
 | `npm run validate:data` | IDs, references, TrP/zone/skill/routine/Train-track rules (as before) **+** every anchor is on a real segment and in range, every structure has a model, every zone has volumes, every structure meshes, every trigger-point X lands on its own muscle, the shipped scene and any imported atlas are not stale, every muscle has a strengthening drill or note, and the check's movement questions and conditions reference real zones, structures, flags and tests (weights −3…3) |
@@ -774,7 +775,8 @@ tap a driver for "Possible cause n of N" · mechanism · evidence · self-test �
 | `npm run check:session` | every drill alone, every skill routine, every muscle's Strengthen session, every Train level (plus each kind's combined session) and every exercise alone from every plan it is in: right step count per side/set/spot, rests only between work, sane timers and length; each left at every step and continued; edited routines, expired and malformed saves; check rules; v1 → v3 migration |
 | `npm run check:progress` | history: own keys, order, limits, the fullest history under 1.35 MB; graphs: calendar days and ranges in six time zones over two years, best / total / sides, skipped and release sets left out, pain, levels; axes: at most five clean ticks from zero; every session source has a name; v3 → v4 migration |
 | `npm run check:watch` | every heart-rate message (contact, one or two bytes, cut short); curves over 1–400 minutes, also in two parts; in every session the app can build, hands free: every set announced once and in order, its *Done* button up while it runs, a buzz whenever a timer ends, one buzz in short rests and two in long ones; the sensor connection through some thirty situations on a clock of its own |
-| `npm run check:native` | the heart-rate module and expo-notifications are linked into the Android build, every call and event `src` uses exists in the Kotlin code, the notification icon is there |
+| `npm run check:exits` | which of Android's exit records a launch reports (new ones only, not an update or a normal close, at most 5, newest first) and how each one reads |
+| `npm run check:native` | the heart-rate and exit-report modules and expo-notifications are linked into the Android build, every call and event `src` uses exists in the Kotlin code, the notification icon is there |
 | `npm run check:checks` | the guided check lands where scripted answers should (source, drivers, plan, stops, assess-first); every structure and zone runs to a result, no question twice, ≤ 16 questions, plans ≤ 25 min |
 | `npm run check:atlas` | atlas pipeline on a synthetic atlas: every structure matched, segments from the skeleton, trigger points within 4 cm and zones within 6 cm of the built-in body, file round-trip, picking and heat; also a smaller body with "Right …" names and one with no skeleton |
 

@@ -54,6 +54,7 @@ npm pkg set scripts.check:demos="tsx scripts/check-demos.ts"
 npm pkg set scripts.check:session="tsx scripts/check-session.ts"
 npm pkg set scripts.check:progress="tsx scripts/check-progress.ts"
 npm pkg set scripts.check:watch="tsx scripts/check-watch.ts"
+npm pkg set scripts.check:exits="tsx scripts/check-exits.ts"
 npm pkg set scripts.check:native="node scripts/check-native.mjs"
 npm pkg set scripts.check:checks="tsx scripts/check-checks.ts"
 npm pkg set scripts.demo:sheets="tsx scripts/demo-sheets.ts"
@@ -67,6 +68,7 @@ npm run check:demos
 npm run check:session
 npm run check:progress
 npm run check:watch
+npm run check:exits
 npm run check:native
 npm run check:checks
 npm run check:atlas

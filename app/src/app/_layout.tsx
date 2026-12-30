@@ -10,6 +10,7 @@ import { DEMOS, TEST_DEMOS } from '@/data/seed/demos';
 import { useCueCleanup } from '@/features/watch/useCueCleanup';
 import { appVersion } from '@/lib/appInfo';
 import { reportError } from '@/lib/report';
+import { useExitReport } from '@/lib/useExitReport';
 import { useExpiredSaves } from '@/store/useSavedSessions';
 import { palette } from '@/theme/semantic';
 
@@ -39,6 +40,7 @@ if (__DEV__) {
 export default function RootLayout() {
   useExpiredSaves();
   useCueCleanup();
+  useExitReport();
   return (
     <SafeAreaProvider>
       <ThemeProvider value={theme}>

@@ -6,6 +6,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const WANTED = [
   { what: 'heart-rate sensors (modules/heart-rate-sensor)', module: 'expo.modules.heartratesensor.HeartRateSensorModule' },
+  { what: 'why the app ended last time (modules/app-exits)', module: 'expo.modules.appexits.AppExitsModule' },
   { what: 'cues on the watch (expo-notifications)', module: 'expo.modules.notifications.notifications.scheduling.NotificationScheduler' },
   { what: 'the dark style of questions (expo-system-ui)', module: 'expo.modules.systemui.SystemUIModule' },
 ];
@@ -24,6 +25,12 @@ if (!asked || !kotlin.includes(`Name("${asked}")`)) errors.push(`src asks for th
 // Every call and event of the contract (src/features/watch/sensorLink.ts, src/lib/heartRateSensor.ts) exists on the other side.
 for (const f of ['getState', 'startScan', 'stopScan', 'connectedDevices', 'connect', 'disconnect', 'turnOn']) if (!new RegExp(`Function\\("${f}"\\)`).test(kotlin)) errors.push(`${f}() is missing in Kotlin`);
 for (const e of ['onAdapter', 'onFound', 'onScanFailed', 'onLink', 'onReading']) if (kotlin.split(`"${e}"`).length < 3) errors.push(`the event ${e} isn't declared or never sent`);
+
+// The exit reports (src/lib/useExitReport.ts) ask for the module and the call that modules/app-exits defines.
+const exitsKt = readFileSync('modules/app-exits/android/src/main/java/expo/modules/appexits/AppExitsModule.kt', 'utf8');
+const exitsAsked = readFileSync('src/lib/useExitReport.ts', 'utf8').match(/requireOptionalNativeModule<\w+>\('(\w+)'\)/)?.[1];
+if (!exitsAsked || !exitsKt.includes(`Name("${exitsAsked}")`)) errors.push(`src asks for the module "${exitsAsked}", which modules/app-exits doesn't define`);
+if (!/Function\("recentExits"\)/.test(exitsKt)) errors.push('recentExits() is missing in modules/app-exits');
 
 const { expo } = JSON.parse(readFileSync('app.json', 'utf8'));
 const icon = expo.plugins?.find((p) => Array.isArray(p) && p[0] === 'expo-notifications')?.[1]?.icon;
