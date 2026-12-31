@@ -16,6 +16,7 @@ export interface PersistedUser {
   checkHistory: Record<string, SavedCheck[]>;
   trackLevels: Record<string, TrackProgress>;
   levelHistory: Record<string, LevelEntry[]>;
+  weights: Record<string, number>;
 }
 
 const isLevel = (v: unknown): boolean => v === 1 || v === 2 || v === 3;
@@ -26,6 +27,7 @@ const isLevel = (v: unknown): boolean => v === 1 || v === 2 || v === 3;
  *   v1 → v2: sessions keep their fields (painBefore / painAfter / rpe / sets are optional) · checkHistory starts empty.
  *   v2 → v3: trackLevels starts empty (Train tab).
  *   v3 → v4: levelHistory starts from each track's current level, dated when it was last set.
+ *   v4 → v5: weights starts empty (dumbbell exercises).
  */
 export function migrateUserState(persisted: unknown, _fromVersion: number): PersistedUser {
   const p = (persisted && typeof persisted === 'object' ? persisted : {}) as Partial<Record<keyof PersistedUser, unknown>>;
@@ -53,5 +55,6 @@ export function migrateUserState(persisted: unknown, _fromVersion: number): Pers
     checkHistory: Object.fromEntries(Object.entries(rec<unknown>(p.checkHistory)).map(([k, v]) => [k, arr<SavedCheck>(v)])),
     trackLevels,
     levelHistory,
+    weights: Object.fromEntries(Object.entries(rec<unknown>(p.weights)).filter((e): e is [string, number] => typeof e[1] === 'number' && e[1] > 0)),
   };
 }

@@ -367,6 +367,7 @@ def session():
     time.sleep(1)
     fenix.set(on=True, bpm=97)
     seen = len(heard())
+    scroll_to("Start My Prehab")
     tap("Start My Prehab")
     check(sees("Leave the session", 30), "the session starts")
     first = until(lambda: posted(seen), 15)
@@ -583,7 +584,7 @@ def places():
     d.press("back")
     time.sleep(1)
     tap("Exercises")
-    check(sees("Strength · 87", 15) or sees("STRENGTH · 87", 5), "Exercises lists them all")
+    check(sees("Strength · 112", 15) or sees("STRENGTH · 112", 5), "Exercises lists them all")
     time.sleep(1)
     shot("exercises")
     check(skin((0, int(h * 0.35), w // 3, int(h * 0.85))) > 0.02, "each with its picture")
@@ -689,6 +690,110 @@ def one_exercise():
     tap("Train")
 
 
+def on_the_phone(until_text, most=30):
+    """Moves a session along with the buttons on the phone until something is on screen."""
+    for _ in range(most):
+        if named(until_text):
+            return True
+        button = named("Done, next step") or named("Skip the rest") or named("Skip this step")
+        if not button:
+            time.sleep(0.5)
+            continue
+        button.click()
+        time.sleep(0.5)
+    return bool(named(until_text))
+
+
+def hybrid():
+    """The Hybrid program: a level test, a superset with dumbbells, a circuit, and an explosive demo in 3D."""
+    w, h = d.window_size()
+    tap("Train")
+    tap("Hybrid: ")
+    check(sees("Take the level test of Push & Press", 10), "the first day starts with its test")
+    check(named("Day 4: Full Body & Engine"), "four training days")
+    time.sleep(1)
+    shot("hybrid")
+    tap("Take the level test of Push & Press")
+    check(sees("Level test", 10), "the test of the day")
+    el = scroll_to("10–20: level 2")
+    check(el, "with its three answers")
+    el.click()
+    check(sees("Your level: 2", 10), "the answer sets the level")
+    el = scroll_to("Superset · 3 rounds")
+    check(el, "supersets are marked")
+    shot("hybrid-day")
+    d.press("back")
+    d.press("back")
+    time.sleep(1)
+    check(named("Hybrid: ") and "Next · Push & Press" in named("Hybrid: ").info["contentDescription"], "Train says which day is next")
+    shot("hybrid-train")
+    tap("Start Push & Press")
+    check(sees("Leave the session", 30), "the day starts")
+    check(on_the_phone("Up next: Explosive Push-Up", 10), "after a warm-up comes the fast work")
+    tap("Skip the rest")
+    time.sleep(5)
+    shot("hybrid-power")
+    check(on_the_phone("Each dumbbell", 14), "then the first superset, with dumbbells")
+    for _ in range(4):
+        tap("Heavier")
+    check(sees("Weight: 8 kg each", 5), "the weight goes up by one at a time")
+    tap("Play the demonstration")
+    check(sees("Pause the demonstration", 60), "its demo plays")
+    time.sleep(8)
+    shot("hybrid-weight")
+    check(skin((0, int(h * 0.12), w, int(h * 0.55))) > 0.03, "a human lifts them")
+    tap("Done, next step")
+    check(sees("Up next: Decline Push-Up", 5), "its other exercise follows")
+    tap("Skip the rest")
+    check(sees("Set 1 of 3 · Superset 2 of 2", 5), "as the second half of the superset")
+    tap("Done, next step")
+    tap("Skip the rest")
+    check(sees("Weight: 8 kg each", 5), "back at the first one, the weight is still there")
+    d.press("back")
+    check(sees("Leave the session?", 10), "Back asks")
+    answer("Save & leave")
+    check(sees("Saved session", 10) or sees("SAVED SESSION", 3), "a day left in the middle waits on Train")
+    shot("hybrid-saved")
+    tap("Continue")
+    check(sees("Leave the session", 20) and sees("Set 2 of 3 · Superset 1 of 2", 10) and named("Weight: 8 kg each"), "and goes on at the same set, with the same weight")
+    d.press("back")
+    check(sees("Leave the session?", 10), "Back asks again")
+    answer("Discard")
+    time.sleep(1)
+    tap("Hybrid: ")
+    tap("Day 4: Full Body & Engine")
+    el = scroll_to("Start level 1 of Full Body")
+    check(el, "any day can be started")
+    el = scroll_to("Circuit · 3 rounds")
+    check(el, "the last one ends in a circuit")
+    shot("hybrid-circuit")
+    for _ in range(4):
+        if tabs_shown():
+            break
+        d.press("back")
+        time.sleep(1)
+    tap("Exercises")
+    tap("Search")
+    time.sleep(3)
+    shell("input text muscle-up")
+    check(sees("Bar Muscle-Up, ", 20), "the muscle-up is an exercise now")
+    d.press("back")
+    time.sleep(1)
+    tap("Bar Muscle-Up, ")
+    if sees("Play the demonstration", 10):
+        tap("Play the demonstration")
+    check(sees("Pause the demonstration", 60), "it plays")
+    for i in range(4):
+        time.sleep(1.7)
+        shot(f"muscle-up-{i + 1}")
+    for _ in range(4):
+        if tabs_shown():
+            break
+        d.press("back")
+        time.sleep(1)
+    tap("Train")
+
+
 def run(part, again=None):
     """One part of the test. If it can't go on, the rest still gets its chance, from a fresh start of the app."""
     say(f"── {part.__doc__}")
@@ -721,6 +826,7 @@ try:
     run(start)
     if run(places):
         run(one_exercise)
+    run(hybrid)
     run(buzz)
     if run(sensor):
         run(own_link)

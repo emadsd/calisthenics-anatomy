@@ -74,6 +74,21 @@ export const assessments: Assessment[] = [
     structureIds: ['mus_latissimus_dorsi', 'mus_biceps_brachii', 'mus_brachialis'],
   },
   {
+    id: 'as_burpees_2min',
+    name: '2-Minute Burpee Test',
+    purpose: 'How many burpees can you do in two minutes at a pace you can hold? Conditioning for circuits, long skill sessions and sport.',
+    equipment: [],
+    steps: [
+      'Warm up for 5 minutes first: march, squats, a few slow burpees. Set a timer for 2 minutes.',
+      'Every rep: feet back to a plank, chest to the floor, feet in, stand up and leave the floor with the arms overhead.',
+      'Rest whenever you need to; the clock keeps running. Count the full reps.',
+      'Knees or ankles don’t like jumping? Step the feet back and in, and skip the jump — and use the same version every time you test.',
+    ],
+    pass: 'More than 30 full reps.',
+    ifFail: 'Fewer than 30 → train the engine day from your level and retest in 4 weeks. Chest pain, dizziness or a breath that won’t settle → stop, and see a doctor before hard intervals.',
+    structureIds: ['mus_vastus_lateralis', 'mus_pectoralis_major', 'mus_rectus_abdominis', 'mus_gluteus_maximus'],
+  },
+  {
     id: 'as_sit_to_stand',
     name: 'Single-Leg Sit-to-Stand',
     purpose: 'Can one leg lower you to a chair and stand you back up? Single-leg strength and control — the pistol gate.',

@@ -62,7 +62,7 @@ calisthenics-anatomy/
 ├─ tools/human/               builds the demos' human body: src/demo/human/data.ts and nodes.ts (§6.1)
 ├─ tools/pictures/            draws the exercise pictures: assets/demos and components/exercise/pictures.ts (§6.2)
 ├─ assets/demos/              still/ (640 × 400, the player's framing) · thumb/ (396 × 297, closer) · keys.json
-├─ docs/screenshots/          renders of the real components (see §11)
+├─ docs/preview.webp          the app on Android 16 (screens of the device test, §11)
 └─ src/
    ├─ app/                    ── Expo Router: routes only ──
    │  ├─ _layout.tsx          root Stack, theme, dev-time content validation
@@ -117,7 +117,8 @@ calisthenics-anatomy/
    │  └─ gl/                  renderer.ts (WebGL 1: skinned human, primitives, floor, glow) · driver.ts (clock)
    ├─ data/
    │  ├─ index.ts · dataset.ts (CONTENT_VERSION 0.9.0, mergePacks) · repository.ts · validate.ts · strength.ts
-   │  ├─ train.ts             Train tab: a track level's exercises, a kind's ~40-minute combined session, retest date (pure)
+   │  ├─ train.ts             Train tab: a track level's exercises, a kind's ~40-minute combined session, the Hybrid day
+   │  │                       that is next, retest date (pure)
    │  ├─ check.ts             guided check: question walk, scoring with reasons, driver verdicts, plan (pure)
    │  └─ seed/
    │     ├─ anatomy3d/        muscles.ts (forms) · markers.ts (TrP anchors) · zones.ts (zone volumes)
@@ -128,12 +129,13 @@ calisthenics-anatomy/
    │     ├─ complete/         jaw & scalp, deep neck, breathing & deep core, hand, pelvic floor, deep hip, deep calf, foot
    │     ├─ strength/         15 strengthening drills + notes for muscles that aren't a strength target
    │     ├─ checks/           guided check: 10 movement questions, 4 non-muscle sources, 11 self-tests
-   │     ├─ train/            Train tab: 22 tracks (3 levels, 3–5 drills each); exercises.ts · upper.ts · lower.ts ·
-   │     │                    mobility.ts · shoulder.ts (89 drills); 12 level tests
+   │     ├─ train/            Train tab: tracks.ts (22 tracks, 3 levels, 3–5 drills each) · hybridTracks.ts (the four Hybrid
+   │     │                    days); exercises.ts · upper.ts · lower.ts · mobility.ts · shoulder.ts · hybrid.ts (114
+   │     │                    drills); 13 level tests
    │     ├─ sports/           anconeus, plantaris, intercostals, serratus posterior sup./inf., splenius cervicis,
    │     │                    thumb extensors (APL & EPB), subclavius, palmaris longus
-   │     └─ demos/            one DemoSpec per drill, by body area (train.ts, trainMore.ts, trainShoulder.ts: the Train drills); checks.ts: one per
-   │                          movement question and self-test
+   │     └─ demos/            one DemoSpec per drill, by body area (train.ts, trainMore.ts, trainShoulder.ts, hybrid.ts: the
+   │                          Train drills); checks.ts: one per movement question and self-test
    ├─ features/
    │  ├─ train/               TrainScreen (continue, programs, routines, skills) · ProgramScreen (a kind's tracks)
    │  │                       · TrackScreen (level test, levels) · trainUi (level dots, rows, pictures of each kind)
@@ -146,6 +148,7 @@ calisthenics-anatomy/
    │  ├─ session/             buildSession (pure: dosage → steps) · SessionScreen (player) · savedSession (pure: leave
    │  │                       and continue) · SavedSessions (the Continue cards on Train)
    │  │                       · sourceTitle (what a session's source is called) · labels (pure: how steps are named)
+   │  │                       · weights (pure: the dumbbells there are, what was lifted last time, when to go heavier)
    │  ├─ watch/               cues (pure: what the watch is told, and when) · notifications (cues as notifications, and
    │  │                       their buttons) · heart (pure: messages, curve, rest rule) · sensorLink (pure: finding and
    │  │                       keeping one sensor) · sensor (that, on the real Bluetooth) · WatchPanel · WatchScreen (and
@@ -294,11 +297,22 @@ Key decisions (unchanged from milestone 1 unless marked **new**):
   flag, and may `answer` a self-test that is the same movement. A `Condition` is a non-muscle source (cuff tendon, AC
   joint, lower neck, stiff shoulder) with advice, when to see a clinician and, if needed, `assessFirst`. Every kinetic
   link lists its own most specific self-test **first** (the check uses the first; shared tests only break ties).
-- **New — Train tracks** (`seed/train/`): a `TrainingTrack` (`tr_…`, kind `flexibility` · `isometric` ·
+- **New — Train tracks** (`seed/train/`): a `TrainingTrack` (`tr_…`, kind `hybrid` · `flexibility` · `isometric` ·
   `strength`) has a level test (an `Assessment` plus a question with exactly one answer per level), three
   `TrackLevel`s (name, goal, `RoutineEntry` exercises with optional dose overrides, when to move up), the skills it
   builds toward and a retest interval. `validate:data` checks references, levels 1–3 in order, one answer per level,
   no exercise twice in a level, and warns when a level's exercise loads none of the track's structures.
+- **New — training days** (`seed/train/hybridTracks.ts`): the tracks of kind `hybrid` are days that take turns instead
+  of running together. Their `RoutineEntry`s carry a `block` letter: neighbours with the same one are done in turns —
+  two are a superset, three or more a circuit — and a letter that starts with W only warms up. Every entry of a day has
+  one, no letter comes back after another, and a block never mixes mobility and strength (sessions sort by category);
+  `validate:data` checks all three. The program is this app's own. How a day is put together — weights with bodyweight
+  strength and conditioning, few exercises for 3 sets of 8–15, power first, the core in every session, 30-second
+  stations — follows what hybrid-training coaches say about their own training in public; no coach's plan, name or
+  footage is used.
+- **New — how a dose is done:** `HoldDosage.moving` is timed work instead of a hold (30 s of burpees). On a strength
+  exercise, `weight` (`each` of a pair, or `one`) makes sessions ask for the dumbbell, and `style` (`power` ·
+  `conditioning`) marks what is done fast: it has its own label and is never offered as a rebuilding drill (§7.1).
 - **Mode A ranking:** `score = 100·[any essential] + Σ(essential 10 | spillover 4) × (common 1 | occasional 0.6) + 1·[full coverage]`.
 - **New — 3D geometry is anchors, authored for the body's right side.** A `SurfaceAnchor` is
   `{ seg, s, deg, depth? }`: segment of the mannequin, position along it (0 → 1), angle around it (0 front ·
@@ -439,6 +453,18 @@ imported before three.
   the skin at that place, the elbow on the side `elbow` names, the forearm turned as far as a forearm turns, and the
   arm round the trunk instead of through it. `shoulderWay` swings the elbow forward when the shoulder would have to go
   farther behind the chest than one can.
+- **Off the floor:** `air` on a key is a jump: the body is that many centimetres above its support there, and gets there
+  and back on a real arc — nothing but gravity between the key before (take-off) and after (landing). `lift` does the same for the first group of the first
+  `balance` alone (the hands in an explosive push-up). Nothing rests on anything at such a key; what takes off lets go
+  within its first 2.5 cm instead of halfway.
+- **Changing support:** `pin` on a key says what stays in place on the way into it (a burpee: the hands while the feet
+  jump back, the toes for the push-up, the feet for the jump). Every move starts from where the one before left the
+  body. If what is pinned rests on the floor at both ends of the move it also carries the body, so a foot that swings
+  past gives way instead of lifting everything (`Moment.pin.bears`), and a hand or foot that hardly moves between two keys is held on its spot
+  for that move (`Clip.stays`) — what `Clip.spots` does for demos that rest on the same things all along.
+- **Dumbbells:** `heavy` ones have hexagonal heads (three boxes each) and can stand on the floor, named by `id` in
+  `support` or `balance` (the renegade row's plank stands on two of them). `goblet` is one dumbbell in both hands,
+  hanging from its top head or level from palm to palm.
 - **Planted palms:** fingers point forward in planks, push-ups and handstands. In angles that is `PALM_DOWN`
   (`rot −35, pron 140`, `poses.ts`): turning the palm down is mostly the forearm's work, some of it the shoulder's.
 - **The drawn figure is plain SVG** (shown where there is no 3D): spheres, tapered capsules (two circles + outer tangents) and ellipsoids project
@@ -481,9 +507,11 @@ imported before three.
 - **Check demos:** `demos/checks.ts` holds one demo per movement question and self-test (`demoFor(id)` looks in
   both maps); a test that is the same movement as a drill reuses the drill's demo with the test's own cues.
 - **QA:** `check:demos` measures the *drawn* body — the skin, bent as the phone bends it — over the whole loop of every
-  demo: how deep it is in the floor, a ball, a roller, a bench or a wall, or how far it floats above one; whether what
+  demo: how deep it is in the floor, a ball, a roller, a bench or a wall, or how far it floats above one (a jump's height taken
+  off); a bar or dumbbell inside the trunk, the head or a leg; whether what
   is planted stays put and which way its fingers point; hands inside the trunk or the head; how far behind the chest an
-  arm points and a wrist bends; the speed of every part and jolts from one frame to the next; missing focus, over-long
+  arm points and a wrist bends; the speed of every part and jolts from one frame to the next (power and conditioning
+  drills have limits of their own, `FAST`); a jump that stops in the air; missing focus, over-long
   cues, arrows and ghosts on keys the demo doesn't have; pictures that are missing or out of date. Limits are in
   `LIMIT` (warning, error), the few exercises that are meant to go past one are named beside it. `npm run demo:sheets`
   draws contact sheets of the key poses.
@@ -538,6 +566,16 @@ minutes and 3.2 MB.
   between release spots and 15 s to get ready between drills. Ranges resolve to their lower bound — the minimum
   effective dose — and the player offers **+15 s**. Repeated short holds (e.g. 6 × 3 s lift-offs) become a
   hold/relax cycle with a rep counter.
+- **In turns.** Neighbours with the same `block` are done a set of each at a time (`blocksOf`), an exercise with fewer
+  sets dropping out. A superset gives 15 s to change over and rests after its second exercise; a circuit rests after
+  every station (`restSec`, at least 10 s), and the rest also comes before the next block. So each exercise's dose keeps
+  the rest it needs when it is done alone, from its page or in a routine. Each step knows its place (`turn`) and counts rounds instead of sets in a circuit: *Set 2 of 3 ·
+  Superset 1 of 2*, *Round 2 of 3 · Station 4 of 5* (`labels.ts`). Plans without blocks are built exactly as before.
+- **Weights** (`weights.ts`, pure): an exercise with `weight` shows *Each dumbbell − 12 kg +*, stepping through the
+  weights dumbbells come in. The choice is kept per exercise (`weights` in the store), so the next set and the next
+  session start from it, and every logged set carries it (`LoggedSet.kg`). Under the reps stands what was done the
+  last time; when all of it reached the top of the target with one weight, the next dumbbell up is suggested
+  (`readyFor`) — never set by itself.
 - `SessionScreen` shows the demo (mirrored for left-side sets) in **one** `ExerciseDemo` for the whole session: it
   switches exercise and side in place (working position, own camera, autoplay as on mount), so the 3D view and its
   GL context live from the first step to the last instead of being rebuilt at every exercise and side switch. It
@@ -589,12 +627,17 @@ minutes and 3.2 MB.
   every track gets at least one), each exercise once (first dose wins); the program's page says how many more wait
   inside the tracks. Both go through the check rules like any other source. Starting a level other than your own makes it your
   level by hand (`setTrackLevel(…, fromTest: false)` — the retest clock keeps the last test date). `check:session`
-  builds all 66 levels and each kind's combined session.
+  builds all 78 levels and each kind's combined session.
+- **Hybrid days** (`daysFor`): the next one is the day trained longest ago, one never trained first, in the order of the
+  program — so any number of sessions a week works, and doing a day out of turn does too. A session counts once half of
+  its sets were done. A day runs as its own track (`tr_hyb_…`); there is no `tk_hybrid`. The page counts the sessions
+  of the last seven days, and on a day that was trained already it says to wait.
 
 ### 7.1 Strengthen
 
 - `strengthPlan(muscle)` (`src/data/strength.ts`): the muscle's stability drills, those that list it as their
-  main target first, at most three; for the 14 muscles that aren't a strength target (jaw, scalp, pec minor, TFL,
+  main target first and those that need dumbbells last, at most three — without jumps, explosive pulls and conditioning,
+  since this is also what the guided check rebuilds a sore muscle with; for the 14 muscles that aren't a strength target (jaw, scalp, pec minor, TFL,
   suboccipitals, posterior serratus…) a note from `seed/strength/notes.ts` and the drills to do instead.
   `validate:data` requires a drill or a note for every muscle.
 - It is the muscle page's *Strengthen* tab: **Start** opens `/session/st_<muscleId>`, each drill its own page, then the
@@ -612,8 +655,10 @@ minutes and 3.2 MB.
   for the graphs: they are worked out from the log on the phone.
 - **One point per training day** and exercise: the best set, or the whole day. A set of repeated holds counts as its
   time under tension (6 × 3 s = 18 s). Skipped sets never count; release work isn't graphed (time on a ball isn't
-  something to improve). An exercise whose dose changed between reps and seconds keeps to its latest measure — two
-  measures never share an axis. Right and left are two lines only when they differ.
+  something to improve), and neither is work against the clock (`moving`: 30 s of burpees is always 30 s). An exercise
+  whose dose changed between reps and seconds keeps to its latest measure — two
+  measures never share an axis. Sets with a dumbbell make a third one: the heaviest weight of the day, and one tap away the
+  most reps done with it. Right and left are two lines only when they differ.
 - **Pain** takes the first number before and the last one after training each day; the sentence under the graph is the
   average change over the sessions that have both. A chip per source keeps different pains apart.
 - **Levels** step from test to test (filled dot) or to a level picked by hand (outlined), on one time axis for every
@@ -716,7 +761,7 @@ Nothing is installed on the watch. A Connect IQ app could do more, but needs its
 | Data | Where | Why |
 |---|---|---|
 | Content + 3D scene | Bundled TS modules → in-memory indexes; scene unpacked once per session | Instant, offline, type-checked. |
-| User data (favourites, recent, routines, finished sessions with their sets, pain and RPE, check answers + up to 10 earlier checks per subject, Train level per track, now and over time) | Zustand + `persist` → AsyncStorage | Persists **IDs only** (and each session's name, since routines get renamed and deleted); a check stores its answers and is re-scored on read. **Version 4** — `src/store/migrate.ts` brings any earlier state up (never throws; malformed parts become empty defaults; v1 sessions keep their fields, `checkHistory` starts empty; v3 adds `trackLevels` — `{ level, updatedAt, testedAt? }` per track, entries with a level outside 1–3 are dropped; v4 adds `levelHistory`, started from each track's current level). |
+| User data (favourites, recent, routines, finished sessions with their sets, weights, pain and RPE, check answers + up to 10 earlier checks per subject, Train level per track, now and over time) | Zustand + `persist` → AsyncStorage | Persists **IDs only** (and each session's name, since routines get renamed and deleted); a check stores its answers and is re-scored on read. **Version 5** — `src/store/migrate.ts` brings any earlier state up (never throws; malformed parts become empty defaults; v1 sessions keep their fields, `checkHistory` starts empty; v3 adds `trackLevels` — `{ level, updatedAt, testedAt? }` per track, entries with a level outside 1–3 are dropped; v4 adds `levelHistory`, started from each track's current level; v5 adds `weights`, the dumbbell last used per exercise). |
 | Sessions left before the end (one per source, offered for 7 days, then logged) | A second small Zustand store, `src/store/useSavedSessions.ts` → its own AsyncStorage key | Written after every step, so it stays apart from the main store: cheap to write, and nothing here can touch routines, levels or history. |
 | Watch settings (buzz on or off, the chosen sensor, the limit for rests) | `src/store/useWatchSettings.ts` → its own AsyncStorage key | They belong to this phone and its watch, not to the training. |
 | UI state (mode, selection, x-ray, camera) | Component state; camera in refs (60 fps without React renders) | Screen-local. |
@@ -765,14 +810,14 @@ tap a driver for "Possible cause n of N" · mechanism · evidence · self-test �
 |---|---|
 | GitHub Actions (`.github/workflows/ci.yml` in the repo) | on every push to `app/`: builds the app from the kit with `setup.sh` (the same steps as the EAS build) and runs every check below |
 | Crash reporting | `expo-observe`: release builds send uncaught JS errors and native crashes to Expo Observe on their own; `src/lib/report.ts` adds handled ones (the root error screen, a 3D view that couldn't start). Off in Expo Go and the web preview |
-| Build numbers | EAS gives every build the next number (`appVersionSource: remote` + `autoIncrement` in `eas.json`). Crash reports carry it (`appBuildNumber`), and `src/lib/appInfo.ts` shows it on the About page and on the error screen: crash → build number → the build on expo.dev → its commit. The version (1.3.0) is set in the repo's `app/app.json` |
+| Build numbers | EAS gives every build the next number (`appVersionSource: remote` + `autoIncrement` in `eas.json`). Crash reports carry it (`appBuildNumber`), and `src/lib/appInfo.ts` shows it on the About page and on the error screen: crash → build number → the build on expo.dev → its commit. The version (1.4.0) is set in the repo's `app/app.json` |
 | `npm run typecheck` | strict TypeScript, `noUncheckedIndexedAccess`: the app, then the scripts and tools (Node types) |
 | `npm run validate:data` | IDs, references, TrP/zone/skill/routine/Train-track rules (as before) **+** every anchor is on a real segment and in range, every structure has a model, every zone has volumes, every structure meshes, every trigger-point X lands on its own muscle, the shipped scene and any imported atlas are not stale, every muscle has a strengthening drill or note, and the check's movement questions and conditions reference real zones, structures, flags and tests (weights −3…3) |
 | `npm run build:scene` | regenerates `src/anatomy3d/generated/scene.ts` (run after editing any 3D data) |
 | `npm run check:3d` | pack round-trip (≤ 0.006 cm, identical triangles), picking smoke test, every zone heats the body, timings |
 | `npm run check:demos` | every drill, self-test and movement question has a demo and up-to-date pictures; the drawn body over the whole loop of each: floor, props, planted parts and their fingers, hands and trunk, joint ranges, speed and jolts; cues ≤ 52 chars, arrows and ghosts on real keys (§6) |
-| `npm run check:session` | every drill alone, every skill routine, every muscle's Strengthen session, every Train level (plus each kind's combined session) and every exercise alone from every plan it is in: right step count per side/set/spot, rests only between work, sane timers and length; each left at every step and continued; edited routines, expired and malformed saves; check rules; v1 → v3 migration |
-| `npm run check:progress` | history: own keys, order, limits, the fullest history under 1.35 MB; graphs: calendar days and ranges in six time zones over two years, best / total / sides, skipped and release sets left out, pain, levels; axes: at most five clean ticks from zero; every session source has a name; v3 → v4 migration |
+| `npm run check:session` | every drill alone, every skill routine, every muscle's Strengthen session, every Train level (plus each kind's combined session) and every exercise alone from every plan it is in: right step count per side/set/spot, rests only between work, sane timers and length; each left at every step and continued; supersets and circuits step by step, whose turn it is among the Hybrid days, when to go heavier; edited routines, expired and malformed saves; check rules; v1 → v3 migration |
+| `npm run check:progress` | history: own keys, order, limits, the fullest history under 1.35 MB; graphs: calendar days and ranges in six time zones over two years, best / total / sides, weights with their reps, skipped, release and timed-work sets left out, pain, levels; axes: at most five clean ticks from zero; every session source has a name; v3 → v5 migration |
 | `npm run check:watch` | every heart-rate message (contact, one or two bytes, cut short); curves over 1–400 minutes, also in two parts; in every session the app can build, hands free: every set announced once and in order, its *Done* button up while it runs, a buzz whenever a timer ends, one buzz in short rests and two in long ones; the sensor connection through some thirty situations on a clock of its own |
 | `npm run check:native` | the heart-rate module and expo-notifications are linked into the Android build, every call and event `src` uses exists in the Kotlin code, the notification icon is there |
 | `npm run check:checks` | the guided check lands where scripted answers should (source, drivers, plan, stops, assess-first); every structure and zone runs to a result, no question twice, ≤ 16 questions, plans ≤ 25 min |
@@ -794,8 +839,8 @@ yet). What was checked:
    (tap on the abdomen in Explore → rectus abdominis selected). three.js itself could not be executed offline —
    `threeScene.ts` is a thin layer (meshes, materials, camera) but test it first on device.
 5. **Icons:** all Ionicons names checked against the real glyph set.
-6. **Demos & sessions:** `check:demos` (186 exercises + 45 tests, the drawn body over every loop) and `check:session`
-   (526 sessions) pass; every demo's key poses were reviewed as contact sheets, and the moments the measurements pointed
+6. **Demos & sessions:** `check:demos` (211 exercises + 46 tests, the drawn body over every loop) and `check:session`
+   (588 sessions) pass; every demo's key poses were reviewed as contact sheets, and the moments the measurements pointed
    at, frame by frame. `check:demos` was itself tested by putting the old sideways palms back: it fails. A phone-size
    browser test (harness not shipped) opens every kind of page, searches, plays an exercise (it animates; a tap pauses
    it), runs a whole guided session (countdown, pause, Done, rests, mirrored left side, completion; its demo turns with
@@ -809,7 +854,10 @@ yet). What was checked:
    a session, then ✓ / ✕ on the Chain tab — and starts a check from a body-map pain area.
 8. **Train:** the browser test opens a track, answers its level test (level saved, store v4), switches levels,
    starts a level (it becomes your level, the test date kept), runs *Today's session*, lists the Isometric tracks
-   and finds the tracks on a skill's page; v1 data migrates to v4 with empty Train levels.
+   and finds the tracks on a skill's page; v1 data migrates with empty Train levels. A test of its own goes through the
+   Hybrid program: the four level tests, a whole day step by step against the plan (43 steps: supersets, weights, timed work),
+   the history and the graphs it leaves, whose turn it is afterwards, the suggestion to go heavier the next time, and a circuit.
+   Sessions without blocks were compared with the version before: all 369 are identical.
 9. **Progress:** `check:progress` passes, and was itself tested by breaking the code in 27 small ways (each one is
    caught). The browser test lets a hold go early, finishes a session early, logs, expires and replaces saved sessions,
    then reads every graph over 200 days of made-up training: taps, slides, scrolls over a graph, opens and deletes a
@@ -843,7 +891,7 @@ protocols and red flags. Everything is positioned as education, not diagnosis.
    budget per device class; optionally ship both bodies behind a setting.
 3. **Labels in 3D:** tap-and-hold for a floating name tag; search → fly-to.
 4. **Watch:** a Connect IQ app (start and log a session from the wrist), sleep and recovery from Health Connect.
-5. **Sessions:** optional voice/sound cues, and progression suggestions from logged sessions — e.g. offer the next
-   Train level when the logged reps and holds reach the level's top dose.
+5. **Sessions:** optional voice/sound cues, and more progression from logged sessions — dumbbells already say when to go
+   heavier; offer the next Train level when the logged reps and holds reach the level's top dose.
 6. **Backup:** export and import of the history — it lives on one phone only.
 7. **Tests:** Jest for repository, validator and `src/anatomy3d` (pure TS); Maestro for the flows on the 3D body.

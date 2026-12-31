@@ -15,6 +15,7 @@ import {
   formatDay,
   formatHours,
   formatMoment,
+  formatPoint,
   formatTime,
   formatValue,
   heartCurve,
@@ -29,6 +30,7 @@ import {
   setsDone,
   sidesDiffer,
   tickFormat,
+  totalMeasure,
   totals,
 } from '../src/features/progress/progress';
 import { levelContext, oneExerciseSession } from '../src/features/exercise/context';
@@ -81,7 +83,9 @@ same([formatDay(now, now), formatDay(new Date(2025, 0, 3).getTime(), now), forma
 same(setValue({ exerciseId: hold, n: 1, holdSec: 45 }), { measure: 'hold', value: 45 }, 'a hold is its seconds');
 same(setValue({ exerciseId: hold, n: 1, holdSec: 3, reps: 6 }), { measure: 'hold', value: 18 }, 'repeated holds add up');
 same(setValue({ exerciseId: reps, n: 1, reps: 8 }), { measure: 'reps', value: 8 }, 'reps are reps');
-for (const set of [{ holdSec: 20, skipped: true }, { reps: 8, skipped: true }, { skipped: true }, { holdSec: 0 }, { holdSec: 3, reps: 0 }, { reps: 0 }, {}]) check(setValue({ exerciseId: hold, n: 1, ...set }) === null, `${JSON.stringify(set)} counts as a result`);
+same(setValue({ exerciseId: reps, n: 1, reps: 8, kg: 12.5 }), { measure: 'weight', value: 12.5 }, 'with a dumbbell, its weight');
+for (const set of [{ holdSec: 20, skipped: true }, { reps: 8, kg: 10, skipped: true }, { reps: 0, kg: 10 }, { holdSec: 30, moving: true }, { reps: 8, skipped: true }, { skipped: true }, { holdSec: 0 }, { holdSec: 3, reps: 0 }, { reps: 0 }, {}]) check(setValue({ exerciseId: hold, n: 1, ...set }) === null, `${JSON.stringify(set)} counts as a result`);
+same([formatValue('weight', 12.5), describeSets([{ exerciseId: reps, n: 1, reps: 10, kg: 12 }, { exerciseId: reps, n: 2, reps: 10, kg: 12 }]), describeSets([{ exerciseId: reps, n: 1, reps: 10, kg: 12 }, { exerciseId: reps, n: 2, reps: 8, kg: 14 }, { exerciseId: reps, n: 3, reps: 8 }, { exerciseId: reps, n: 4, skipped: true }]), describeSets([{ exerciseId: reps, n: 1, reps: 10, kg: 12.5 }])], ['12.5 kg', '2 × 10 reps · 12 kg', '10 × 12 kg, 8 × 14 kg, 8 reps', '10 reps · 12.5 kg'], 'weights in words');
 same([formatValue('hold', 45), formatValue('hold', 119), formatValue('hold', 125), formatValue('reps', 1), formatValue('reps', 8)], ['45 s', '119 s', '2:05 min', '1 rep', '8 reps'], 'values');
 same([formatTime(20), formatTime(2700), formatTime(3600), formatTime(12_000), formatTime(3599)], ['0 min', '45 min', '1 h', '3 h 20 min', '1 h'], 'times');
 same([formatHours(0), formatHours(2700), formatHours(3599), formatHours(3600), formatHours(12_600), formatHours(35_990), formatHours(44_700)], ['0 min', '45 min', '1 h', '1 h', '3.5 h', '10 h', '12 h'], 'hours');
@@ -107,6 +111,12 @@ same([tickFormat('hold', 60)(30), tickFormat('hold', 240)(60), tickFormat('hold'
   const changed = exerciseSeries([session(at(1), [{ exerciseId: hold, n: 1, holdSec: 20 }]), session(at(5), [{ exerciseId: hold, n: 1, reps: 8 }])], categoryOf);
   same(changed.map((s) => [s.measure, s.points.length]), [['hold', 1]], 'reps and seconds never share a line');
   same(exerciseSeries([], categoryOf), [], 'no sessions, no series');
+  // With dumbbells the line is the weight, and what comes with it are the reps done at the heaviest.
+  const lift = (n: number, count: number, kg?: number): LoggedSet => ({ exerciseId: reps, n, reps: count, ...(kg ? { kg } : {}) });
+  const lifted = exerciseSeries([session(at(0), [lift(1, 9, 14), lift(2, 10, 14), lift(3, 12, 12)]), session(at(4), [lift(1, 12, 12), lift(2, 11, 12), { ...lift(3, 20, 40), skipped: true }]), session(at(8), [lift(1, 15)])], categoryOf);
+  same(lifted.map((s) => [s.exerciseId, s.measure, s.points]), [[reps, 'weight', [{ day: dayStart(at(4)), best: 12, total: 12, sets: 2 }, { day: dayStart(at(0)), best: 14, total: 10, sets: 3 }]]], 'weights have a line of their own');
+  same([formatPoint('weight', lifted[0]!.points[1]!), formatPoint('reps', { day: 0, best: 8, total: 24, sets: 3 }), formatPoint('hold', { day: 0, best: 45, total: 90, sets: 2 }), totalMeasure('weight'), totalMeasure('hold')], ['14 kg × 10', '8 reps', '45 s', 'reps', 'hold'], 'a day in words');
+  same(exerciseSeries([session(at(0), [{ exerciseId: hold, n: 1, holdSec: 30, moving: true }, { exerciseId: reps, n: 1, reps: 6 }])], categoryOf).map((s) => s.exerciseId), [reps], 'work against the clock has no graph');
   same(totals(log), { sessions: 5, seconds: 3000, days: 4 }, 'totals');
   same(sessionsFrom(log, rangeStart('30', now)).length, 5, 'range keeps sessions inside it');
   check(sessionsFrom([session(at(29, 0, 0)), session(at(30, 23, 59))], rangeStart('30', now)).length === 1, '30 days is today and the 29 days before it');
@@ -259,7 +269,7 @@ function setsOf(s: SessionLog): number {
   console.log(`  Names: ${ids.length} session sources`);
 }
 
-// ── Migration v3 → v4 ───────────────────────────────────────────────────────────────────────
+// ── Migration v3 → v4 → v5 ──────────────────────────────────────────────────────────────────
 {
   const v3 = { sessions: [session(at(2), [{ exerciseId: hold, n: 1, holdSec: 30 }])], trackLevels: { tr_a: { level: 2, updatedAt: 9, testedAt: 9 }, tr_b: { level: 3, updatedAt: 12, testedAt: 4 }, tr_bad: { level: 9, updatedAt: 1 } } };
   const m = migrateUserState(v3, 3);
@@ -269,6 +279,7 @@ function setsOf(s: SessionLog): number {
   const m4 = migrateUserState(v4, 4);
   check(m4.levelHistory.tr_a?.length === 2 && m4.levelHistory.tr_b?.length === 1 && !m4.levelHistory.tr_c?.length, 'a stored history is kept, without malformed entries');
   same(migrateUserState(null, 0).levelHistory, {}, 'nothing stored: an empty history');
+  same([m4.weights, migrateUserState({ ...v4, weights: { ex_a: 12.5, ex_b: 0, ex_c: 'x', ex_d: null } }, 5).weights, migrateUserState({ weights: [1] }, 5).weights], [{}, { ex_a: 12.5 }, {}], 'v4 → v5: weights start empty, and only real ones are kept');
 }
 
 // ── Axes ────────────────────────────────────────────────────────────────────────────────────

@@ -17,6 +17,7 @@ import { Badge, EmptyState, Icon, IconButton } from '@/components/ui/primitives'
 import { TRACK_KINDS, anatomy, check, isCheckSubjectId, isTrackKind, strengthPlan, train, type TrackItem } from '@/data';
 import type { Exercise, ExerciseCategory } from '@/domain/schema';
 import { entryIn, readOneExercise } from '@/features/exercise/context';
+import { describeSets } from '@/features/progress/progress';
 import { WatchButton } from '@/features/watch/WatchButton';
 import { WatchSheet } from '@/features/watch/WatchScreen';
 import { announces, cueAt, finishedCue, leadCue, pausedCue, type Cue, type CueButton, type Moved } from '@/features/watch/cues';
@@ -31,7 +32,7 @@ import { useBackPress } from '@/lib/useBackPress';
 import { dropSession, keepSession, logSavedSession, savedSessionFor, useSavesReady } from '@/store/useSavedSessions';
 import { useUserStore, type LoggedSet } from '@/store/useUserStore';
 import { useWatchSettings } from '@/store/useWatchSettings';
-import { categoryLabel, categoryTone, palette, toneClass, toneHex } from '@/theme/semantic';
+import { categoryTone, exerciseLabel, palette, toneClass, toneHex } from '@/theme/semantic';
 import {
   applyCheckRules,
   buildSession,
@@ -47,8 +48,9 @@ import {
   type SessionStep,
   type WorkStep,
 } from './buildSession';
-import { REST_TITLE, workAt, workLabel } from './labels';
+import { REST_TITLE, turnLabel, workAt, workLabel } from './labels';
 import { fromSaved, placeIn, toSaved, type SavedSession, type SessionProgress } from './savedSession';
+import { formatWeight, heavier, lastSets, lighter, readyFor } from './weights';
 
 interface Source {
   title: string;
@@ -81,7 +83,7 @@ function withRules(title: string, items: SessionItem[], planSubjectId?: string):
   return { title, items: ruled.items, changes: ruled.changes };
 }
 
-const asItem = ({ exercise, dosage }: TrackItem): SessionItem => ({ exercise, dosage });
+const asItem = ({ exercise, dosage, block }: TrackItem): SessionItem => ({ exercise, dosage, ...(block !== undefined ? { block } : {}) });
 
 function useSource(id: string): Source | null {
   const routine = useUserStore((s) => s.routines.find((r) => r.id === id));
@@ -134,11 +136,12 @@ function useSource(id: string): Source | null {
     if (id.startsWith('tk_')) {
       // Every track of one kind the trainee has a level for, as one session.
       const kind = id.slice(3);
-      if (!isTrackKind(kind)) return null;
+      const info = TRACK_KINDS.find((k) => k.kind === kind);
+      // Training days run one at a time, each as its own track.
+      if (!isTrackKind(kind) || !info || info.days) return null;
       const { plans, items } = train.kindPlan(kind, useUserStore.getState().trackLevels);
       if (!items.length) return null;
-      const label = TRACK_KINDS.find((k) => k.kind === kind)?.label ?? 'Train';
-      return withRules(`${label} · ${plans.length} track${plans.length === 1 ? '' : 's'}`, orderItems(items.map(asItem)));
+      return withRules(`${info.label} · ${plans.length} track${plans.length === 1 ? '' : 's'}`, orderItems(items.map(asItem)));
     }
     if (!routine) return null;
     const items = routine.items
@@ -155,11 +158,15 @@ function useSource(id: string): Source | null {
 
 /** A hold let go before this (s) wasn't one. */
 const MIN_HOLD = 3;
+/** Rests this long (s) inside a superset or circuit may wait for the heart rate; shorter ones are part of its pace. */
+const FULL_REST = 45;
 
 /** Time-limited steps end by themselves; rep steps wait for "Done". */
 const timedLength = (s: SessionStep): number | null => (s.kind === 'work' && s.mode === 'reps' ? null : stepSeconds(s));
 
 const toneOf = (c: ExerciseCategory) => categoryTone[c] as 'pain' | 'mob' | 'stab';
+/** Done with dumbbells: each one of a pair, or the only one. */
+const loadOf = (e: Exercise): 'each' | 'one' | undefined => (e.category === 'stability' ? e.weight : undefined);
 const nameOf = (w: WorkStep): string => anatomy.exercise(w.exerciseId)?.name ?? 'Next exercise';
 
 export default function SessionScreen() {
@@ -262,6 +269,10 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
   const insets = useSafeAreaInsets();
   const logSession = useUserStore((s) => s.logSession);
   const annotateSession = useUserStore((s) => s.annotateSession);
+  const setWeight = useUserStore((s) => s.setWeight);
+  const weights = useUserStore((s) => s.weights);
+  /** The sessions before this one. */
+  const [history] = useState(() => useUserStore.getState().sessions);
   const restUnder = useWatchSettings((s) => s.restUnder);
   useSensorConnection();
   const [, force] = useState(0);
@@ -329,12 +340,16 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
       if (how === 'skip') entry.skipped = true;
       else entry.reps = done?.reps ?? lo(s.reps);
       if (done?.rir !== undefined) entry.rir = done.rir;
+      const exercise = anatomy.exercise(s.exerciseId);
+      const kg = exercise && loadOf(exercise) ? useUserStore.getState().weights[s.exerciseId] : undefined;
+      if (kg !== undefined && !entry.skipped) entry.kg = kg;
     } else if (s.mode === 'cycle') {
       entry.reps = how === 'auto' ? s.reps : Math.min(s.reps, Math.floor(held / (s.hold + s.relax)));
       entry.holdSec = s.hold;
       if (how === 'skip' || !entry.reps) entry.skipped = true;
     } else {
       entry.holdSec = how === 'auto' ? s.seconds + st.extra : Math.min(held, s.seconds + st.extra);
+      if (s.moving) entry.moving = true;
       if (how === 'skip' || entry.holdSec < MIN_HOLD) entry.skipped = true;
     }
     st.logged.set(st.index, entry);
@@ -452,7 +467,8 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
       if (len !== null) {
         let remaining = len + st.extra - (Date.now() - st.stepStart) / 1000;
         // Rests between sets and exercises can wait for the heart rate: held just before the 3-2-1, then let go once.
-        if (s.kind === 'rest' && (s.reason === 'set' || s.reason === 'exercise') && remaining <= HOLD_AT && st.hold !== 'over') {
+        const mayWait = s.kind === 'rest' && (s.reason === 'set' || s.reason === 'exercise' || (s.reason === 'turn' && s.seconds >= FULL_REST));
+        if (mayWait && remaining <= HOLD_AT && st.hold !== 'over') {
           if (restGoesOn(bpm, useWatchSettings.getState().restUnder, st.extra)) {
             st.hold = 'on';
             st.extra += HOLD_AT - remaining;
@@ -617,9 +633,11 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
               </Text>
             </View>
           ) : null}
-          <Text className="text-center text-xs leading-4 text-fg-faint">
-            Re-test a stiff or sore spot now — the change right after release is the best sign you worked the right place.
-          </Text>
+          {source.items.some((i) => i.exercise.category === 'release') ? (
+            <Text className="text-center text-xs leading-4 text-fg-faint">
+              Re-test a stiff or sore spot now — the change right after release is the best sign you worked the right place.
+            </Text>
+          ) : null}
           <ScoreRow
             label="Pain now (0–10)"
             from={0}
@@ -673,6 +691,11 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
   const workIndex = steps.slice(0, st.index + 1).filter((s) => s.kind === 'work').length;
   const nextWork = step.kind === 'rest' ? (steps.slice(st.index + 1).find((s) => s.kind === 'work') as WorkStep | undefined) : undefined;
   const tone = toneOf(exercise.category);
+  const load = loadOf(exercise);
+  const kg = load ? weights[exercise.id] : undefined;
+  // What to beat: the same exercise the last time it was trained.
+  const before = step.kind === 'work' && step.mode === 'reps' && exercise.category === 'stability' ? lastSets(history, exercise.id) : [];
+  const ready = step.kind === 'work' && step.mode === 'reps' && load ? readyFor(before, step.reps, step.of) : undefined;
   // A hold let go early: "Done at 14 s" logs the time really held (skipping it would leave it out of the graphs).
   const heldReps = step.kind === 'work' && step.mode === 'cycle' ? Math.min(step.reps, Math.floor(elapsed / (step.hold + step.relax))) : 0;
   const early =
@@ -742,13 +765,13 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
           <View className="gap-1">
             <Text className="text-xs font-bold uppercase tracking-[1px] text-fg-faint">{REST_TITLE[step.reason]}</Text>
             <Text className="text-xl font-bold text-fg">Up next: {exercise.name}</Text>
-            {nextWork ? <Text className="text-sm text-fg-muted">{workLabel(nextWork)}</Text> : null}
+            {nextWork ? <Text className="text-sm text-fg-muted">{[workLabel(nextWork), kg !== undefined ? formatWeight(kg, load) : null].filter(Boolean).join(' · ')}</Text> : null}
           </View>
         ) : (
           <View className="gap-1">
             <View className="flex-row flex-wrap items-center gap-1.5">
-              <Badge label={categoryLabel[exercise.category]} tone={tone} />
-              <Text className="text-xs font-semibold text-fg-muted">{workLabel(step)}</Text>
+              <Badge label={exerciseLabel(exercise)} tone={tone} />
+              <Text className="text-xs font-semibold text-fg-muted">{[workLabel(step), turnLabel(step)].filter(Boolean).join(' · ')}</Text>
             </View>
             <Text className="text-xl font-bold text-fg">{exercise.name}</Text>
             <Text className="text-xs text-fg-faint">{formatDosage(source.items[step.item]?.dosage ?? exercise.dosage, exercise.category === 'release' ? exercise.technique : undefined)}</Text>
@@ -777,6 +800,11 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
           waitingFor={st.hold === 'on' ? restUnder : null}
           count={count}
           onCount={(c) => setCounted({ ...c, at: st.index })}
+          load={load}
+          kg={kg}
+          onWeight={(v) => setWeight(exercise.id, v)}
+          lastTime={before.length ? `Last time: ${describeSets(before.filter((s) => s.side !== 'left'))}` : null}
+          goUp={ready !== undefined && (kg ?? 0) < ready ? ready : null}
         />
 
         {total !== null && step.kind === 'work' ? (
@@ -906,6 +934,11 @@ function StepPanel({
   waitingFor,
   count: { reps, rir },
   onCount,
+  load,
+  kg,
+  onWeight,
+  lastTime,
+  goUp,
 }: {
   step: SessionStep;
   elapsed: number;
@@ -918,6 +951,13 @@ function StepPanel({
   waitingFor: number | null;
   count: Count;
   onCount: (count: Count) => void;
+  /** Done with dumbbells: each one of a pair, or the only one — and how heavy, once the trainee has said so. */
+  load: 'each' | 'one' | undefined;
+  kg: number | undefined;
+  onWeight: (kg: number | undefined) => void;
+  /** What was done the last time, and the heavier dumbbell it earned. */
+  lastTime: string | null;
+  goUp: number | null;
 }) {
   const bar = (fraction: number, color: string) => (
     <View className="h-2 w-full overflow-hidden rounded-full bg-ink-700">
@@ -946,21 +986,35 @@ function StepPanel({
   if (step.kind === 'work' && step.mode === 'reps') {
     return (
       <View className="items-center gap-3 rounded-2xl border border-ink-700 bg-ink-900 p-4">
-        <Text className="text-xs font-bold uppercase tracking-[1px] text-fg-faint">{step.unit === 'set' ? 'Reps' : 'Reps on this spot'}</Text>
+        <Text className="text-xs font-bold uppercase tracking-[1px] text-fg-faint">{step.category === 'release' ? 'Reps on this spot' : 'Reps'}</Text>
         <Text className={cx('text-5xl font-bold tabular-nums', toneClass[tone].text)}>{formatAmount(step.reps)}</Text>
         {step.tempo ? <Text className="text-xs text-fg-muted">Tempo · {step.tempo}</Text> : null}
-        <View className="flex-row items-center gap-3">
-          <Text className="text-xs text-fg-faint">Done</Text>
-          <Pressable onPress={() => onCount({ reps: Math.max(0, reps - 1), rir })} accessibilityRole="button" accessibilityLabel="One rep fewer" hitSlop={6} className="h-8 w-8 items-center justify-center rounded-full border border-ink-600 active:opacity-70">
-            <Icon name="remove" size={16} color={palette.fg.DEFAULT} />
-          </Pressable>
-          <Text accessibilityLabel={`${reps} reps done`} className="w-8 text-center text-lg font-bold tabular-nums text-fg">
-            {reps}
-          </Text>
-          <Pressable onPress={() => onCount({ reps: reps + 1, rir })} accessibilityRole="button" accessibilityLabel="One rep more" hitSlop={6} className="h-8 w-8 items-center justify-center rounded-full border border-ink-600 active:opacity-70">
-            <Icon name="add" size={16} color={palette.fg.DEFAULT} />
-          </Pressable>
+        <View className="flex-row flex-wrap items-center justify-center gap-x-6 gap-y-3">
+          <Stepper
+            label="Done"
+            above={!!load}
+            value={String(reps)}
+            says={`${reps} reps done`}
+            fewer={{ says: 'One rep fewer', onPress: () => onCount({ reps: Math.max(0, reps - 1), rir }) }}
+            more={{ says: 'One rep more', onPress: () => onCount({ reps: reps + 1, rir }) }}
+          />
+          {load ? (
+            <Stepper
+              label={load === 'each' ? 'Each dumbbell' : 'Dumbbell'}
+              above
+              value={kg === undefined ? '– kg' : formatWeight(kg)}
+              says={kg === undefined ? 'No weight logged' : `Weight: ${formatWeight(kg, load)}`}
+              fewer={{ says: 'Lighter', onPress: () => onWeight(lighter(kg)) }}
+              more={{ says: 'Heavier', onPress: () => onWeight(heavier(kg)) }}
+            />
+          ) : null}
         </View>
+        {lastTime ? (
+          <Text className="text-center text-xs leading-4 text-fg-faint">
+            {lastTime}
+            {goUp !== null ? <Text className="font-semibold text-mob"> · time for {formatWeight(goUp)}</Text> : null}
+          </Text>
+        ) : null}
         {askRir ? (
           <ScoreRow label="Reps left in the tank (RIR)" from={0} to={5} value={rir} onPick={(v) => onCount({ reps, rir: v })} compact lastLabel="5+" />
         ) : null}
@@ -987,13 +1041,48 @@ function StepPanel({
   if (remaining !== null && total !== null) {
     return (
       <View className="items-center gap-2 rounded-2xl border border-ink-700 bg-ink-900 p-4" accessible accessibilityLabel={`${Math.ceil(remaining)} seconds left`}>
-        <Text className="text-xs font-bold uppercase tracking-[1px] text-fg-faint">{step.kind === 'work' && step.unit !== 'set' ? 'Hold the pressure' : 'Hold'}</Text>
+        <Text className="text-xs font-bold uppercase tracking-[1px] text-fg-faint">{step.kind !== 'work' ? '' : step.category === 'release' ? 'Hold the pressure' : step.mode === 'timer' && step.moving ? 'Keep going' : 'Hold'}</Text>
         <Text className={cx('text-5xl font-bold tabular-nums', toneClass[tone].text)}>{formatClock(remaining)}</Text>
         {bar(elapsed / total, toneHex[tone])}
       </View>
     );
   }
   return null;
+}
+
+/** − value +, with its name beside it, or `above` when two of them stand next to each other. */
+function Stepper({
+  label,
+  above,
+  value,
+  says,
+  fewer,
+  more,
+}: {
+  label: string;
+  above: boolean;
+  value: string;
+  says: string;
+  fewer: { says: string; onPress: () => void };
+  more: { says: string; onPress: () => void };
+}) {
+  const button = (icon: 'add' | 'remove', { says: name, onPress }: { says: string; onPress: () => void }) => (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={name} hitSlop={6} className="h-8 w-8 items-center justify-center rounded-full border border-ink-600 active:opacity-70">
+      <Icon name={icon} size={16} color={palette.fg.DEFAULT} />
+    </Pressable>
+  );
+  return (
+    <View className={above ? 'items-center gap-1.5' : 'flex-row items-center gap-3'}>
+      <Text className="text-xs text-fg-faint">{label}</Text>
+      <View className="flex-row items-center gap-3">
+        {button('remove', fewer)}
+        <Text accessibilityLabel={says} className={cx('text-center text-lg font-bold tabular-nums text-fg', label === 'Done' ? 'w-8' : 'min-w-[64px]')}>
+          {value}
+        </Text>
+        {button('add', more)}
+      </View>
+    </View>
+  );
 }
 
 function RestingBpm() {

@@ -6,7 +6,7 @@
  *   focus (indigo)      → the structure currently being explored
  * NativeWind needs complete class strings at build time, so every class lives in a lookup table.
  */
-import type { DeficitState, EvidenceLevel, ExerciseCategory, Urgency } from '@/domain/schema';
+import type { DeficitState, EvidenceLevel, Exercise, ExerciseCategory, Urgency } from '@/domain/schema';
 import palette from './palette.json';
 
 export type Tone = 'pain' | 'stab' | 'mob' | 'focus' | 'caution' | 'emergency' | 'neutral';
@@ -78,6 +78,9 @@ export const categoryLabel: Record<ExerciseCategory, string> = {
   active_mobility: 'Mobility',
   stability: 'Strength',
 };
+/** What kind of work an exercise is, in one word: its category, or how it's done when that says more. */
+export const exerciseLabel = (e: Exercise): string =>
+  e.category === 'stability' && e.style ? { power: 'Power', conditioning: 'Conditioning' }[e.style] : categoryLabel[e.category];
 
 export const urgencyTone: Record<Urgency, Tone> = { emergency: 'emergency', urgent: 'caution', soon: 'neutral' };
 export const urgencyLabel: Record<Urgency, string> = {

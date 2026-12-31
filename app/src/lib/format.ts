@@ -5,7 +5,7 @@ export const formatAmount = (amount: Amount): string =>
 
 const isOne = (amount: Amount): boolean => amount === 1 || (typeof amount !== 'number' && amount.min === 1 && amount.max === 1);
 
-/** "2–3 spots × 60–90 s · each side", "3 × 12–15 · each side", "2–3 × 6–8 × 3–5 s holds" */
+/** "2–3 spots × 60–90 s · each side", "3 × 12–15 · each side", "2–3 × 6–8 × 3–5 s hold", "3 × 30 s work" */
 export function formatDosage(dosage: Dosage, technique?: ReleaseTechnique): string {
   const side = dosage.perSide ? ' · each side' : '';
   switch (dosage.kind) {
@@ -24,7 +24,7 @@ export function formatDosage(dosage: Dosage, technique?: ReleaseTechnique): stri
       return `${formatAmount(dosage.sets)} × ${formatAmount(dosage.reps)}${side}`;
     case 'hold': {
       const reps = dosage.reps !== undefined ? ` × ${formatAmount(dosage.reps)}` : '';
-      return `${formatAmount(dosage.sets)}${reps} × ${formatAmount(dosage.holdSec)} s hold${side}`;
+      return `${formatAmount(dosage.sets)}${reps} × ${formatAmount(dosage.holdSec)} s ${dosage.moving ? 'work' : 'hold'}${side}`;
     }
   }
 }

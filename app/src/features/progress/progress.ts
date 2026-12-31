@@ -49,12 +49,14 @@ export function formatMoment(ms: number, now: number): string {
 
 // ─── Values ─────────────────────────────────────────────────────────────────────────────
 
-/** hold = seconds held · reps = repetitions */
-export type Measure = 'hold' | 'reps';
+/** hold = seconds held · reps = repetitions · weight = kilos of a dumbbell, with the reps done with it */
+export type Measure = 'hold' | 'reps' | 'weight';
 
-/** What a set achieved: seconds held (short repeated holds add up), or reps. Null when skipped or empty. */
+/** What a set achieved: a weight, seconds held (short repeated holds add up), or reps. Null when skipped or empty,
+ *  and for work against the clock: 30 s of burpees is always 30 s. */
 export function setValue(set: LoggedSet): { measure: Measure; value: number } | null {
-  if (set.skipped) return null;
+  if (set.skipped || set.moving) return null;
+  if (set.kg && set.reps) return { measure: 'weight', value: set.kg };
   const measure: Measure = set.holdSec !== undefined ? 'hold' : 'reps';
   const value = set.holdSec !== undefined ? set.holdSec * (set.reps ?? 1) : (set.reps ?? 0);
   return value > 0 ? { measure, value } : null;
@@ -62,8 +64,9 @@ export function setValue(set: LoggedSet): { measure: Measure; value: number } | 
 
 const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
-/** "45 s", "2:30 min", "8 reps" */
+/** "45 s", "2:30 min", "8 reps", "12.5 kg" */
 export function formatValue(measure: Measure, value: number): string {
+  if (measure === 'weight') return `${value} kg`;
   if (measure === 'reps') return `${value} rep${value === 1 ? '' : 's'}`;
   return value < 120 ? `${value} s` : `${clock(value)} min`;
 }
@@ -93,9 +96,15 @@ export interface DayPoint {
   best: number;
   right?: number;
   left?: number;
+  /** All sets together — with a weight: the most reps of a set with the heaviest one. */
   total: number;
   sets: number;
 }
+
+/** A day in words: "45 s", "8 reps", "12 kg × 10". */
+export const formatPoint = (measure: Measure, p: DayPoint): string => (measure === 'weight' ? `${formatValue(measure, p.best)} × ${p.total}` : formatValue(measure, p.best));
+/** What `total` is called and measured in. */
+export const totalMeasure = (measure: Measure): Measure => (measure === 'weight' ? 'reps' : measure);
 
 export interface ExerciseSeries {
   exerciseId: ExerciseId;
@@ -125,12 +134,13 @@ export function exerciseSeries(sessions: readonly SessionLog[], categoryOf: (id:
       if (!p) {
         p = { day, best: 0, total: 0, sets: 0 };
         days.set(key, p);
-        const own = series.get(set.exerciseId) ?? { hold: [], reps: [] };
+        const own = series.get(set.exerciseId) ?? { hold: [], reps: [], weight: [] };
         own[v.measure].push(p);
         series.set(set.exerciseId, own);
       }
+      if (v.measure === 'weight') p.total = v.value > p.best ? (set.reps ?? 0) : v.value === p.best ? Math.max(p.total, set.reps ?? 0) : p.total;
+      else p.total += v.value;
       p.best = Math.max(p.best, v.value);
-      p.total += v.value;
       p.sets += 1;
       if (set.side) p[set.side] = Math.max(p[set.side] ?? 0, v.value);
     }
@@ -259,10 +269,14 @@ export interface ExerciseResult {
   rir: number[];
 }
 
-/** "3 × 30 s" · "30, 30, 45 s" · "2 × (6 × 3 s)" · "8, 8, 6 reps" */
+/** "3 × 30 s" · "30, 30, 45 s" · "2 × (6 × 3 s)" · "8, 8, 6 reps" · "3 × 10 reps · 12 kg" · "10 × 12 kg, 8 × 14 kg" */
 export function describeSets(sets: readonly LoggedSet[]): string {
   const done = sets.filter((s) => !s.skipped);
   if (!done.length) return 'skipped';
+  const weights = new Set(done.map((s) => s.kg));
+  if (weights.size > 1) return done.map((s) => (s.kg ? `${s.reps ?? 0} × ${s.kg} kg` : describeSets([s]))).join(', ');
+  const [kg] = weights;
+  if (kg) return `${describeSets(done.map(({ kg: _, ...s }) => s))} · ${kg} kg`;
   const cycles = done.every((s) => s.holdSec !== undefined && s.reps !== undefined);
   const labels = done.map((s) => (cycles ? `${s.reps} × ${s.holdSec} s` : String(s.holdSec ?? s.reps ?? 0)));
   const unit = cycles ? '' : done[0]?.holdSec !== undefined ? ' s' : ' reps';

@@ -42,6 +42,8 @@ export const DEMO_COLORS = {
   line: '#05070B',
   prop: '#D8C299',
   metal: '#8E9AAE',
+  iron: '#4A5568',
+  ironTop: '#5F6C82',
   towel: '#B9C3A2',
   band: '#E9B965',
   benchTop: '#344157',
@@ -250,6 +252,7 @@ function primItem(cam: Cam, pr: Prim, fill: string, sw: number, shade: boolean):
 const PROP_FILL: Record<string, string> = {
   prop: DEMO_COLORS.prop,
   metal: DEMO_COLORS.metal,
+  iron: DEMO_COLORS.iron,
   towel: DEMO_COLORS.towel,
   band: DEMO_COLORS.band,
   bench: DEMO_COLORS.benchSide,
@@ -283,7 +286,7 @@ function boxFaces(cam: Cam, s: Extract<PropShape, { k: 'box' }>, sw: number): Dr
     const facing = dot(f.n, cam.d);
     if (facing <= 0.02) continue;
     const top = f.n[1] > 0.7;
-    const fill = isWall ? DEMO_COLORS.wall : top ? DEMO_COLORS.benchTop : DEMO_COLORS.benchSide;
+    const fill = isWall ? DEMO_COLORS.wall : s.tone === 'iron' ? (top ? DEMO_COLORS.ironTop : DEMO_COLORS.iron) : top ? DEMO_COLORS.benchTop : DEMO_COLORS.benchSide;
     out.push({ d: polyPath(f.pts.map((p) => proj(cam, p))), fill, stroke: isWall ? DEMO_COLORS.wallEdge : '#3B4A5F', sw: sw * 0.8 });
   }
   return out;
@@ -757,6 +760,7 @@ export function frameView(clip: Clip, aspect: number, cv?: CamView, only?: numbe
         for (const s of p.shapes) {
           if (s.k === 'sph') primBounds(cam, { k: 'sph', part: 'chest', c: s.c, r: s.r }, acc);
           if (s.k === 'cap' && p.spec.kind !== 'bar') primBounds(cam, { k: 'cap', part: 'chest', a: s.a, ra: s.r, b: s.b, rb: s.r }, acc);
+          if (s.k === 'box' && s.tone === 'iron') primBounds(cam, { k: 'sph', part: 'chest', c: s.c, r: s.half[1] }, acc);
         }
   });
   for (const a of smp.arrows) primBounds(cam, { k: 'sph', part: 'chest', c: a, r: 2 }, acc);

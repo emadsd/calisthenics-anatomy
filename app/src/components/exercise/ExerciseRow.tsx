@@ -5,7 +5,7 @@ import type { Dosage, Exercise } from '@/domain/schema';
 import { cx } from '@/lib/cx';
 import { formatDosage } from '@/lib/format';
 import { openExercise, type ExerciseContext } from '@/lib/navigation';
-import { categoryLabel, categoryTone, palette, toneClass } from '@/theme/semantic';
+import { categoryTone, exerciseLabel, palette, toneClass } from '@/theme/semantic';
 import { Icon } from '../ui/primitives';
 import { DemoThumb } from './DemoPicture';
 
@@ -34,7 +34,7 @@ export function ExerciseRow({
       <Pressable
         onPress={() => openExercise(exercise.id, from)}
         accessibilityRole="button"
-        accessibilityLabel={`${exercise.name}, ${categoryLabel[exercise.category].toLowerCase()}, ${dose}`}
+        accessibilityLabel={`${exercise.name}, ${exerciseLabel(exercise).toLowerCase()}, ${dose}`}
         className="flex-1 flex-row items-center gap-3 p-2 active:opacity-70"
       >
         <DemoThumb id={exercise.id} />
@@ -43,7 +43,7 @@ export function ExerciseRow({
             {exercise.name}
           </Text>
           <Text numberOfLines={2} className="text-xs leading-4 text-fg-muted">
-            {kind ? <Text className={cx('font-semibold', toneClass[categoryTone[exercise.category]].text)}>{categoryLabel[exercise.category]} · </Text> : null}
+            {kind ? <Text className={cx('font-semibold', toneClass[categoryTone[exercise.category]].text)}>{exerciseLabel(exercise)} · </Text> : null}
             {dose}
           </Text>
           {note ? (

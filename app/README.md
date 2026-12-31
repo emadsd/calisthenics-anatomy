@@ -1,27 +1,41 @@
-# Calisthenics Anatomy 1.3 — four clear tabs, a picture of every exercise, and demos that hold up to a close look
+# Calisthenics Anatomy 1.4 — Hybrid: weights, calisthenics and conditioning in four training days
 
 Trigger points, referred pain, kinetic chains, strengthening and skill prehab for calisthenics athletes, on an
 interactive 3D body covering head to ankle. A guided check now works out **which** of the possible causes is yours —
 movements with demonstrations, pressing the trigger points, a self-test for every driver — and builds a plan from
-what tested positive. **Train** has graded flexibility, isometric and strength tracks: a one-minute self-test puts you at
+what tested positive. **Train** has a hybrid program — four training days of dumbbells, bodyweight strength and
+conditioning that take turns — and graded flexibility, isometric and strength tracks: a short self-test puts you at
 level 1–3 and the level decides the exercises. Every drill and test is animated — in 3D, by a real human
 body — any plan plays set by set, with cues and a Done button **on your watch** and your heart rate along the way,
 **Progress** graphs what it adds up to, and the 3D body map can be swapped for the Z-Anatomy atlas.
 Expo · TypeScript · Expo Router · NativeWind v4 · three.js on expo-gl · react-native-svg · Zustand (offline-first).
 
-![Preview](docs/screenshots/preview-grid.png)
+![Train, Exercises, an exercise, the 3D body, a muscle and a session, on Android 16](docs/preview.webp)
 
-## What's new in 1.3 — tidied up, and the demos corrected
+## What's new in 1.4 — the Hybrid program
 
 | | Deliverable | Where |
 |---|---|---|
-| Four tabs | **Train** (what to do now: a session to continue, today's session of each program, your routines, the skills) · **Exercises** (all 186 with pictures, by kind and body part, and the one search) · **Body** (the 3D body) · **Progress**. It was five, with skills, tracks and routines spread over three of them | `src/app/`, `src/features/train/`, `src/features/library/` |
+| Hybrid | **Four training days that take turns**: *Push & Press*, *Pull & Muscle-Up*, *Legs & Jumps*, *Full Body & Engine* — each with a level test and three levels, 20–35 minutes. The day trained longest ago is always next, so three sessions a week work as well as five. Every day goes from a warm-up over the fast work, while the muscles are fresh, to supersets of a dumbbell and a bodyweight exercise, and ends with the core or a circuit against the clock | `src/data/seed/train/hybridTracks.ts`, `src/data/train.ts` (`daysFor`) |
+| Exercises | **25 new ones with demos**: explosive and clapping push-ups, high pull-ups, the knee-drive swing, **the bar muscle-up**, straight-bar dips, jump squats and lunges · with dumbbells: floor press, standing press, row, curl, goblet squat, Romanian deadlift, reverse lunge, thruster, clean & press, renegade row, twist, suitcase march · burpees (and a version without a jump), mountain climbers, high knees, shoulder taps. And a **2-minute burpee test** | `src/data/seed/train/hybrid.ts`, `src/data/seed/demos/hybrid.ts` |
+| Supersets and circuits | The player does exercises **in turns**, a set of each, and says which one is next: *Set 2 of 3 · Superset 1 of 2*, *Round 2 of 3 · Station 4 of 5*. Work against the clock says *Keep going*, on the watch as well | `src/features/session/buildSession.ts`, `labels.ts` |
+| Weights | Choose your dumbbell once: **the session remembers it**, says what you did the last time, and **when it's time for a heavier one** (every set at the top of the target). Progress graphs weight and reps | `src/features/session/weights.ts`, `src/features/progress/` |
+| Demo engine | Bodies can **jump** (a real arc: fast off the floor, slow at the top), take their hands off the floor, and change what they stand on in the middle of a move; hexagonal dumbbells that can carry a plank | `src/demo/types.ts` (`air`, `lift`, `Key.pin`), `src/demo/solve.ts` |
+| Safety | Jumps, explosive pulls and conditioning are never offered as a drill for a weak or sore muscle, and the rules from your checks apply to every session here too | `src/data/strength.ts`, `applyCheckRules` |
+| Saved data | Store **version 5** keeps the dumbbell of each exercise (older data migrates, nothing lost) | `src/store/useUserStore.ts`, `src/store/migrate.ts` |
+
+## Version 1.3 — tidied up, and the demos corrected
+
+| | Deliverable | Where |
+|---|---|---|
+| Four tabs | **Train** (what to do now: a session to continue, today's session of each program, your routines, the skills) · **Exercises** (all of them with pictures, by kind and body part, and the one search) · **Body** (the 3D body) · **Progress**. It was five, with skills, tracks and routines spread over three of them | `src/app/`, `src/features/train/`, `src/features/library/` |
 | A page for each thing | Programs, tracks, skills, routines and **every exercise** have a page of their own instead of long lists of cards that unfold: demo, dose, *Start*, how to do it, the muscles it works. Opened from a plan, an exercise shows the dose it has there, and can be done on its own | `src/features/exercise/`, `src/features/skills/`, `src/features/routines/` |
 | Muscle page | Four parts — **Pain · Strengthen · Chain · Anatomy** — right under the 3D card | `src/features/structure-detail/` |
 | Pictures | **Every exercise and test has a picture** of the same human body that demonstrates it: in lists, and in the player until the 3D view is up (the grey drawn figure only shows on a phone without 3D) | `assets/demos/`, `tools/pictures/` |
 | Demos corrected | **All 231 re-checked on the drawn body and rebuilt where they were wrong**: in planks, push-ups and handstands the fingers point forward (they pointed sideways), hands hold the bar the right way, massaging hands lie on the skin instead of going through the shoulder, nobody sinks into the floor, the bench or the roller, and nothing jumps between positions. Shoulders keep their shape with the arm overhead | `src/demo/`, `src/data/seed/demos/` |
 | Session player | *Done*, pause and skip stay at the bottom of the screen, always in reach | `src/features/session/SessionScreen.tsx` |
 | Getting around | Going from a muscle to the 3D body and back no longer opens a second copy of the whole app underneath | `src/lib/navigation.ts` |
+| On the phone | Pages no longer run under the clock when they scroll, and Android's own question boxes are dark like the app | `src/app/_layout.tsx`, `expo-system-ui` |
 
 ## Version 1.2 — your watch in the session
 
@@ -87,8 +101,8 @@ Milestone 4 added the realistic look, the Strengthen card, 15 strengthening dril
 3 the animated demos and the set-by-set player.
 
 Totals: **89 structures** (84 muscles + spine, hip, ankle, wrist), 110 trigger points, 58 pain zones, 42 kinetic
-links (40 with a self-test), 186 drills with demos, 35 self-tests and 10 movement questions with demos, 4 non-muscle
-sources, 21 red flags, 5 skills, 22 Train tracks (66 levels).
+links (40 with a self-test), 211 drills with demos, 36 self-tests and 10 movement questions with demos, 4 non-muscle
+sources, 21 red flags, 5 skills, 26 Train tracks (78 levels), 4 of them the days of the Hybrid program.
 
 Architecture, the 3D pipeline, the demo engine, the guided check and the atlas import:
 [`ARCHITECTURE.md`](ARCHITECTURE.md). Importing Z-Anatomy step by step: [`tools/atlas/README.md`](tools/atlas/README.md).

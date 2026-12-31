@@ -1,6 +1,6 @@
 /**
- * Train — the first tab: what to do now. A session left before its end, today's session of each program
- * (flexibility, isometric, strength), your own routines and the skills. Everything else is a page deeper.
+ * Train — the first tab: what to do now. A session left before its end, the next session of each program
+ * (hybrid, flexibility, isometric, strength), your own routines and the skills. Everything else is a page deeper.
  */
 import { useMemo } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -35,9 +35,9 @@ export default function TrainScreen() {
         <View>
           <SectionLabel>Programs</SectionLabel>
           <View className="gap-2">
-            {TRACK_KINDS.map(({ kind, label }) => (
-              <ProgramRow key={kind} kind={kind} label={label} />
-            ))}
+            {TRACK_KINDS.map(({ kind, label, days }) =>
+              days ? <DaysRow key={kind} kind={kind} label={label} /> : <ProgramRow key={kind} kind={kind} label={label} />,
+            )}
           </View>
         </View>
 
@@ -97,25 +97,71 @@ function ProgramRow({ kind, label }: { kind: TrackKind; label: string }) {
   const levels = useUserStore((s) => s.trackLevels);
   const { plans, items } = useMemo(() => train.kindPlan(kind, levels), [kind, levels]);
   const total = anatomy.tracks(kind).length;
-  const minutes = plans.length ? minutesOf(items.map(({ exercise, dosage }) => ({ exercise, dosage }))) : null;
-  const status = minutes ? `Today · ${items.length} exercises · ${minutes}` : 'Start with a 1-minute level test';
+  const minutes = plans.length ? minutesOf(items) : null;
+  return (
+    <ProgramCard
+      kind={kind}
+      label={label}
+      status={minutes ? `Today · ${items.length} exercises · ${minutes}` : 'Start with a 1-minute level test'}
+      detail={plans.length ? `${plans.length} of ${total} tracks at your level` : `${total} tracks`}
+      start={minutes ? { label: `Start today’s ${label.toLowerCase()}, about ${minutes}`, onPress: () => startSession(`tk_${kind}`) } : undefined}
+    />
+  );
+}
+
+/** A program of training days that take turns: the next one. */
+function DaysRow({ kind, label }: { kind: TrackKind; label: string }) {
+  const levels = useUserStore((s) => s.trackLevels);
+  const sessions = useUserStore((s) => s.sessions);
+  const { days, next } = useMemo(() => train.days(kind, levels, sessions), [kind, levels, sessions]);
+  const plan = next?.plan;
+  const started = days.some((d) => d.plan);
+  const minutes = plan ? minutesOf(plan.items) : null;
+  return (
+    <ProgramCard
+      kind={kind}
+      label={label}
+      status={next && started ? `Next · ${next.track.name}` : 'Start with a short level test'}
+      lit={started}
+      detail={next && started ? `${minutes ?? 'Level test first'} · day ${days.indexOf(next) + 1} of ${days.length}` : `${days.length} days · dumbbells and a bar`}
+      start={plan ? { label: `Start ${plan.track.name}, about ${minutes}`, onPress: () => startSession(plan.track.id) } : undefined}
+    />
+  );
+}
+
+function ProgramCard({
+  kind,
+  label,
+  status,
+  lit = false,
+  detail,
+  start,
+}: {
+  kind: TrackKind;
+  label: string;
+  status: string;
+  /** Show the status as something to do, although there is nothing to start yet. */
+  lit?: boolean;
+  detail: string;
+  start?: { label: string; onPress: () => void };
+}) {
   return (
     <View className="flex-row items-center rounded-2xl border border-ink-700 bg-ink-900">
       <Pressable
         onPress={() => openProgram(kind)}
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${plans.length} of ${total} tracks at your level. ${status}`}
+        accessibilityLabel={`${label}: ${detail}. ${status}`}
         className="flex-1 flex-row items-center gap-3 p-2.5 active:opacity-70"
       >
         <DemoThumb id={KIND_PICTURE[kind]} width={96} />
         <View className="flex-1 gap-0.5">
           <Text className="text-lg font-bold text-fg">{label}</Text>
-          <Text className={cx('text-[13px] leading-5', minutes ? cx('font-semibold', toneClass[KIND_TONE[kind]].text) : 'text-fg-muted')}>{status}</Text>
-          <Text className="text-xs text-fg-faint">{plans.length ? `${plans.length} of ${total} tracks at your level` : `${total} tracks`}</Text>
+          <Text className={cx('text-[13px] leading-5', start || lit ? cx('font-semibold', toneClass[KIND_TONE[kind]].text) : 'text-fg-muted')}>{status}</Text>
+          <Text className="text-xs text-fg-faint">{detail}</Text>
         </View>
-        {minutes ? null : <Icon name="chevron-forward" size={18} color={palette.fg.faint} />}
+        {start ? null : <Icon name="chevron-forward" size={18} color={palette.fg.faint} />}
       </Pressable>
-      {minutes ? <PlayButton tone={KIND_TONE[kind]} label={`Start today’s ${label.toLowerCase()}, about ${minutes}`} onPress={() => startSession(`tk_${kind}`)} /> : null}
+      {start ? <PlayButton tone={KIND_TONE[kind]} {...start} /> : null}
     </View>
   );
 }

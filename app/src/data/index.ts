@@ -7,7 +7,7 @@ import { checkResult, driverVerdictsFor, walkCheck, type Answers, type CheckSubj
 import { dataset } from './dataset';
 import { createRepository } from './repository';
 import { strengthPlanFor } from './strength';
-import { kindPlanFor, trackPlanFor } from './train';
+import { daysFor, kindPlanFor, trackPlanFor } from './train';
 
 export { CONTENT_VERSION, dataset } from './dataset';
 export type { AnatomyRepository, ChainNode, KineticChain, ReferralSource, SearchHit, SkillInvolvement } from './repository';
@@ -19,13 +19,16 @@ export { validateStrength, type StrengthPlan } from './strength';
 /** Strengthening drills for a muscle, or why it isn't a strength target and what to train instead. */
 export const strengthPlan = (id: StructureId) => strengthPlanFor(anatomy, id);
 
-export { TRACK_KINDS, isTrackKind, retestDueAt, type TrackItem, type TrackPlan } from './train';
+export { TRACK_KINDS, isTrackKind, isWarmUp, retestDueAt, type TrackItem, type TrackPlan, type TrainingDay } from './train';
 /** Train tab over the bundled content — see src/data/train.ts. */
 export const train = {
   /** One level of a track. */
   plan: (trackId: string, level: TrackLevelNo) => trackPlanFor(anatomy, trackId, level),
   /** All tracks of a kind at the trainee's levels, as one session. */
   kindPlan: (kind: TrackKind, levels: Readonly<Record<string, { level: TrackLevelNo }>>) => kindPlanFor(anatomy, kind, levels),
+  /** The training days of the Hybrid program, and which one is next. */
+  days: (kind: TrackKind, levels: Readonly<Record<string, { level: TrackLevelNo }>>, sessions: Parameters<typeof daysFor>[3], now = Date.now()) =>
+    daysFor(anatomy, kind, levels, sessions, now),
 };
 
 export {

@@ -1,4 +1,4 @@
-/** Holds and reps over time: one row per exercise with its shape and latest value; a tap opens the graph. */
+/** Weights, holds and reps over time: one row per exercise with its shape and latest value; a tap opens the graph. */
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Legend, Sparkline, TimeChart, type ChartLine } from '@/components/charts/TimeChart';
@@ -9,9 +9,10 @@ import { cx } from '@/lib/cx';
 import { tapFeedback } from '@/lib/haptics';
 import type { SessionLog } from '@/store/useUserStore';
 import { categoryTone, palette, seriesHex, toneClass, toneHex } from '@/theme/semantic';
-import { exerciseSeries, formatDay, formatValue, sidesDiffer, tickFormat, type DayPoint, type ExerciseSeries, type Measure } from '../progress';
+import { exerciseSeries, formatDay, formatPoint, formatValue, sidesDiffer, tickFormat, totalMeasure, type DayPoint, type ExerciseSeries, type Measure } from '../progress';
 
 const GROUPS: readonly { measure: Measure; title: string }[] = [
+  { measure: 'weight', title: 'Weights' },
   { measure: 'hold', title: 'Holds' },
   { measure: 'reps', title: 'Reps' },
 ];
@@ -21,7 +22,7 @@ export function ExercisesTab({ sessions, earlier, now }: { sessions: readonly Se
   const series = useMemo(() => exerciseSeries(sessions, (id) => anatomy.exercise(id)?.category), [sessions]);
   // Until something is tapped, the graph at the top is open.
   const [open, setOpen] = useState<string | null | undefined>(undefined);
-  const openId = open === undefined ? (series.find((s) => s.measure === 'hold') ?? series[0])?.exerciseId : open;
+  const openId = open === undefined ? GROUPS.flatMap((g) => series.filter((s) => s.measure === g.measure))[0]?.exerciseId : open;
   if (!series.length)
     return (
       <EmptyState
@@ -30,7 +31,7 @@ export function ExercisesTab({ sessions, earlier, now }: { sessions: readonly Se
         body={
           earlier
             ? 'Choose a longer period above to see earlier training.'
-            : 'Finish a guided session and every exercise in it gets its own graph here. Ball and roller work isn’t graphed.'
+            : 'Finish a guided session and every exercise in it gets its own graph here. Ball and roller work and circuits aren’t graphed.'
         }
       />
     );
@@ -96,7 +97,7 @@ function ExerciseRow({ series, now, open, onToggle }: { series: ExerciseSeries; 
         onPress={onToggle}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${exercise.name}, latest ${formatValue(measure, last.best)}, ${points.length} training day${points.length === 1 ? '' : 's'}`}
+        accessibilityLabel={`${exercise.name}, latest ${formatPoint(measure, last)}, ${points.length} training day${points.length === 1 ? '' : 's'}`}
         className="flex-row items-center gap-3 p-3.5 active:opacity-80"
       >
         <View className={cx('h-2 w-2 rounded-full', toneClass[tone].solid)} />
@@ -111,7 +112,7 @@ function ExerciseRow({ series, now, open, onToggle }: { series: ExerciseSeries; 
         </View>
         {open || points.length < 2 ? null : <Sparkline values={points.map((p) => p.best)} color={toneHex[tone]} />}
         <View className="items-end" style={{ minWidth: 58 }}>
-          <Text className="text-[15px] font-bold text-fg">{formatValue(measure, last.best)}</Text>
+          <Text className="text-[15px] font-bold text-fg">{formatPoint(measure, last)}</Text>
           {points.length > 1 ? <Change by={change} /> : null}
         </View>
         <Icon name={open ? 'chevron-up' : 'chevron-down'} size={14} color={palette.fg.faint} />
@@ -132,8 +133,10 @@ function Change({ by }: { by: number }) {
 }
 
 function ExerciseChart({ series, name, color, now }: { series: ExerciseSeries; name: string; color: string; now: number }) {
-  const { points, measure } = series;
+  const { points } = series;
   const [total, setTotal] = useState(false);
+  const measure = total ? totalMeasure(series.measure) : series.measure;
+  const [bestLabel, totalLabel] = series.measure === 'weight' ? ['Weight', 'Reps'] : ['Best set', 'Whole day'];
   const twoSides = !total && sidesDiffer(points);
   const lines = useMemo<ChartLine[]>(() => {
     const line = (key: string, hex: string, value: (p: DayPoint) => number | undefined): ChartLine => ({
@@ -155,8 +158,8 @@ function ExerciseChart({ series, name, color, now }: { series: ExerciseSeries; n
   return (
     <View className="gap-3 border-t border-ink-700 p-3.5">
       <View className="flex-row items-center gap-2">
-        <Chip label="Best set" tone="focus" selected={!total} onPress={() => setTotal(false)} />
-        <Chip label="Whole day" tone="focus" selected={total} onPress={() => setTotal(true)} />
+        <Chip label={bestLabel as string} tone="focus" selected={!total} onPress={() => setTotal(false)} />
+        <Chip label={totalLabel as string} tone="focus" selected={total} onPress={() => setTotal(true)} />
         <View className="flex-1" />
         {twoSides ? <Legend items={[{ label: 'Right', color: seriesHex.right }, { label: 'Left', color: seriesHex.left }]} /> : null}
       </View>
@@ -170,11 +173,11 @@ function ExerciseChart({ series, name, color, now }: { series: ExerciseSeries; n
           const p = byDay.get(x) ?? last;
           const sides = twoSides && p.right !== undefined && p.left !== undefined;
           return {
-            value: total ? formatValue(measure, p.total) : sides ? `R ${p.right} · L ${p.left}${measure === 'hold' ? ' s' : ' reps'}` : formatValue(measure, p.best),
+            value: total ? formatValue(measure, p.total) : sides ? `R ${p.right} · L ${p.left}${{ hold: ' s', reps: ' reps', weight: ' kg' }[measure]}` : formatPoint(measure, p),
             detail: `${formatDay(p.day, now)} · ${p.sets} set${p.sets === 1 ? '' : 's'}`,
           };
         }}
-        accessibilityLabel={`${name}, ${total ? 'whole day' : 'best set'}: ${points.length} training days, from ${formatValue(measure, total ? first.total : first.best)} to ${formatValue(measure, total ? last.total : last.best)}`}
+        accessibilityLabel={`${name}, ${((total ? totalLabel : bestLabel) as string).toLowerCase()}: ${points.length} training days, from ${formatValue(measure, total ? first.total : first.best)} to ${formatValue(measure, total ? last.total : last.best)}`}
       />
       {points.length === 1 ? <Text className="text-xs text-fg-faint">One training day so far — the line starts with the next one.</Text> : null}
     </View>
