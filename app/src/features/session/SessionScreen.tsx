@@ -83,7 +83,7 @@ function withRules(title: string, items: SessionItem[], planSubjectId?: string):
   return { title, items: ruled.items, changes: ruled.changes };
 }
 
-const asItem = ({ exercise, dosage, block }: TrackItem): SessionItem => ({ exercise, dosage, ...(block !== undefined ? { block } : {}) });
+const asItem = ({ exercise, dosage, block, note }: TrackItem): SessionItem => ({ exercise, dosage, ...(block !== undefined ? { block } : {}), ...(note ? { note } : {}) });
 
 function useSource(id: string): Source | null {
   const routine = useUserStore((s) => s.routines.find((r) => r.id === id));
@@ -103,8 +103,8 @@ function useSource(id: string): Source | null {
       const one = readOneExercise(id);
       const exercise = anatomy.exercise(one.id);
       if (!exercise) return null;
-      const dosage = entryIn(one.context, one.id, useUserStore.getState().routines)?.dosage ?? exercise.dosage;
-      return withRules(exercise.name, [{ exercise, dosage }]);
+      const entry = entryIn(one.context, one.id, useUserStore.getState().routines);
+      return withRules(exercise.name, [{ exercise, dosage: entry?.dosage ?? exercise.dosage, ...(entry?.note ? { note: entry.note } : {}) }]);
     }
     if (id.startsWith('sk_')) {
       const skill = anatomy.skill(id as never);
@@ -113,7 +113,7 @@ function useSource(id: string): Source | null {
       const items = entries
         .map((e) => {
           const exercise = anatomy.exercise(e.exerciseId);
-          return exercise ? { exercise, dosage: e.dosage ?? exercise.dosage } : null;
+          return exercise ? { exercise, dosage: e.dosage ?? exercise.dosage, ...(e.note ? { note: e.note } : {}) } : null;
         })
         .filter((x): x is SessionItem => x !== null);
       return withRules(`${skill.name} prehab`, orderItems(items));
@@ -691,6 +691,9 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
   const workIndex = steps.slice(0, st.index + 1).filter((s) => s.kind === 'work').length;
   const nextWork = step.kind === 'rest' ? (steps.slice(st.index + 1).find((s) => s.kind === 'work') as WorkStep | undefined) : undefined;
   const tone = toneOf(exercise.category);
+  // The plan's own word on it, and how its reps are counted.
+  const planned = step.kind === 'work' ? source.items[step.item] : undefined;
+  const note = [planned?.note, planned && planned.dosage.kind !== 'release' ? planned.dosage.note : undefined].filter(Boolean).join(' ');
   const load = loadOf(exercise);
   const kg = load ? weights[exercise.id] : undefined;
   // What to beat: the same exercise the last time it was trained.
@@ -774,7 +777,8 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
               <Text className="text-xs font-semibold text-fg-muted">{[workLabel(step), turnLabel(step)].filter(Boolean).join(' · ')}</Text>
             </View>
             <Text className="text-xl font-bold text-fg">{exercise.name}</Text>
-            <Text className="text-xs text-fg-faint">{formatDosage(source.items[step.item]?.dosage ?? exercise.dosage, exercise.category === 'release' ? exercise.technique : undefined)}</Text>
+            <Text className="text-xs text-fg-faint">{formatDosage(planned?.dosage ?? exercise.dosage, exercise.category === 'release' ? exercise.technique : undefined)}</Text>
+            {note ? <Text className="text-xs italic leading-4 text-fg-muted">{note}</Text> : null}
           </View>
         )}
 

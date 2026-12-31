@@ -305,8 +305,8 @@ Key decisions (unchanged from milestone 1 unless marked **new**):
 - **New — training days** (`seed/train/hybridTracks.ts`): the tracks of kind `hybrid` are days that take turns instead
   of running together. Their `RoutineEntry`s carry a `block` letter: neighbours with the same one are done in turns —
   two are a superset, three or more a circuit — and a letter that starts with W only warms up. Every entry of a day has
-  one, no letter comes back after another, and a block never mixes mobility and strength (sessions sort by category);
-  `validate:data` checks all three. The program is this app's own. How a day is put together — weights with bodyweight
+  one, no letter comes back after another, and release work has none (sessions do it first); `validate:data` checks all
+  three. A session of such a day keeps the order on its page, warm-up first, where other plans sort by category. The program is this app's own. How a day is put together — weights with bodyweight
   strength and conditioning, few exercises for 3 sets of 8–15, power first, the core in every session, 30-second
   stations — follows what hybrid-training coaches say about their own training in public; no coach's plan, name or
   footage is used.
@@ -569,8 +569,10 @@ minutes and 3.2 MB.
 - **In turns.** Neighbours with the same `block` are done a set of each at a time (`blocksOf`), an exercise with fewer
   sets dropping out. A superset gives 15 s to change over and rests after its second exercise; a circuit rests after
   every station (`restSec`, at least 10 s), and the rest also comes before the next block. So each exercise's dose keeps
-  the rest it needs when it is done alone, from its page or in a routine. Each step knows its place (`turn`) and counts rounds instead of sets in a circuit: *Set 2 of 3 ·
-  Superset 1 of 2*, *Round 2 of 3 · Station 4 of 5* (`labels.ts`). Plans without blocks are built exactly as before.
+  the rest it needs when it is done alone, from its page or in a routine. Each step knows its place (`turn`) and counts
+  rounds instead of sets in a circuit: *Set 2 of 3 · Superset 1 of 2*, *Round 2 of 3 · Station 4 of 5* (`labels.ts`).
+  What a plan says about an exercise ("Easy: a brisk march is enough to get warm.") stands under its dose in the player
+  too. Plans without blocks are built exactly as before.
 - **Weights** (`weights.ts`, pure): an exercise with `weight` shows *Each dumbbell − 12 kg +*, stepping through the
   weights dumbbells come in. The choice is kept per exercise (`weights` in the store), so the next set and the next
   session start from it, and every logged set carries it (`LoggedSet.kg`). Under the reps stands what was done the

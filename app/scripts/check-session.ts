@@ -124,6 +124,9 @@ for (const s of dataset.structures) {
   const plan = strengthPlan(s.id);
   const drills = plan.drills.length ? plan.drills : plan.instead;
   if (!drills.length) continue;
+  check(drills.every((e) => !(e.category === 'stability' && e.style)), `st_${s.id}: a jump, an explosive pull or conditioning to rebuild a muscle with`);
+  const loaded = plan.drills.map((e) => e.category === 'stability' && !!e.weight);
+  check(!loaded.includes(true) || !loaded.slice(loaded.indexOf(true)).includes(false), `st_${s.id}: a drill that needs dumbbells comes before one that doesn't`);
   const items = orderItems(drills.map((exercise) => ({ exercise, dosage: exercise.dosage })));
   const steps = buildSession(items);
   verify(`st_${s.id}`, items, steps);
@@ -146,7 +149,7 @@ console.log(`  Strengthen: ${strengthSessions} muscles can start a session · lo
       if (!plan) continue;
       check(plan.items.length === lv.exercises.length, `${track.id} L${lv.level}: references a missing exercise`);
       const items = orderItems(plan.items);
-      check(track.kind !== 'hybrid' || items.every((x, i) => x === plan.items[i] || x.exercise.category !== 'stability' || plan.items[i]?.block?.startsWith('W')), `${track.id} L${lv.level}: the session changes the order of the plan`);
+      check(track.kind !== 'hybrid' || items.every((x, k) => x === plan.items[k]), `${track.id} L${lv.level}: the session changes the order on the page`);
       const steps = buildSession(items);
       verify(`${track.id} L${lv.level}`, items, steps);
       const minutes = sessionSeconds(steps) / 60;
@@ -215,6 +218,7 @@ console.log(`  Strengthen: ${strengthSessions} muscles can start a session · lo
   check(next([], {}).next?.track.id === order[0] && next([], {}).next?.plan === null, 'no level yet: the first day, without a plan');
   check(next([done(order[0]!, 1)]).next?.track.id === order[1], 'after day 1 comes day 2');
   check(next([done(order[3]!, 0), done(order[2]!, 2), done(order[0]!, 3), done(order[1]!, 5)]).next?.track.id === order[1], 'the one trained longest ago is next');
+  check(next([done(order[0]!, 1), done(order[1]!, 2), done(order[2]!, 3), done(order[3]!, 4), done(order[0]!, 9)]).next?.track.id === order[3], 'a day done twice counts from the last time');
   check(next([done(order[0]!, 1, 0.4)]).next?.track.id === order[0] && next([done(order[0]!, 1, 0.5)]).next?.track.id === order[1], 'a session left before half of it doesn’t count');
   const week = next([done(order[0]!, 1), done(order[1]!, 6.9), done(order[2]!, 7), done('tr_str_push', 1)]);
   check(week.recent === 2 && week.last === now - DAY && week.days[2]?.lastDone === now - 7 * DAY, 'seven days, and only this program’s days');
@@ -287,6 +291,23 @@ console.log(`  Strengthen: ${strengthSessions} muscles can start a session · lo
     check(r.changes.length === hit.length, 'swap: every targeted exercise is replaced or skipped with a reason');
     check(r.items.every((i) => swapIns.some((e) => e.id === i.exercise.id)), 'swap: only swap-ins remain');
     swaps += replaced.length;
+  }
+  // A day with its own order keeps it: what is swapped in takes the place, and release work goes first, in no block.
+  {
+    const base = dataset.conditions[0]!;
+    const plan = train.plan('tr_hyb_push', 2)!.items as SessionItem[];
+    const loads = (i: SessionItem, id: string) => i.exercise.targets.structureIds.some((x) => x === id);
+    // An exercise done in turns with another, and a structure that nothing else on this day loads.
+    const [out, only] = plan.filter((x) => plan.filter((i) => i.block === x.block).length > 1).flatMap((x) => x.exercise.targets.structureIds.filter((id) => plan.every((i) => i === x || !loads(i, id))).map((id) => [x, id] as const))[0]!;
+    const rule = (swap: Exercise) => {
+      const finding: CheckFinding = { subjectId: 'pz_t', subjectName: 't', completedAt: now, stoppedBy: null, assessFirst: { ...base, assessFirst: true, structureIds: [only], exerciseIds: [swap.id] } };
+      return applyCheckRules(plan, [finding], ctx).items;
+    };
+    const free = (category: Exercise['category']) => dataset.exercises.find((e) => e.category === category && !plan.some((i) => i.exercise.id === e.id) && !e.targets.structureIds.includes(only))!;
+    const [drill, mobility, release] = [free('stability'), free('active_mobility'), free('release')];
+    const ids = (items: readonly SessionItem[]) => items.map((i) => `${i.exercise.id}/${i.block ?? '-'}`).join(' ');
+    for (const swap of [drill, mobility]) check(ids(rule(swap)) === ids(plan.map((i) => (i === out ? { ...i, exercise: swap } : i))), `${swap.id} takes the place in the superset: ${ids(rule(swap))}`);
+    check(ids(rule(release)) === ids([{ exercise: release, dosage: release.dosage }, ...plan.filter((i) => i !== out)]), `${release.id} goes first, on its own: ${ids(rule(release))}`);
   }
   console.log(`  Check rules: ${flags} red flags · ${dataset.conditions.filter((c) => c.assessFirst).length} assess-first conditions · ${swaps} swaps`);
 }

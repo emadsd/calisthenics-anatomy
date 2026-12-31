@@ -35,6 +35,7 @@ import {
 } from '../src/features/progress/progress';
 import { levelContext, oneExerciseSession } from '../src/features/exercise/context';
 import { sourceTitle } from '../src/features/session/sourceTitle';
+import { ago, isToday } from '../src/lib/format';
 import { MAX_POINTS } from '../src/features/watch/heart';
 import { CORRECTION_MS, LEVEL_LIMIT, SESSION_LIMIT, SET_LIMIT, addLevel, addSession, firstLevel, trimSessions } from '../src/store/history';
 import { migrateUserState } from '../src/store/migrate';
@@ -78,6 +79,15 @@ const now = new Date(2026, 11, 25, 17, 5).getTime();
 const at = (daysAgo: number, hour = 18, minute = 0) => new Date(2026, 11, 25 - daysAgo, hour, minute).getTime();
 check(rangeStart('all', now) === 0, 'all time starts at the beginning');
 same([formatDay(now, now), formatDay(new Date(2025, 0, 3).getTime(), now), formatMoment(new Date(2026, 11, 25, 7, 5).getTime(), now)], ['25 Dec', '3 Jan 2025', 'Fri 25 Dec · 07:05'], 'dates');
+
+// The calendar's days, not 24 hours: trained at 22:00, "yesterday" at 07:00.
+{
+  const morning = new Date(2026, 11, 25, 7).getTime();
+  same([at(0, 6), at(1, 22), at(1, 0), at(2, 23), at(9)].map((ms) => ago(ms, morning)), ['today', 'yesterday', 'yesterday', '2 days ago', '9 days ago'], 'how long ago');
+  check(isToday(at(0, 0), morning) && !isToday(at(1, 23, 59), morning), 'today starts at midnight');
+  // Israel's clocks change on 27 March and 25 October 2026.
+  same([ago(new Date(2026, 2, 26, 12).getTime(), new Date(2026, 2, 28, 1).getTime()), ago(new Date(2026, 9, 24, 23).getTime(), new Date(2026, 9, 26, 0, 30).getTime())], ['2 days ago', '2 days ago'], 'across a change of clocks');
+}
 
 // ── Values ──────────────────────────────────────────────────────────────────────────────────
 same(setValue({ exerciseId: hold, n: 1, holdSec: 45 }), { measure: 'hold', value: 45 }, 'a hold is its seconds');

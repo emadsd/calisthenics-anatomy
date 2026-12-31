@@ -219,7 +219,7 @@ function LevelPanel({ track, level, current }: { track: TrainingTrack; level: Tr
   return (
     <View className="gap-3">
       <View className="gap-1">
-        <View className="flex-row items-center gap-2">
+        <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
           <Text className="text-xl font-bold text-fg">
             Level {plan.level.level} · {plan.level.name}
           </Text>

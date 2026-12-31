@@ -191,7 +191,7 @@ export const structures: Structure[] = [
     kind: 'muscle',
     id: 'mus_vastus_lateralis',
     name: 'Vastus lateralis',
-    shortName: 'VL',
+    shortName: 'Outer quad',
     aliases: ['outer quad', 'quads'],
     regionId: 'rg_thigh',
     summary: 'Biggest quad, on the outer thigh; its trigger points can make the kneecap feel stuck.',

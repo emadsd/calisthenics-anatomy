@@ -14,7 +14,7 @@ import { TRACK_KINDS, anatomy, isTrackKind, train } from '@/data';
 import type { TrackKind, TrainingTrack } from '@/domain/schema';
 import { buildSession, formatMinutes, orderItems, sessionSeconds } from '@/features/session/buildSession';
 import { cx } from '@/lib/cx';
-import { ago } from '@/lib/format';
+import { ago, isToday } from '@/lib/format';
 import { openTrack, startSession } from '@/lib/navigation';
 import { useUserStore, type TrackProgress } from '@/store/useUserStore';
 import { palette, toneClass } from '@/theme/semantic';
@@ -67,7 +67,7 @@ function Program({ kind }: { kind: TrackKind }) {
 
 const RULES: Partial<Record<TrackKind, string>> = {
   flexibility: 'Stretch to a strong, even 6/10 — never sharp, burning or tingling pain. 2–4 times a week, warm.',
-  hybrid: `You need a pair of dumbbells and a pull-up bar. ${DAYS_A_WEEK} sessions a week, at least two days off. End every set with two good reps left; joint pain is a stop, not a challenge.`,
+  hybrid: `You need a pair of dumbbells, a pull-up bar and a sturdy chair. ${DAYS_A_WEEK} sessions a week, at least two days off. End every set with two good reps left; joint pain is a stop, not a challenge.`,
 };
 
 /** The day that is next, ready to start, and all of them. */
@@ -78,7 +78,6 @@ function Days({ kind, levels }: { kind: TrackKind; levels: Readonly<Record<strin
   const { track, plan } = next;
   const minutes = plan ? formatMinutes(sessionSeconds(buildSession(orderItems(plan.items)))) : null;
   const week = `${recent} session${recent === 1 ? '' : 's'} in the last 7 days · aim for ${DAYS_A_WEEK}`;
-  const today = last !== undefined && ago(last) === 'today';
   return (
     <>
       <View className="gap-1.5">
@@ -92,7 +91,7 @@ function Days({ kind, levels }: { kind: TrackKind; levels: Readonly<Record<strin
           <Text className="text-base font-bold text-ink-950">{plan ? `${track.name} · ${minutes}` : `Level test: ${track.name}`}</Text>
         </Pressable>
         <Text className="text-center text-xs text-fg-faint">
-          {days.some((d) => d.plan) ? (today ? 'Trained today — the next one can wait until tomorrow.' : week) : 'Each day has its own short test. It sets the level you train at.'}
+          {days.some((d) => d.plan) ? (last !== undefined && isToday(last) ? 'Trained today — the next one can wait until tomorrow.' : week) : 'Each day has its own short test. It sets the level you train at.'}
         </Text>
       </View>
       <View className="gap-2">

@@ -1,7 +1,7 @@
 /**
  * Turns a routine (or a skill's prehab routine) into a flat list of guided steps: every spot, set,
- * side and rest, in session order (release → active mobility → stability). Exercises of one block are
- * done in turns: supersets and circuits. Pure — unit-testable.
+ * side and rest, in session order (release → active mobility → stability, or the plan's own). Exercises of one
+ * block are done in turns: supersets and circuits. Pure — unit-testable.
  *
  * Ranges resolve to their lower bound (the minimum effective dose); the player shows the full
  * prescription and lets the user extend a timer.
@@ -15,6 +15,8 @@ export interface SessionItem {
   dosage: Dosage;
   /** Neighbours with the same letter are done in turns (see RoutineEntry.block). */
   block?: string;
+  /** What the plan says about it here: "Marching counts." */
+  note?: string;
 }
 
 interface WorkBase {
@@ -66,8 +68,15 @@ const CYCLE_RELAX = 2;
 /** Rough seconds per rep, for time estimates only. */
 const SECONDS_PER_REP = 3.5;
 
-/** Release → mobility → stability, keeping the user's order inside each block. */
+/**
+ * Release → mobility → stability, keeping the user's order within each. A plan with blocks comes in the order
+ * it is meant to be done, its warm-up included: only release work that a check put into it goes first.
+ */
 export function orderItems(items: SessionItem[]): SessionItem[] {
+  if (items.some((i) => i.block !== undefined)) {
+    const release = (i: SessionItem) => i.exercise.category === 'release';
+    return [...items.filter(release), ...items.filter((i) => !release(i))];
+  }
   return CATEGORY_ORDER.flatMap((c) => items.filter((i) => i.exercise.category === c));
 }
 
@@ -196,7 +205,7 @@ const touches = (e: Exercise, ids: ReadonlySet<string>, ctx: RuleContext, byRegi
  * structure in that flag's regions (the flag says stop aggravating training and get it seen).
  * Rule 2 — assess first: exercises aimed at the structures of a condition to get assessed first are
  * replaced by that condition's own exercises (once each), or skipped if none is left.
- * Pure: the caller decides what to show. Order is re-applied (release → mobility → stability).
+ * Pure: the caller decides what to show. Order is re-applied (see orderItems).
  */
 export function applyCheckRules(items: SessionItem[], findings: CheckFinding[], ctx: RuleContext): { items: SessionItem[]; changes: SessionChange[] } {
   const recent = findings.filter((f) => ctx.now - f.completedAt <= FINDING_MAX_AGE_DAYS * 86_400_000);
@@ -228,7 +237,7 @@ export function applyCheckRules(items: SessionItem[], findings: CheckFinding[], 
       const used = new Set([...out, ...next].map((x) => x.exercise.id));
       const swap = cond.exerciseIds.map(ctx.exercise).find((e): e is Exercise => !!e && !used.has(e.id) && !blocked(e));
       if (swap) {
-        next.push({ exercise: swap, dosage: swap.dosage, ...(it.block !== undefined ? { block: it.block } : {}) });
+        next.push({ exercise: swap, dosage: swap.dosage, ...(it.block !== undefined && swap.category !== 'release' ? { block: it.block } : {}) });
         changes.push({ kind: 'replaced', exerciseId: it.exercise.id, replacementId: swap.id, reason: `Swapped while “${cond.shortName}” needs assessing (your ${f.subjectName} check).` });
       } else {
         changes.push({ kind: 'skipped', exerciseId: it.exercise.id, reason: `Left out while “${cond.shortName}” needs assessing (your ${f.subjectName} check).` });

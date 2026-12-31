@@ -184,9 +184,21 @@ def scroll_to(text, swipes=12, exactly=False):
     return named(text, exactly)
 
 
+def to_top():
+    """The page from its beginning (Train stays where it was left)."""
+    w, h = d.window_size()
+    for _ in range(3):
+        d.swipe(w // 2, int(h * 0.35), w // 2, int(h * 0.8), 0.15)
+        time.sleep(0.4)
+
+
+def question(button, timeout=10):
+    """A button of one of the app's own questions (Android may show it in capitals), once it is asked."""
+    return until(lambda: next((b for b in [d(className="android.widget.Button", textMatches=f"(?i)^{button}$")] if b.exists), None), timeout)
+
+
 def answer(button):
-    """A button of one of the app's own questions (Android may show it in capitals)."""
-    el = until(lambda: next((b for b in [d(className="android.widget.Button", textMatches=f"(?i)^{button}$")] if b.exists), None), 10)
+    el = question(button)
     if not el:
         shot("missing")
         raise SystemExit(f"the question has no button “{button}”")
@@ -487,8 +499,11 @@ def sheet():
 
 def finish():
     """To the end."""
-    scroll_to("Finish here")
-    tap("Finish here")
+    for _ in range(3):
+        scroll_to("Finish here")
+        tap("Finish here")
+        if question("Finish", 4):  # a rest that ends just now moves the button away from the finger
+            break
     answer("Finish")
     check(sees("Session complete", 10), "the session is finished")
     check(sees("Average ", 5), "with its heart rate")
@@ -708,6 +723,7 @@ def hybrid():
     """The Hybrid program: a level test, a superset with dumbbells, a circuit, and an explosive demo in 3D."""
     w, h = d.window_size()
     tap("Train")
+    to_top()
     tap("Hybrid: ")
     check(sees("Take the level test of Push & Press", 10), "the first day starts with its test")
     check(named("Day 4: Full Body & Engine"), "four training days")

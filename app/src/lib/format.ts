@@ -36,9 +36,14 @@ export const formatTechnique: Record<ReleaseTechnique, string> = {
   segmental_mobilization: 'Segmental mobilisation',
 };
 
-/** "today", "yesterday", "3 days ago" … */
-export function ago(ms: number): string {
-  const days = Math.floor((Date.now() - ms) / 86400000);
+const midnight = (ms: number): number => new Date(ms).setHours(0, 0, 0, 0);
+/** Whether a moment is on today's date: last night's training isn't "today" any more in the morning. */
+export const isToday = (ms: number, now = Date.now()): boolean => midnight(ms) === midnight(now);
+
+/** "today", "yesterday", "3 days ago" … by the calendar. */
+export function ago(ms: number, now = Date.now()): string {
+  // Rounded: a day is 23 or 25 hours long when the clocks change.
+  const days = Math.round((midnight(now) - midnight(ms)) / 86400000);
   return days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
 }
 
