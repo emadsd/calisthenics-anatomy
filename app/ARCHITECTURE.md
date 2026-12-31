@@ -574,7 +574,7 @@ minutes and 3.2 MB.
   What a plan says about an exercise ("Easy: a brisk march is enough to get warm.") stands under its dose in the player
   too. Plans without blocks are built exactly as before.
 - **Weights** (`weights.ts`, pure): an exercise with `weight` shows *Each dumbbell − 12 kg +*, stepping through the
-  weights dumbbells come in. The choice is kept per exercise (`weights` in the store), so the next set and the next
+  weights dumbbells come in (held down, − and + go on by themselves, as do those of the reps). The choice is kept per exercise (`weights` in the store), so the next set and the next
   session start from it, and every logged set carries it (`LoggedSet.kg`). Under the reps stands what was done the
   last time; when all of it reached the top of the target with one weight, the next dumbbell up is suggested
   (`readyFor`) — never set by itself.
@@ -854,10 +854,11 @@ yet). What was checked:
    supraspinatus' Chain tab — Back keeps the earlier answer marked, the side-raise demo with its gauge, the press test on
    the 3D body, five driver tests, the result (supraspinatus likely, lower trapezius the one likely driver), the plan as
    a session, then ✓ / ✕ on the Chain tab — and starts a check from a body-map pain area.
-8. **Train:** the browser test opens a track, answers its level test (level saved, store v4), switches levels,
+8. **Train:** the browser test opens a track, answers its level test (level saved, store v5), switches levels,
    starts a level (it becomes your level, the test date kept), runs *Today's session*, lists the Isometric tracks
    and finds the tracks on a skill's page; v1 data migrates with empty Train levels. A test of its own goes through the
-   Hybrid program: the four level tests, a whole day step by step against the plan (43 steps: supersets, weights, timed work),
+   Hybrid program: the four level tests, a whole day step by step in the order of its page (43 steps: supersets, weights,
+   timed work, what the plan says about each),
    the history and the graphs it leaves, whose turn it is afterwards, the suggestion to go heavier the next time, and a circuit.
    Sessions without blocks were compared with the version before: all 369 are identical.
 9. **Progress:** `check:progress` passes, and was itself tested by breaking the code in 27 small ways (each one is

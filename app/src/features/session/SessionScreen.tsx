@@ -156,6 +156,8 @@ function useSource(id: string): Source | null {
   }, [id]);
 }
 
+/** How far a − or + held down goes at most: past the heaviest dumbbell. */
+const HOLD_STEPS = 45;
 /** A hold let go before this (s) wasn't one. */
 const MIN_HOLD = 3;
 /** Rests this long (s) inside a superset or circuit may wait for the heart rate; shorter ones are part of its pace. */
@@ -1054,6 +1056,38 @@ function StepPanel({
   return null;
 }
 
+/** One step of a Stepper — held down, it goes on by itself until it is let go. */
+function StepButton({ icon, says, onPress }: { icon: 'add' | 'remove'; says: string; onPress: () => void }) {
+  const step = useRef(onPress);
+  step.current = onPress;
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stop = () => {
+    if (timer.current) clearInterval(timer.current);
+    timer.current = null;
+  };
+  // The step of the session can end under the finger.
+  useEffect(() => stop, []);
+  const goOn = () => {
+    stop();
+    let left = HOLD_STEPS;
+    timer.current = setInterval(() => (left-- > 0 ? step.current() : stop()), 120);
+  };
+  return (
+    <Pressable
+      onPress={onPress}
+      onLongPress={goOn}
+      delayLongPress={350}
+      onPressOut={stop}
+      accessibilityRole="button"
+      accessibilityLabel={says}
+      hitSlop={6}
+      className="h-8 w-8 items-center justify-center rounded-full border border-ink-600 active:opacity-70"
+    >
+      <Icon name={icon} size={16} color={palette.fg.DEFAULT} />
+    </Pressable>
+  );
+}
+
 /** − value +, with its name beside it, or `above` when two of them stand next to each other. */
 function Stepper({
   label,
@@ -1070,20 +1104,15 @@ function Stepper({
   fewer: { says: string; onPress: () => void };
   more: { says: string; onPress: () => void };
 }) {
-  const button = (icon: 'add' | 'remove', { says: name, onPress }: { says: string; onPress: () => void }) => (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={name} hitSlop={6} className="h-8 w-8 items-center justify-center rounded-full border border-ink-600 active:opacity-70">
-      <Icon name={icon} size={16} color={palette.fg.DEFAULT} />
-    </Pressable>
-  );
   return (
     <View className={above ? 'items-center gap-1.5' : 'flex-row items-center gap-3'}>
       <Text className="text-xs text-fg-faint">{label}</Text>
       <View className="flex-row items-center gap-3">
-        {button('remove', fewer)}
+        <StepButton icon="remove" {...fewer} />
         <Text accessibilityLabel={says} className={cx('text-center text-lg font-bold tabular-nums text-fg', label === 'Done' ? 'w-8' : 'min-w-[64px]')}>
           {value}
         </Text>
-        {button('add', more)}
+        <StepButton icon="add" {...more} />
       </View>
     </View>
   );
