@@ -734,7 +734,7 @@ def hybrid():
     el = scroll_to("10–20: level 2")
     check(el, "with its three answers")
     el.click()
-    check(sees("Your level: 2", 10), "the answer sets the level")
+    check(sees("Level 2 · Fast and strong", 10) and sees("Your level", 5), "the answer sets the level")
     el = scroll_to("Superset · 3 rounds")
     check(el, "supersets are marked")
     shot("hybrid-day")
@@ -795,6 +795,8 @@ def hybrid():
         d.press("back")
         time.sleep(1)
     tap("Exercises")
+    if sees("Clear search", 3):  # the last search is still there
+        tap("Clear search")
     tap("Search")
     time.sleep(3)
     shell("input text muscle-up")
