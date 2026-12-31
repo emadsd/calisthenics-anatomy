@@ -1,7 +1,8 @@
 /**
  * "How do I strengthen this?" for every muscle: up to three strengthening drills (stability category;
- * drills that list the muscle as their main target come first) or, for muscles that aren't a strength
- * target, a note and the drills to do instead.
+ * drills that list the muscle as their main target come first, ones that need dumbbells last) or, for
+ * muscles that aren't a strength target, a note and the drills to do instead. Jumps, explosive pulls and
+ * conditioning are never offered here: these plans are also for muscles that are weak or sore.
  */
 import type { Dataset, Exercise, StructureId } from '../domain/schema';
 import type { AnatomyRepository } from './repository';
@@ -15,12 +16,15 @@ export interface StrengthPlan {
 
 /** A focused plan: the best few drills (the rest stay listed under the muscle's Anatomy tab). */
 const MAX_DRILLS = 3;
+/** Work a weak or sore muscle can be rebuilt with. */
+const isDrill = (e: Exercise): boolean => e.category === 'stability' && !e.style;
 
 export function strengthPlanFor(repo: AnatomyRepository, id: StructureId): StrengthPlan {
   const drills = repo
     .exercisesFor(id, 'stability')
-    .map((e, i) => ({ e, i, rank: e.targets.structureIds.indexOf(id) }))
-    .sort((a, b) => a.rank - b.rank || a.i - b.i)
+    .filter(isDrill)
+    .map((e, i) => ({ e, i, rank: e.targets.structureIds.indexOf(id), loaded: Number(e.category === 'stability' && !!e.weight) }))
+    .sort((a, b) => a.loaded - b.loaded || a.rank - b.rank || a.i - b.i)
     .slice(0, MAX_DRILLS)
     .map((x) => x.e);
   const note = STRENGTH_NOTES[id];
@@ -37,7 +41,7 @@ export function validateStrength(ds: Dataset): string[] {
   const known = new Set(ds.exercises.map((e) => e.id));
   for (const s of ds.structures) {
     if (s.kind !== 'muscle') continue;
-    const hasDrill = ds.exercises.some((e) => e.category === 'stability' && e.targets.structureIds.includes(s.id));
+    const hasDrill = ds.exercises.some((e) => isDrill(e) && e.targets.structureIds.includes(s.id));
     const note = STRENGTH_NOTES[s.id];
     if (!hasDrill && !note) issues.push(`${s.id}: no strengthening drill and no strength note`);
     if (hasDrill && note) issues.push(`${s.id}: has a strengthening drill, so its strength note is never shown`);

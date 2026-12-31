@@ -1,9 +1,11 @@
-/** Train pack: graded tracks for flexibility, isometric holds and strength (the Train tab) — their
- *  new exercises and the self-tests that place a trainee at level 1–3. */
+/** Train pack: the Hybrid days and the graded tracks for flexibility, isometric holds and strength (the Train
+ *  tab) — their new exercises and the self-tests that place a trainee at level 1–3. */
 import type { ContentPack } from '../shoulder';
 import type { Equipment } from '../../../domain/schema';
 import { assessments } from './assessments';
 import { exercises } from './exercises';
+import { hybridExercises } from './hybrid';
+import { hybridTracks } from './hybridTracks';
 import { lowerExercises } from './lower';
 import { mobilityExercises } from './mobility';
 import { shoulderMobilityExercises } from './shoulder';
@@ -12,6 +14,7 @@ import { upperExercises } from './upper';
 
 const equipment: Equipment[] = [
   { id: 'eq_dip_bars', name: 'Dip bars', substitutes: ['Parallel bars at a park', 'The corner of a solid counter, or two sturdy chairs braced against a wall'] },
+  { id: 'eq_dumbbells', name: 'Pair of dumbbells', substitutes: ['Kettlebells', 'Two filled water jugs (1 l = 1 kg)', 'A loaded backpack, for the exercises with one weight'] },
   { id: 'eq_strap', name: 'Strap, belt or long towel', substitutes: ['A light resistance band'] },
   { id: 'eq_stick', name: 'Broomstick or PVC pipe', substitutes: ['A long towel or strap held taut'] },
 ];
@@ -22,10 +25,10 @@ export const trainPack: ContentPack = {
   triggerPoints: [],
   painZones: [],
   kineticLinks: [],
-  exercises: [...exercises, ...upperExercises, ...lowerExercises, ...mobilityExercises, ...shoulderMobilityExercises],
+  exercises: [...exercises, ...upperExercises, ...lowerExercises, ...mobilityExercises, ...shoulderMobilityExercises, ...hybridExercises],
   skills: [],
   equipment,
   assessments,
   redFlags: [],
-  tracks,
+  tracks: [...tracks, ...hybridTracks],
 };

@@ -4,6 +4,7 @@
  */
 import { SEGMENTS, segmentRange } from '../anatomy3d/body';
 import type { Dataset, Form3D, Model3D, Range, SurfaceAnchor, ZoneVolume } from '../domain/schema';
+import { isWarmUp } from './train';
 
 export interface ValidationIssue {
   level: 'error' | 'warning';
@@ -309,6 +310,14 @@ export function validateDataset(ds: Dataset): ValidationReport {
     if (!pointedConditions.has(c.id)) warn(path, 'no movement question points to it');
   }
 
+  // ── Doses and loads ────────────────────────────────────────────────────────────────────
+  for (const e of ds.exercises) {
+    const path = `exercises.${e.id}`;
+    const dumbbells = e.equipment.some((u) => u.equipmentId === 'eq_dumbbells' && !u.optional);
+    if (dumbbells !== (e.category === 'stability' && !!e.weight)) error(path, 'done with dumbbells: needs both the equipment and `weight` (sessions ask how heavy)');
+    if (e.dosage.kind === 'hold' && e.dosage.moving && e.dosage.reps !== undefined) error(path, 'moving work is timed, it has no reps');
+  }
+
   // ── Training tracks ────────────────────────────────────────────────────────────────────
   for (const t of ds.tracks) {
     const path = `tracks.${t.id}`;
@@ -325,14 +334,27 @@ export function validateDataset(ds: Dataset): ValidationReport {
       const lp = `${path}.levels[${l.level}]`;
       if (!l.exercises.length) error(lp, 'no exercises');
       const seen = new Set<string>();
+      // Blocks: every exercise of a training day has one, a letter is used once, and release work has none (sessions do it first).
+      const closed = new Set<string>();
+      l.exercises.forEach((entry, i) => {
+        const [block, before] = [entry.block, l.exercises[i - 1]];
+        if ((block !== undefined) !== (t.kind === 'hybrid')) error(`${lp}.exercises`, `"${entry.exerciseId}" ${block === undefined ? 'has no block' : 'has a block: this kind of track has none'}`);
+        if (before && before.block !== block && before.block !== undefined) closed.add(before.block);
+        if (block !== undefined && closed.has(block)) error(`${lp}.exercises`, `block ${block} comes back after another one`);
+        if (block !== undefined && exerciseById.get(entry.exerciseId)?.category === 'release') error(`${lp}.exercises`, `"${entry.exerciseId}" is release work: sessions do that first, not in block ${block}`);
+      });
       l.exercises.forEach((entry) => {
         ref(`${lp}.exercises`, 'exercise', entry.exerciseId);
         if (seen.has(entry.exerciseId)) error(`${lp}.exercises`, `"${entry.exerciseId}" twice`);
         seen.add(entry.exerciseId);
         const e = exerciseById.get(entry.exerciseId);
-        // A track exercise should load at least one structure the track is about.
-        if (e && !e.targets.structureIds.some((id) => t.structureIds.includes(id)))
+        // A track exercise should load at least one structure the track is about (a warm-up is for all of you).
+        if (e && !isWarmUp(entry.block) && !e.targets.structureIds.some((id) => t.structureIds.includes(id)))
           warn(`${lp}.exercises`, `"${entry.exerciseId}" targets none of the track's structures`);
+        // A dose of the plan's own still says what counts as one rep.
+        const [own, dose] = [e?.dosage, entry.dosage];
+        if (own?.kind === 'reps' && dose?.kind === 'reps' && own.note && /\bcounts?\b/i.test(own.note) && dose.note !== own.note)
+          error(`${lp}.exercises`, `"${entry.exerciseId}" leaves out how its reps are counted: ${own.note}`);
       });
     });
   }

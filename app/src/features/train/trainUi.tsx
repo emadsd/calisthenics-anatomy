@@ -1,7 +1,7 @@
 /** Shared bits of the Train tab: kind colours, icons and pictures, the level dots and the compact track links. */
 import { Pressable, Text, View } from 'react-native';
 import { Icon } from '@/components/ui/primitives';
-import { TRACK_KINDS, anatomy, retestDueAt } from '@/data';
+import { TRACK_KINDS, anatomy, isWarmUp, retestDueAt } from '@/data';
 import type { ExerciseId, SkillId, TrackKind, TrackLevelNo, TrainingTrack } from '@/domain/schema';
 import { cx } from '@/lib/cx';
 import { openTrack } from '@/lib/navigation';
@@ -10,14 +10,16 @@ import { palette, toneClass, toneHex, type Tone } from '@/theme/semantic';
 
 type IconName = Parameters<typeof Icon>[0]['name'];
 
-export const KIND_TONE: Record<TrackKind, Tone> = { flexibility: 'mob', isometric: 'stab', strength: 'stab' };
+export const KIND_TONE: Record<TrackKind, Tone> = { hybrid: 'stab', flexibility: 'mob', isometric: 'stab', strength: 'stab' };
 export const KIND_ICON: Record<TrackKind, IconName> = {
+  hybrid: 'flash-outline',
   flexibility: 'resize-outline',
   isometric: 'hourglass-outline',
   strength: 'barbell-outline',
 };
 /** The exercise that stands for each program and skill in pictures. */
 export const KIND_PICTURE: Record<TrackKind, ExerciseId> = {
+  hybrid: 'ex_str_db_thruster',
   flexibility: 'ex_mob_pancake_active',
   isometric: 'ex_iso_l_sit',
   strength: 'ex_str_pullup',
@@ -26,16 +28,19 @@ export const SKILL_PICTURE: Partial<Record<SkillId, ExerciseId>> = {
   sk_handstand: 'ex_iso_wall_handstand',
   sk_planche: 'ex_stab_planche_lean',
   sk_front_lever: 'ex_iso_tuck_front_lever',
-  sk_muscle_up: 'ex_str_pullup',
+  sk_muscle_up: 'ex_pow_muscle_up',
   sk_pancake: 'ex_mob_pancake_active',
 };
-/** A track's own: the main exercise of the trainee's level (the first one that isn't a release). */
+/** A track's own: the main exercise of the trainee's level (the first one that isn't a release or a warm-up). */
 export function trackPicture(track: TrainingTrack, level: TrackLevelNo = 2): string {
   const entries = (track.levels.find((l) => l.level === level) ?? track.levels[0])?.exercises ?? [];
-  const main = entries.find((e) => anatomy.exercise(e.exerciseId)?.category !== 'release') ?? entries[0];
+  const main = entries.find((e) => !isWarmUp(e.block) && anatomy.exercise(e.exerciseId)?.category !== 'release') ?? entries[0];
   return main?.exerciseId ?? '';
 }
 export const kindLabel = (kind: TrackKind): string => TRACK_KINDS.find((k) => k.kind === kind)?.label ?? kind;
+
+/** How often a program of training days is meant to be done. */
+export const DAYS_A_WEEK = '3 to 5';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 

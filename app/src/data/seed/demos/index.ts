@@ -7,6 +7,7 @@ import type { DemoSpec } from '../../../demo/types';
 import type { ExerciseId } from '../../../domain/schema';
 import { checkDemos } from './checks';
 import { completeDemos } from './complete';
+import { hybridDemos } from './hybrid';
 import { lowerDemos } from './lower';
 import { shoulderDemos } from './shoulder';
 import { sportsDemos } from './sports';
@@ -28,6 +29,7 @@ export const DEMOS: Partial<Record<ExerciseId, DemoSpec>> = {
   ...trainDemos,
   ...trainMoreDemos,
   ...trainShoulderDemos,
+  ...hybridDemos,
 };
 
 /** Demos of the guided check's movement questions and self-tests. */

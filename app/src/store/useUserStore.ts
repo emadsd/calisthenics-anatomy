@@ -45,6 +45,10 @@ export interface LoggedSet {
   holdSec?: number;
   /** Reps in reserve, 0–5 (stability sets, optional). */
   rir?: number;
+  /** Kilos of each dumbbell (exercises done with them, optional). */
+  kg?: number;
+  /** `holdSec` was spent moving, against the clock (a circuit): no hold, so it has no place in the graph of holds. */
+  moving?: boolean;
   /** Skipped with "Skip" before it was done. */
   skipped?: boolean;
 }
@@ -105,6 +109,8 @@ interface UserState {
   trackLevels: Record<string, TrackProgress>;
   /** Every level set on those tracks over time, oldest first. */
   levelHistory: Record<string, LevelEntry[]>;
+  /** The dumbbell last used for each exercise, in kilos: a session starts from it. */
+  weights: Record<string, number>;
 
   setHasHydrated: () => void;
   toggleFavorite: (id: StructureId) => void;
@@ -124,12 +130,15 @@ interface UserState {
   deleteCheck: (subjectId: string) => void;
   /** Sets a track level — `fromTest` when the self-test placed it (starts the retest clock). */
   setTrackLevel: (trackId: string, level: TrackLevelNo, fromTest: boolean) => void;
+  /** Remembers the dumbbell for an exercise; undefined forgets it. */
+  setWeight: (exerciseId: ExerciseId, kg: number | undefined) => void;
 }
 
 const RECENT_LIMIT = 12;
 const CHECK_HISTORY_LIMIT = 10;
-/** Persisted-state version: 1 = original · 2 = session details + check history · 3 = Train track levels · 4 = level history. */
-export const STORE_VERSION = 4;
+/** Persisted-state version: 1 = original · 2 = session details + check history · 3 = Train track levels · 4 = level history ·
+ *  5 = dumbbell weights. */
+export const STORE_VERSION = 5;
 const DEFAULT_ROUTINE_NAME = 'My Prehab';
 
 const newId = (): string => `rt_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
@@ -147,6 +156,7 @@ export const useUserStore = create<UserState>()(
       checkHistory: {},
       trackLevels: {},
       levelHistory: {},
+      weights: {},
 
       setHasHydrated: () => set({ hasHydrated: true }),
 
@@ -258,13 +268,21 @@ export const useUserStore = create<UserState>()(
             levelHistory: { ...s.levelHistory, [trackId]: addLevel(s.levelHistory[trackId] ?? [], { at: now, level, tested: fromTest }) },
           };
         }),
+
+      setWeight: (exerciseId, kg) =>
+        set((s) => {
+          const weights = { ...s.weights };
+          if (kg === undefined) delete weights[exerciseId];
+          else weights[exerciseId] = kg;
+          return { weights };
+        }),
     }),
     {
       name: 'calisthenics-anatomy/user',
       version: STORE_VERSION,
       storage: createJSONStorage(() => AsyncStorage),
       migrate: (persisted, version) => migrateUserState(persisted, version),
-      partialize: ({ favorites, recent, routines, activeRoutineId, sessions, checks, checkHistory, trackLevels, levelHistory }) => ({
+      partialize: ({ favorites, recent, routines, activeRoutineId, sessions, checks, checkHistory, trackLevels, levelHistory, weights }) => ({
         favorites,
         recent,
         routines,
@@ -274,6 +292,7 @@ export const useUserStore = create<UserState>()(
         checkHistory,
         trackLevels,
         levelHistory,
+        weights,
       }),
       // The callback receives the rehydrated state (actions included) — no self-reference to the store.
       onRehydrateStorage: () => (state) => state?.setHasHydrated(),

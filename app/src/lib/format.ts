@@ -5,7 +5,7 @@ export const formatAmount = (amount: Amount): string =>
 
 const isOne = (amount: Amount): boolean => amount === 1 || (typeof amount !== 'number' && amount.min === 1 && amount.max === 1);
 
-/** "2–3 spots × 60–90 s · each side", "3 × 12–15 · each side", "2–3 × 6–8 × 3–5 s holds" */
+/** "2–3 spots × 60–90 s · each side", "3 × 12–15 · each side", "2–3 × 6–8 × 3–5 s hold", "3 × 30 s work" */
 export function formatDosage(dosage: Dosage, technique?: ReleaseTechnique): string {
   const side = dosage.perSide ? ' · each side' : '';
   switch (dosage.kind) {
@@ -24,7 +24,7 @@ export function formatDosage(dosage: Dosage, technique?: ReleaseTechnique): stri
       return `${formatAmount(dosage.sets)} × ${formatAmount(dosage.reps)}${side}`;
     case 'hold': {
       const reps = dosage.reps !== undefined ? ` × ${formatAmount(dosage.reps)}` : '';
-      return `${formatAmount(dosage.sets)}${reps} × ${formatAmount(dosage.holdSec)} s hold${side}`;
+      return `${formatAmount(dosage.sets)}${reps} × ${formatAmount(dosage.holdSec)} s ${dosage.moving ? 'work' : 'hold'}${side}`;
     }
   }
 }
@@ -36,9 +36,14 @@ export const formatTechnique: Record<ReleaseTechnique, string> = {
   segmental_mobilization: 'Segmental mobilisation',
 };
 
-/** "today", "yesterday", "3 days ago" … */
-export function ago(ms: number): string {
-  const days = Math.floor((Date.now() - ms) / 86400000);
+const midnight = (ms: number): number => new Date(ms).setHours(0, 0, 0, 0);
+/** Whether a moment is on today's date: last night's training isn't "today" any more in the morning. */
+export const isToday = (ms: number, now = Date.now()): boolean => midnight(ms) === midnight(now);
+
+/** "today", "yesterday", "3 days ago" … by the calendar. */
+export function ago(ms: number, now = Date.now()): string {
+  // Rounded: a day is 23 or 25 hours long when the clocks change.
+  const days = Math.round((midnight(now) - midnight(ms)) / 86400000);
   return days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
 }
 

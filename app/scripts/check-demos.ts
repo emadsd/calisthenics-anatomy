@@ -3,9 +3,9 @@
  * whole loop. Every exercise and every test has a demo, its cues fit on screen, and in it
  *   · nothing goes through the floor, a ball, a roller, a bench or a wall
  *   · hands, feet and knees that hold a place stay on it, and planted palms point their fingers the right way
- *   · hands don't go into the trunk or the head
+ *   · hands, a bar and dumbbells don't go into the trunk, the head or the legs
  *   · shoulders and wrists stay within what a joint can do
- *   · nothing jumps from one frame to the next.
+ *   · nothing jumps from one frame to the next, and a jump goes up and comes down without stopping in the air.
  * Its two pictures (tools/pictures) exist and show it as it is now.
  * Small excesses are warnings; what a person would see as a mistake is an error. Run: npm run check:demos
  */
@@ -28,6 +28,7 @@ const LIMIT = {
   floor: [1.6, 3.6],
   float: [2.5, 5],
   prop: [5, 9],
+  iron: [1.5, 3.5],
   contact: [2.6, 5],
   trunk: [5, 8.5],
   fingers: [50, 75],
@@ -36,6 +37,11 @@ const LIMIT = {
   speed: [300, 420],
   jolt: [230, 330],
 } as const;
+/** Moves done as fast as they go: a jump throws the hands at 5–6 m/s, and feet stop when they land. */
+const FAST = { speed: [600, 680], jolt: [420, 500] } as const;
+const isFast = (id: string): boolean => /^ex_(pow|eng)_/.test(id) || id === 'ex_str_db_clean_press' || id === 'as_burpees_2min';
+/** What a bar or a dumbbell must stay out of: all but the arms that hold it. */
+const ARM_PART = /^(upperArm|forearm|hand)/;
 /** Positions that are the point of the exercise, although a shoulder or a palm rarely goes there. */
 const BEHIND_IS_THE_EXERCISE = new Set(['ex_mob_reverse_tabletop', 'ex_str_bench_dip', 'ex_flex_bench_shoulder_extension', 'ex_flex_german_hang_feet_down']);
 const FINGERS_ELSEWHERE = new Set(['ex_mob_wrist_flexion_rocks', 'ex_mob_reverse_tabletop', 'ex_flex_deep_dip_hold' /* along the bars */]);
@@ -121,7 +127,8 @@ for (const [id, spec] of [...Object.entries(DEMOS), ...Object.entries(TEST_DEMOS
   if (clip.duration < 2 || clip.duration > 20) warnings.push(`${id}: loop is ${clip.duration.toFixed(1)} s`);
   spec.keys.forEach((k, i) => {
     if (!k.cue) warnings.push(`${id}: key ${i} has no cue`);
-    else if (k.cue.length > MAX_CUE) errors.push(`${id}: key ${i} cue is ${k.cue.length} chars (max ${MAX_CUE}): "${k.cue}"`);
+    if (((k.pose.air ?? 0) > 0 || (k.pose.lift ?? 0) > 0) && k.hold) errors.push(`${id}: key ${i} stops in the air`);
+    if (k.cue && k.cue.length > MAX_CUE) errors.push(`${id}: key ${i} cue is ${k.cue.length} chars (max ${MAX_CUE}): "${k.cue}"`);
   });
   if (!spec.focus.length) errors.push(`${id}: no focus area`);
   if (spec.ghost !== undefined && !(spec.ghost >= 0 && spec.ghost < spec.keys.length)) errors.push(`${id}: ghost key ${spec.ghost} doesn't exist`);
@@ -139,9 +146,10 @@ for (const [id, spec] of [...Object.entries(DEMOS), ...Object.entries(TEST_DEMOS
   const worst = new Map<string, { over: number; amount: number; t: number; say: string }>();
   /** Keeps the worst moment of each kind of fault. `say` gets the amount in place of %. */
   const note = (kind: keyof typeof LIMIT, amount: number, t: number, say: string) => {
-    if (amount <= LIMIT[kind][0]) return;
+    const [fine, most] = (kind === 'speed' || kind === 'jolt') && isFast(id) ? FAST[kind] : LIMIT[kind];
+    if (amount <= fine) return;
     const w = worst.get(kind);
-    if (!w || amount > w.amount) worst.set(kind, { over: amount - LIMIT[kind][1], amount, t, say });
+    if (!w || amount > w.amount) worst.set(kind, { over: amount - most, amount, t, say });
   };
 
   let before: Body | null = null;
@@ -186,16 +194,18 @@ for (const [id, spec] of [...Object.entries(DEMOS), ...Object.entries(TEST_DEMOS
         lowest = Math.min(lowest, y);
         note('floor', -y, t, `${part} is % cm through the floor`);
       }
-      if (!spec.supportY && !fr.props.some((p) => p.minY < 1)) note('float', lowest, t, 'the body floats % cm above the floor');
+      if (!spec.supportY && !fr.props.some((p) => p.minY < 1)) note('float', lowest - (b.pose.air ?? 0), t, 'the body floats % cm above the floor');
     }
     for (const pr of fr.props) {
       const { kind } = pr.spec;
-      if (kind === 'band' || kind === 'bar' || kind === 'dumbbell') continue;
+      if (kind === 'band' || (kind === 'dumbbell' && !pr.spec.heavy)) continue;
+      const held = kind === 'bar' || kind === 'dumbbell' || kind === 'goblet';
       for (const part of SKIN_PARTS) {
+        if (held && ARM_PART.test(part)) continue;
         const pts = skin.points(part);
         for (let k = 0; k < pts.length; k += 3) {
           const p: V3 = [pts[k] as number, pts[k + 1] as number, pts[k + 2] as number];
-          for (const s of pr.shapes) note('prop', depthInProp(s, p), t, `${part} is % cm inside the ${kind}`);
+          for (const s of pr.shapes) note(held ? 'iron' : 'prop', depthInProp(s, p), t, `${part} is % cm inside the ${kind === 'goblet' ? 'dumbbell' : kind}`);
         }
       }
     }

@@ -86,6 +86,7 @@ export const COLORS3D = {
   glass: hex('#7F93B2'),
   prop: hex(DEMO_COLORS.prop),
   metal: hex('#B4BECC'),
+  iron: hex('#566176'),
   towel: hex(DEMO_COLORS.towel),
   band: hex(DEMO_COLORS.band),
   scapula: hex(DEMO_COLORS.scapula),
@@ -141,7 +142,7 @@ function wallAlpha(s: PropShape, cam: Cam): number {
 }
 
 function propShapes(out: Shape3D[], s: PropShape, cam: Cam): void {
-  const color = s.tone === 'metal' ? COLORS3D.metal : s.tone === 'towel' ? COLORS3D.towel : s.tone === 'band' ? COLORS3D.band : s.tone === 'bench' ? COLORS3D.bench : s.tone === 'wall' ? COLORS3D.wall : COLORS3D.prop;
+  const color = s.tone === 'metal' ? COLORS3D.metal : s.tone === 'iron' ? COLORS3D.iron : s.tone === 'towel' ? COLORS3D.towel : s.tone === 'band' ? COLORS3D.band : s.tone === 'bench' ? COLORS3D.bench : s.tone === 'wall' ? COLORS3D.wall : COLORS3D.prop;
   switch (s.k) {
     case 'sph':
       out.push({ k: 'ell', c: s.c, ax: [[s.r, 0, 0], [0, s.r, 0], [0, 0, s.r]], color });

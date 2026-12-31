@@ -87,7 +87,7 @@ same([restGoesOn(130, 120, 0), restGoesOn(120, 120, 0), restGoesOn(119, 120, 0),
 check(REST_LIMITS[0] === 0 && HOLD_AT > LEAD, 'off comes first; the watch isn’t told the rest is over while it is held');
 
 // ── What the watch is told ──────────────────────────────────────────────────────────────────
-const itemsOf = (exercises: readonly { exercise: SessionItem['exercise']; dosage: SessionItem['dosage'] }[]) => orderItems(exercises.map(({ exercise, dosage }) => ({ exercise, dosage })));
+const itemsOf = (items: readonly SessionItem[]) => orderItems([...items]);
 const sessions: { label: string; steps: SessionStep[] }[] = [];
 const add = (label: string, items: SessionItem[]) => {
   const steps = buildSession(items);
@@ -103,7 +103,7 @@ for (const s of dataset.structures) {
   add(`st_${s.id}`, itemsOf((plan.drills.length ? plan.drills : plan.instead).map((exercise) => ({ exercise, dosage: exercise.dosage }))));
 }
 for (const t of dataset.tracks) for (const level of [1, 2, 3] as const) add(`${t.id} ${level}`, itemsOf(train.plan(t.id, level)?.items ?? []));
-for (const { kind } of TRACK_KINDS) add(kind, itemsOf(train.kindPlan(kind, Object.fromEntries(dataset.tracks.map((t) => [t.id, { level: 2 as const, updatedAt: 0 }]))).items));
+for (const { kind, days } of TRACK_KINDS) if (!days) add(kind, itemsOf(train.kindPlan(kind, Object.fromEntries(dataset.tracks.map((t) => [t.id, { level: 2 as const, updatedAt: 0 }]))).items));
 
 const nameOf = (w: WorkStep): string => anatomy.exercise(w.exerciseId)?.name ?? w.exerciseId;
 let cues = 0;
@@ -182,11 +182,13 @@ for (const { label, steps } of sessions) {
     steps.forEach((s, i) => {
       if (s.kind !== 'rest') return;
       const next = steps[i + 1] as WorkStep;
-      const title = { side: 'Switch sides', spot: 'Move to the next spot', set: 'Rest 5 s', exercise: nameOf(next) }[s.reason];
+      const title = { side: 'Switch sides', spot: 'Move to the next spot', set: 'Rest 5 s', turn: nameOf(next), exercise: nameOf(next) }[s.reason];
       same(cueAt(steps, i, 'timer', -1, nameOf, 5)?.title, title, `the title of a short rest (${s.reason})`);
     });
   const one = { kind: 'work', mode: 'reps', reps: 1, exerciseId: dataset.exercises[0]!.id, category: 'stability', item: 0, unit: 'set', n: 1, of: 1 } as WorkStep;
   same([goCue(one, 0, 'X').body, goCue({ ...one, reps: { min: 1, max: 1 } } as WorkStep, 0, 'X').body, goCue({ ...one, reps: { min: 1, max: 3 } } as WorkStep, 0, 'X').body], ['1 rep', '1 rep', '1–3 reps'], 'one rep');
+  const timed = { ...one, mode: 'timer', seconds: 30 } as WorkStep;
+  same([goCue(timed, 0, 'X').body, goCue({ ...timed, moving: true, unit: 'round', n: 2, of: 3 } as WorkStep, 0, 'X').body], ['Hold 30 s', 'Round 2 of 3 · Keep going 30 s'], 'a hold is held, a circuit keeps going');
   same([finishedCue(2040, 12).body, finishedCue(2040, 1, 118).body], ['34 min · 12 sets', '34 min · 1 set · average 118 bpm'], 'the end');
   check(!pausedCue.button && testCue.button === 'done' && testCue.step === undefined && get('nope').length === 0, 'the two fixed cues');
 }

@@ -11,6 +11,7 @@ import { completeDemos } from './complete';
 import { lowerDemos } from './lower';
 import { shoulderDemos } from './shoulder';
 import { strengthDemos } from './strength';
+import { hybridDemos } from './hybrid';
 import { trainDemos } from './train';
 import { trainMoreDemos } from './trainMore';
 import { trainShoulderDemos } from './trainShoulder';
@@ -449,6 +450,7 @@ const assessmentDemos: Record<AssessmentId, DemoSpec> = {
     ],
   },
   as_max_pullups: retell(trainDemos.ex_str_pullup, ['Dead hang, palms away', 'Shoulders down first', 'Chin over the bar — no kicking', 'Lower to straight arms · count']),
+  as_burpees_2min: hybridDemos.ex_eng_burpee!,
   as_sit_to_stand: retell(trainDemos.ex_str_box_pistol, ['Sit down slowly on one leg', 'Stand up without rocking · count']),
   as_support_hold: retell(trainMoreDemos.ex_iso_support_hold, ['Up on the bars, arms straight', 'Shoulders down — start the timer', 'Stop when the elbows bend or shoulders rise']),
   as_wall_handstand: retell(trainMoreDemos.ex_iso_wall_handstand, ['Walk up the wall, toes on it', 'Straight line — start the timer', 'Walk down before the line breaks']),

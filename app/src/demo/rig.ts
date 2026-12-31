@@ -40,7 +40,7 @@ export function flatten(p: Pose): FlatPose {
     const merged = { ...defaults, ...(o ?? {}) } as Record<string, unknown>;
     for (const [k, v] of Object.entries(merged)) if (typeof v === 'number') out[prefix + k] = v;
   };
-  for (const k of ['yaw', 'pitch', 'roll', 'twist', 'nod', 'jaw', 'breath'] as const) {
+  for (const k of ['yaw', 'pitch', 'roll', 'twist', 'nod', 'jaw', 'breath', 'air', 'lift'] as const) {
     const v = p[k];
     if (typeof v === 'number') out[k] = v;
   }

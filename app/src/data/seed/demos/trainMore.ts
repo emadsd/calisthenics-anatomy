@@ -36,13 +36,13 @@ export function flatLeg(fwd: number, down: number, pitch: number, extra: Record<
 // ─── Shared positions ──────────────────────────────────────────────────────────────────
 
 const CHEST_FOCUS = { at: sp('chest', 0.3, 20), len: 12, wid: 10 };
-const TRICEPS_FOCUS = { at: sp('upperArmR', 0.45, 180), len: 10, wid: 4 };
-const DELT_FOCUS = { at: sp('upperArmR', 0.12, 20), len: 8, wid: 6 };
-const LAT_FOCUS = { at: sp('chest', 0.42, 125), len: 12, wid: 7 };
-const ABS_FOCUS = { at: sp('abdomen', 0.45, 0), len: 14, wid: 9 };
-const QUAD_FOCUS = { at: sp('thighR', 0.4, 0), len: 16, wid: 7 };
-const GLUTE_FOCUS = { at: sp('glutes', 0.5, 150), len: 9, wid: 7 };
-const HAM_FOCUS = { at: sp('thighR', 0.55, 180), len: 16, wid: 6 };
+export const TRICEPS_FOCUS = { at: sp('upperArmR', 0.45, 180), len: 10, wid: 4 };
+export const DELT_FOCUS = { at: sp('upperArmR', 0.12, 20), len: 8, wid: 6 };
+export const LAT_FOCUS = { at: sp('chest', 0.42, 125), len: 12, wid: 7 };
+export const ABS_FOCUS = { at: sp('abdomen', 0.45, 0), len: 14, wid: 9 };
+export const QUAD_FOCUS = { at: sp('thighR', 0.4, 0), len: 16, wid: 7 };
+export const GLUTE_FOCUS = { at: sp('glutes', 0.5, 150), len: 9, wid: 7 };
+export const HAM_FOCUS = { at: sp('thighR', 0.55, 180), len: 16, wid: 6 };
 
 /** Knee push-up: knees down, shins up; top and bottom. */
 const KNEE_LEGS = legs({ kn: 100, dorsi: -35, toe: 0 });
@@ -62,8 +62,8 @@ const BOX_H = 44;
 const STEP_LOW = stand({ pitch: 16 }, { legR: { flex: 100, kn: 108, dorsi: 24.4, abd: 3 }, legL: { flex: 18.9, kn: 16.4, dorsi: 7.9, abd: 3 } }, arms({ flex: 20, el: 30 }));
 
 /** Reverse lunge, on the way back: the back foot lifts first (so the toes never scrape), then steps back. */
-const LUNGE_LIFT = stand({ pitch: 2 }, { legR: { flex: 6, kn: 6, dorsi: flatDorsi(6, 6, 2), abd: 3 }, legL: { flex: 22, kn: 46, dorsi: 8, abd: 3 } });
-const LUNGE_BACK = stand({ pitch: 3 }, { legR: { flex: 12, kn: 14, dorsi: flatDorsi(14, 12, 3), abd: 3 }, legL: { flex: -28, kn: 95, dorsi: 12, toe: 0, abd: 3 } });
+export const LUNGE_LIFT = stand({ pitch: 2 }, { legR: { flex: 6, kn: 6, dorsi: flatDorsi(6, 6, 2), abd: 3 }, legL: { flex: 22, kn: 46, dorsi: 8, abd: 3 } });
+export const LUNGE_BACK = stand({ pitch: 3 }, { legR: { flex: 12, kn: 14, dorsi: flatDorsi(14, 12, 3), abd: 3 }, legL: { flex: -28, kn: 95, dorsi: 12, toe: 0, abd: 3 } });
 
 /** Elephant walk: folded, fingertips on the floor, the knees bent by `knR` and `knL`. */
 const walkFold = (knR: number, knL: number) => {

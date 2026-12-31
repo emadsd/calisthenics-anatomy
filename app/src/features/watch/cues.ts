@@ -27,7 +27,7 @@ export const SHORT_REST = 10;
 export const LEAD = 3;
 
 function dose(w: WorkStep): string {
-  if (w.mode === 'timer') return w.category === 'release' ? `Hold the pressure ${w.seconds} s` : `Hold ${w.seconds} s`;
+  if (w.mode === 'timer') return w.category === 'release' ? `Hold the pressure ${w.seconds} s` : `${w.moving ? 'Keep going' : 'Hold'} ${w.seconds} s`;
   if (w.mode === 'cycle') return `${w.reps} × hold ${w.hold} s`;
   const reps = formatAmount(w.reps);
   return `${reps} rep${reps === '1' ? '' : 's'}`;
@@ -55,7 +55,7 @@ export function cueAt(steps: readonly SessionStep[], index: number, moved: Moved
     if (quiet) return null;
     const go = goCue(work, next, exercise(work));
     // Within an exercise its name says nothing new: the side, the spot or the rest does.
-    return { ...go, title: step.reason === 'exercise' ? go.title : step.reason === 'set' ? `Rest ${seconds} s` : REST_TITLE[step.reason] };
+    return { ...go, title: step.reason === 'exercise' || step.reason === 'turn' ? go.title : step.reason === 'set' ? `Rest ${seconds} s` : REST_TITLE[step.reason] };
   }
   return moved === 'phone' ? null : { title: `Rest ${seconds} s`, body: `Next: ${exercise(work)} · ${details(work)}`, button: 'start', step: next };
 }

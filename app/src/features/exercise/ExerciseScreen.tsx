@@ -18,7 +18,7 @@ import { cx } from '@/lib/cx';
 import { formatDosage, formatTechnique } from '@/lib/format';
 import { openStructure, startSession } from '@/lib/navigation';
 import { useUserStore } from '@/store/useUserStore';
-import { categoryLabel, categoryTone, palette, toneClass } from '@/theme/semantic';
+import { categoryTone, exerciseLabel, palette, toneClass } from '@/theme/semantic';
 import { entryIn, oneExerciseSession } from './context';
 
 export default function ExerciseScreen() {
@@ -56,7 +56,7 @@ function Body({ exercise, from }: { exercise: Exercise; from: string | undefined
 
       <View className="gap-2">
         <View className="flex-row gap-1.5">
-          <Badge label={categoryLabel[exercise.category]} tone={tone} />
+          <Badge label={exerciseLabel(exercise)} tone={tone} />
           {technique ? <Badge label={formatTechnique[technique]} /> : null}
         </View>
         <PageTitle>{exercise.name}</PageTitle>

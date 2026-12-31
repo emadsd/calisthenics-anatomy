@@ -88,6 +88,11 @@ export interface Pose {
   jaw?: number;
   /** 0 exhaled … 1 full breath (ribs and belly expand). */
   breath?: number;
+  /** A jump: the body is this far (cm) above its support at this key, the top of the arc. The keys before and after it
+   *  are the take-off and the landing; the way up and down is a real one, slowing at the top. No `hold` on it. */
+  air?: number;
+  /** The same for the first group of the first `balance` alone: the hands off the floor in an explosive push-up. */
+  lift?: number;
   armR?: ArmPose; armL?: ArmPose; legR?: LegPose; legL?: LegPose;
   reachR?: Reach; reachL?: Reach;
   /** Named animated surface points used by props and pins (e.g. where the roller is). */
@@ -102,6 +107,10 @@ export interface Key {
   hold?: number;
   /** One short coaching line shown while moving into / holding this pose. */
   cue?: string;
+  /** What stays where it is on the way into this key, when it isn't the demo's own `pin`: in a burpee the hands while the
+   *  feet jump back, then the feet. Hands or feet named here that rest on the floor carry the body on that move. Each
+   *  move starts from where the one before it left the body. */
+  pin?: (BodyPart | PartAlias)[] | PointRef;
 }
 
 /** Joint centres a prop or pin can refer to. */
@@ -141,8 +150,11 @@ export type PropSpec =
   | { kind: 'band'; from: PointRef; to: PointRef }
   /** Band looped round the fingers of a hand. */
   | { kind: 'loop'; hand: Side }
-  /** Light dumbbell held in a hand; `lever` = held at one end, pointing out of the thumb side. */
-  | { kind: 'dumbbell'; hand: Side; lever?: boolean };
+  /** Dumbbell held in a hand: a light one, or a `heavy` one with hexagonal heads that can stand on the floor (name its
+   *  `id` in `support` or `balance`). `lever` = a light one held at one end, pointing out of the thumb side. */
+  | { kind: 'dumbbell'; id?: string; hand: Side; lever?: boolean; heavy?: boolean }
+  /** One heavy dumbbell in both hands: `upright`, the palms under its top head (goblet), or level from palm to palm. */
+  | { kind: 'goblet'; id?: string; upright?: boolean };
 
 export type Tone = 'pain' | 'mob' | 'stab';
 

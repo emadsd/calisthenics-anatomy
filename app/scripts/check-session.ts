@@ -8,6 +8,7 @@
 import { TRACK_KINDS, dataset, retestDueAt, strengthPlan, train } from '../src/data';
 import {
   applyCheckRules,
+  blocksOf,
   buildSession,
   FINDING_MAX_AGE_DAYS,
   lo,
@@ -17,11 +18,14 @@ import {
   type RuleContext,
   type SessionItem,
   type SessionStep,
+  type WorkStep,
 } from '../src/features/session/buildSession';
+import { turnLabel, workLabel } from '../src/features/session/labels';
 import { entryIn, levelContext, oneExerciseSession, readOneExercise } from '../src/features/exercise/context';
+import { WEIGHTS, formatWeight, heavier, lastSets, lighter, readyFor } from '../src/features/session/weights';
 import { SAVED_MAX_AGE_DAYS, expiredSaves, fromSaved, placeIn, toSaved, usableSaves, type SavedSession } from '../src/features/session/savedSession';
 import { migrateUserState } from '../src/store/migrate';
-import type { ExerciseId } from '../src/domain/schema';
+import type { Exercise, ExerciseId } from '../src/domain/schema';
 import type { LoggedSet } from '../src/store/useUserStore';
 
 const errors: string[] = [];
@@ -69,7 +73,7 @@ function verify(label: string, items: SessionItem[], steps: SessionStep[]) {
   check(steps[steps.length - 1]?.kind === 'work', `${label}: ends with a rest`);
   for (const [i, s] of steps.entries()) {
     if (s.kind === 'rest') {
-      check(s.seconds > 0 && s.seconds <= 120, `${label}: step ${i} rest of ${s.seconds} s`);
+      check(s.seconds > 0 && s.seconds <= 150, `${label}: step ${i} rest of ${s.seconds} s`);
       check(steps[i + 1]?.kind === 'work', `${label}: step ${i} rest not followed by work`);
       continue;
     }
@@ -120,6 +124,9 @@ for (const s of dataset.structures) {
   const plan = strengthPlan(s.id);
   const drills = plan.drills.length ? plan.drills : plan.instead;
   if (!drills.length) continue;
+  check(drills.every((e) => !(e.category === 'stability' && e.style)), `st_${s.id}: a jump, an explosive pull or conditioning to rebuild a muscle with`);
+  const loaded = plan.drills.map((e) => e.category === 'stability' && !!e.weight);
+  check(!loaded.includes(true) || !loaded.slice(loaded.indexOf(true)).includes(false), `st_${s.id}: a drill that needs dumbbells comes before one that doesn't`);
   const items = orderItems(drills.map((exercise) => ({ exercise, dosage: exercise.dosage })));
   const steps = buildSession(items);
   verify(`st_${s.id}`, items, steps);
@@ -141,11 +148,12 @@ console.log(`  Strengthen: ${strengthSessions} muscles can start a session · lo
       check(!!plan && plan.level.level === lv.level, `${track.id} L${lv.level}: no plan`);
       if (!plan) continue;
       check(plan.items.length === lv.exercises.length, `${track.id} L${lv.level}: references a missing exercise`);
-      const items = orderItems(plan.items.map(({ exercise, dosage }) => ({ exercise, dosage })));
+      const items = orderItems(plan.items);
+      check(track.kind !== 'hybrid' || items.every((x, k) => x === plan.items[k]), `${track.id} L${lv.level}: the session changes the order on the page`);
       const steps = buildSession(items);
       verify(`${track.id} L${lv.level}`, items, steps);
       const minutes = sessionSeconds(steps) / 60;
-      check(minutes > 2 && minutes < 30, `${track.id} L${lv.level}: session lasts ${minutes.toFixed(0)} min`);
+      check(track.kind === 'hybrid' ? minutes > 18 && minutes < 45 : minutes > 2 && minutes < 30, `${track.id} L${lv.level}: session lasts ${minutes.toFixed(0)} min`);
       if (minutes > longestLevel.minutes) longestLevel = { id: `${track.id} L${lv.level}`, minutes };
       levels++;
       sessions++;
@@ -156,7 +164,8 @@ console.log(`  Strengthen: ${strengthSessions} muscles can start a session · lo
     check(due === track.retestWeeks * 7 * 24 * 3600 * 1000, `${track.id}: retest date`);
   }
   // Combined session per kind: nothing tested → empty; everything at level 2 → each exercise once.
-  for (const { kind } of TRACK_KINDS) {
+  for (const { kind, days } of TRACK_KINDS) {
+    if (days) continue;
     check(train.kindPlan(kind, {}).items.length === 0, `tk_${kind}: untested tracks must not run`);
     const all = Object.fromEntries(dataset.tracks.filter((t) => t.kind === kind).map((t) => [t.id, { level: 2 as const }]));
     const { plans, items } = train.kindPlan(kind, all);
@@ -170,6 +179,62 @@ console.log(`  Strengthen: ${strengthSessions} muscles can start a session · lo
   }
   check(train.plan('tr_missing', 1) === null, 'unknown track gives no plan');
   console.log(`  Train: ${dataset.tracks.length} tracks · ${levels} level sessions · longest ${longestLevel.id} ~${Math.round(longestLevel.minutes)} min`);
+}
+
+// ── Supersets, circuits and the days that take turns ────────────────────────────────────────
+{
+  const ids = ['ex_str_db_floor_press', 'ex_str_incline_pushup', 'ex_eng_burpee', 'ex_eng_high_knees', 'ex_iso_forearm_plank', 'ex_str_db_row'];
+  const [press, push, burpee, knees, plank, row] = ids.map((id) => dataset.exercises.find((e) => e.id === id)!) as [Exercise, Exercise, Exercise, Exercise, Exercise, Exercise];
+  const r = (sets: number, restSec: number, perSide = false) => ({ kind: 'reps', sets, reps: { min: 8, max: 12 }, perSide, restSec }) as const;
+  const w = { kind: 'hold', sets: 2, holdSec: 30, perSide: false, restSec: 30, moving: true } as const;
+  const tell = (steps: SessionStep[]) => steps.map((s) => (s.kind === 'rest' ? `${s.reason} ${s.seconds}` : `${s.exerciseId.split('_').pop()}${s.side ? s.side[0] : ''}${s.n}`)).join(' · ');
+  const superset = buildSession([
+    { exercise: press, dosage: r(3, 60), block: 'A' },
+    { exercise: push, dosage: r(2, 75), block: 'A' },
+    { exercise: row, dosage: r(1, 60, true), block: 'B' },
+  ]);
+  check(
+    tell(superset) === 'press1 · turn 15 · pushup1 · turn 75 · press2 · turn 15 · pushup2 · turn 75 · press3 · exercise 60 · rowr1 · side 5 · rowl1',
+    `superset: ${tell(superset)}`,
+  );
+  const circuit = buildSession([burpee, knees, plank].map((exercise) => ({ exercise, dosage: w, block: 'C' })));
+  check(tell(circuit) === 'burpee1 · turn 30 · knees1 · turn 30 · plank1 · turn 30 · burpee2 · turn 30 · knees2 · turn 30 · plank2', `circuit: ${tell(circuit)}`);
+  const at = (steps: SessionStep[], i: number) => steps.filter((s) => s.kind === 'work')[i] as WorkStep;
+  check(workLabel(at(superset, 1)) === 'Set 1 of 2' && turnLabel(at(superset, 1)) === 'Superset 2 of 2' && turnLabel(at(superset, 5)) === null, 'a superset is told as sets, and which of its exercises this is');
+  check(workLabel(at(circuit, 4)) === 'Round 2 of 2' && turnLabel(at(circuit, 4)) === 'Station 2 of 3' && at(circuit, 4).mode === 'timer' && (at(circuit, 4) as { moving?: boolean }).moving === true, 'a circuit is told as rounds and stations');
+  check(JSON.stringify(blocksOf([{ block: 'A' }, { block: 'A' }, {}, {}, { block: 'A' }])) === '[[0,1],[2],[3],[4]]', 'only neighbours are done in turns, and nothing without a letter');
+  // An exercise taken out by a check leaves the rest of its circuit as it is.
+  const two = buildSession([burpee, plank].map((exercise) => ({ exercise, dosage: w, block: 'C' })));
+  check(tell(two) === 'burpee1 · turn 30 · plank1 · turn 30 · burpee2 · turn 30 · plank2', 'a circuit without one station goes on in turns');
+
+  // Whose turn it is.
+  const DAY = 86_400_000;
+  const now = 1000 * DAY;
+  const all = Object.fromEntries(dataset.tracks.map((t) => [t.id, { level: 2 as const }]));
+  const done = (id: string, daysAgo: number, share = 1) => ({ sourceId: id, completedAt: now - daysAgo * DAY, of: 10, sets: Array.from({ length: 10 }, (_, i): LoggedSet => ({ exerciseId: press.id, n: i + 1, ...(i < share * 10 ? { reps: 8 } : { skipped: true }) })) });
+  const order = dataset.tracks.filter((t) => t.kind === 'hybrid').map((t) => t.id);
+  const next = (sessions: ReturnType<typeof done>[], levels: Parameters<typeof train.days>[1] = all) => train.days('hybrid', levels, sessions, now);
+  check(order.length === 4 && next([]).next?.track.id === order[0] && next([]).recent === 0 && next([]).last === undefined, 'never trained: the first day');
+  check(next([], {}).next?.track.id === order[0] && next([], {}).next?.plan === null, 'no level yet: the first day, without a plan');
+  check(next([done(order[0]!, 1)]).next?.track.id === order[1], 'after day 1 comes day 2');
+  check(next([done(order[3]!, 0), done(order[2]!, 2), done(order[0]!, 3), done(order[1]!, 5)]).next?.track.id === order[1], 'the one trained longest ago is next');
+  check(next([done(order[0]!, 1), done(order[1]!, 2), done(order[2]!, 3), done(order[3]!, 4), done(order[0]!, 9)]).next?.track.id === order[3], 'a day done twice counts from the last time');
+  check(next([done(order[0]!, 1, 0.4)]).next?.track.id === order[0] && next([done(order[0]!, 1, 0.5)]).next?.track.id === order[1], 'a session left before half of it doesn’t count');
+  const week = next([done(order[0]!, 1), done(order[1]!, 6.9), done(order[2]!, 7), done('tr_str_push', 1)]);
+  check(week.recent === 2 && week.last === now - DAY && week.days[2]?.lastDone === now - 7 * DAY, 'seven days, and only this program’s days');
+
+  // Dumbbells.
+  check(WEIGHTS.every((kg, i) => i === 0 || kg > (WEIGHTS[i - 1] as number)), 'weights go up');
+  check(heavier(undefined) === 5 && heavier(10) === 11 && heavier(50) === 50 && heavier(12.2) === 12.5 && lighter(1) === undefined && lighter(12.5) === 12 && lighter(undefined) === undefined, 'one dumbbell up or down');
+  check(formatWeight(12.5) === '12.5 kg' && formatWeight(12, 'each') === '12 kg each' && formatWeight(12, 'one') === '12 kg', 'weights in words');
+  const set = (n: number, reps: number, kg?: number, more: Partial<LoggedSet> = {}): LoggedSet => ({ exerciseId: press.id, n, reps, ...(kg ? { kg } : {}), ...more });
+  const log = [{ sets: [set(1, 12, 10, { skipped: true })] }, {}, { sets: [set(1, 12, 10), set(2, 12, 10), { ...set(3, 9), exerciseId: push.id }] }, { sets: [set(1, 5, 9)] }];
+  check(lastSets(log, press.id).length === 2 && lastSets(log, push.id)[0]?.reps === 9 && lastSets(log, row.id).length === 0, 'last time is the newest session with a set of it');
+  const target = { min: 8, max: 12 };
+  check(readyFor([set(1, 12, 10), set(2, 12, 10)], target, 2) === 11, 'every set at the top: one heavier');
+  check(readyFor([set(1, 12, 10), set(2, 11, 10)], target, 2) === undefined && readyFor([set(1, 12, 10)], target, 2) === undefined, 'a rep or a set short: not yet');
+  check(readyFor([set(1, 12), set(2, 12)], target, 2) === undefined && readyFor([set(1, 12, 10), set(2, 12, 12)], target, 2) === undefined && readyFor([set(1, 15, 50)], 12, 1) === undefined && readyFor([], target, 0) === undefined, 'no weight, mixed weights or the heaviest one: nothing to say');
+  console.log('  Hybrid: supersets, circuits, whose turn it is, and when to go heavier');
 }
 
 // ── Check rules (applyCheckRules) on real red flags and conditions ──────────────────────
@@ -226,6 +291,23 @@ console.log(`  Strengthen: ${strengthSessions} muscles can start a session · lo
     check(r.changes.length === hit.length, 'swap: every targeted exercise is replaced or skipped with a reason');
     check(r.items.every((i) => swapIns.some((e) => e.id === i.exercise.id)), 'swap: only swap-ins remain');
     swaps += replaced.length;
+  }
+  // A day with its own order keeps it: what is swapped in takes the place, and release work goes first, in no block.
+  {
+    const base = dataset.conditions[0]!;
+    const plan = train.plan('tr_hyb_push', 2)!.items as SessionItem[];
+    const loads = (i: SessionItem, id: string) => i.exercise.targets.structureIds.some((x) => x === id);
+    // An exercise done in turns with another, and a structure that nothing else on this day loads.
+    const [out, only] = plan.filter((x) => plan.filter((i) => i.block === x.block).length > 1).flatMap((x) => x.exercise.targets.structureIds.filter((id) => plan.every((i) => i === x || !loads(i, id))).map((id) => [x, id] as const))[0]!;
+    const rule = (swap: Exercise) => {
+      const finding: CheckFinding = { subjectId: 'pz_t', subjectName: 't', completedAt: now, stoppedBy: null, assessFirst: { ...base, assessFirst: true, structureIds: [only], exerciseIds: [swap.id] } };
+      return applyCheckRules(plan, [finding], ctx).items;
+    };
+    const free = (category: Exercise['category']) => dataset.exercises.find((e) => e.category === category && !plan.some((i) => i.exercise.id === e.id) && !e.targets.structureIds.includes(only))!;
+    const [drill, mobility, release] = [free('stability'), free('active_mobility'), free('release')];
+    const ids = (items: readonly SessionItem[]) => items.map((i) => `${i.exercise.id}/${i.block ?? '-'}`).join(' ');
+    for (const swap of [drill, mobility]) check(ids(rule(swap)) === ids(plan.map((i) => (i === out ? { ...i, exercise: swap } : i))), `${swap.id} takes the place in the superset: ${ids(rule(swap))}`);
+    check(ids(rule(release)) === ids([{ exercise: release, dosage: release.dosage }, ...plan.filter((i) => i !== out)]), `${release.id} goes first, on its own: ${ids(rule(release))}`);
   }
   console.log(`  Check rules: ${flags} red flags · ${dataset.conditions.filter((c) => c.assessFirst).length} assess-first conditions · ${swaps} swaps`);
 }

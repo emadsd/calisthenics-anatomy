@@ -3,7 +3,7 @@
  * exercises, and Start. Starting a level other than your current one makes it your level.
  */
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AssessmentCard } from '@/components/exercise/AssessmentCard';
@@ -11,10 +11,10 @@ import { ExerciseRow } from '@/components/exercise/ExerciseRow';
 import { ExerciseDemo } from '@/components/exercise/ExerciseDemo';
 import { BackBar, PageTitle } from '@/components/ui/PageHeader';
 import { Badge, Card, Chip, EmptyState, Icon, IconButton, SectionLabel, SegmentedControl } from '@/components/ui/primitives';
-import { anatomy, train } from '@/data';
+import { anatomy, train, type TrackItem } from '@/data';
 import type { TrackId, TrackLevelNo, TrainingTrack } from '@/domain/schema';
 import { levelContext } from '@/features/exercise/context';
-import { buildSession, formatMinutes, orderItems, sessionSeconds } from '@/features/session/buildSession';
+import { blocksOf, buildSession, formatMinutes, lo, orderItems, sessionSeconds } from '@/features/session/buildSession';
 import { cx } from '@/lib/cx';
 import { ago } from '@/lib/format';
 import { doneFeedback, tapFeedback } from '@/lib/haptics';
@@ -118,7 +118,7 @@ function LevelTest({ track, onDone, onCancel }: { track: TrainingTrack; onDone: 
         </View>
         <View className="flex-1">
           <Text accessibilityRole="header" className="text-base font-bold text-fg">
-            Level test · about 1 minute
+            Level test · about {track.test.minutes ?? 1} minute{(track.test.minutes ?? 1) === 1 ? '' : 's'}
           </Text>
           <Text className="text-xs text-fg-muted">{assessment?.name ?? 'Self-test'} — warm up first · again every {track.retestWeeks} weeks</Text>
         </View>
@@ -190,17 +190,36 @@ function ResultRow({ track, progress, onRetest }: { track: TrainingTrack; progre
   );
 }
 
+/** Exercises done in turns, a set of each: a frame that says so. */
+function InTurns({ items, children }: { items: readonly TrackItem[]; children: ReactNode }) {
+  const rounds = Math.max(...items.map(({ dosage }) => (dosage.kind === 'release' ? 1 : lo(dosage.sets))));
+  const circuit = items.length > 2;
+  const first = items[0]?.dosage;
+  const pace = first?.kind === 'hold' && first.restSec ? `${lo(first.holdSec)} s on, ${first.restSec} s off` : 'one after the other';
+  return (
+    <View className="gap-1.5 rounded-2xl border border-ink-700 p-1.5">
+      <View className="flex-row items-center gap-1.5 px-1.5 pt-1" accessible accessibilityRole="header">
+        <Icon name="repeat" size={14} color={palette.fg.muted} />
+        <Text className="text-xs font-semibold text-fg-muted">
+          {circuit ? 'Circuit' : 'Superset'} · {rounds} rounds · {circuit ? pace : 'a set of each in turn'}
+        </Text>
+      </View>
+      {children}
+    </View>
+  );
+}
+
 /** One level: goal, Start, its exercises, and when to move up. */
 function LevelPanel({ track, level, current }: { track: TrainingTrack; level: TrackLevelNo; current: boolean }) {
   const setTrackLevel = useUserStore((s) => s.setTrackLevel);
   const plan = train.plan(track.id, level);
   if (!plan) return null;
   const tone = KIND_TONE[track.kind];
-  const minutes = formatMinutes(sessionSeconds(buildSession(orderItems(plan.items.map(({ exercise, dosage }) => ({ exercise, dosage }))))));
+  const minutes = formatMinutes(sessionSeconds(buildSession(orderItems(plan.items))));
   return (
     <View className="gap-3">
       <View className="gap-1">
-        <View className="flex-row items-center gap-2">
+        <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
           <Text className="text-xl font-bold text-fg">
             Level {plan.level.level} · {plan.level.name}
           </Text>
@@ -224,9 +243,13 @@ function LevelPanel({ track, level, current }: { track: TrainingTrack; level: Tr
         </Text>
       </Pressable>
       <View className="gap-2">
-        {plan.items.map((item) => (
-          <ExerciseRow key={item.exercise.id} exercise={item.exercise} dosage={item.dosage} note={item.note} kind from={levelContext(track.id, level)} />
-        ))}
+        {blocksOf(plan.items).map((block) => {
+          const rows = block.map((i) => {
+            const item = plan.items[i] as TrackItem;
+            return <ExerciseRow key={item.exercise.id} exercise={item.exercise} dosage={item.dosage} note={item.note} kind from={levelContext(track.id, level)} />;
+          });
+          return block.length > 1 ? <InTurns key={block[0]} items={block.map((i) => plan.items[i] as TrackItem)}>{rows}</InTurns> : rows;
+        })}
       </View>
       <View className="flex-row gap-2 rounded-xl border border-ink-700 bg-ink-900 p-3">
         <Icon name="trending-up-outline" size={16} color={toneHex[tone]} />

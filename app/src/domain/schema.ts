@@ -336,6 +336,8 @@ export interface HoldDosage {
   holdSec: Amount;
   /** Reps of the hold per set (for repeated short holds, e.g. lift-offs). */
   reps?: Amount;
+  /** Keep moving for that long instead of holding still: burpees, climbers, high knees. */
+  moving?: boolean;
   perSide: boolean;
   restSec?: number;
   note?: string;
@@ -382,6 +384,11 @@ export interface StabilityExercise extends ExerciseBase {
   category: 'stability';
   activationFocus: string;
   dosage: RepsDosage | HoldDosage;
+  /** Done fast: jumps and explosive pulls, or work that keeps the heart rate up. Never offered as a drill to rebuild
+   *  a weak or sore muscle (strengthPlanFor). */
+  style?: 'power' | 'conditioning';
+  /** Done with dumbbells: a session asks how heavy — each one of the pair, or the only one. */
+  weight?: 'each' | 'one';
 }
 export type Exercise = ReleaseExercise | ActiveMobilityExercise | StabilityExercise;
 
@@ -513,6 +520,10 @@ export interface RoutineEntry {
   /** Overrides the exercise's default dosage in this context (e.g. shorter pre-workout). */
   dosage?: Dosage;
   note?: string;
+  /** Neighbours with the same letter are done in turns, a set of each. Two are a superset: a few seconds to change over,
+   *  then the second one's rest. Three or more are a circuit: after every station its own rest. The rest also comes
+   *  before the next block. */
+  block?: string;
 }
 export interface SkillRoutine {
   release: RoutineEntry[];
@@ -539,7 +550,8 @@ export interface CalisthenicsSkill {
 
 // ─── Training tracks (Train tab) ────────────────────────────────────────────────────────
 
-export type TrackKind = 'flexibility' | 'isometric' | 'strength';
+/** hybrid: its tracks are training days that take turns; the others run together in one session. */
+export type TrackKind = 'hybrid' | 'flexibility' | 'isometric' | 'strength';
 export type TrackLevelNo = 1 | 2 | 3;
 
 /** One answer of a track's level test: what you saw → which level you train at. */
@@ -569,7 +581,7 @@ export interface TrainingTrack {
   summary: string;
   structureIds: StructureId[];
   /** The level test; its demo is the assessment's. */
-  test: { assessmentId: AssessmentId; question: string; options: TrackTestOption[] };
+  test: { assessmentId: AssessmentId; question: string; options: TrackTestOption[]; /** How long it takes, when it isn't about one. */ minutes?: number };
   levels: TrackLevel[];
   /** Calisthenics skills this track feeds. */
   skillIds: SkillId[];
