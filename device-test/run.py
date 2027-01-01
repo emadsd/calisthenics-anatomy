@@ -1,7 +1,9 @@
 """Runs the real app on an Android emulator with a make-believe sensor (sensor.py) and a stand-in for the watch's own
 app (watch/), and checks what a trainee with a watch would see and feel.
 
-  python run.py app.apk watch.apk      (one emulator running, its Bluetooth on; pip install uiautomator2 bumble)
+  python run.py app.apk watch.apk [part…]    (one emulator running, its Bluetooth on; pip install uiautomator2 bumble)
+
+Without names of parts it runs all of them.
 """
 
 import json
@@ -18,6 +20,7 @@ OUT = HERE / "out"
 OUT.mkdir(exist_ok=True)
 APP = "com.calisthenicsanatomy.app"
 APK, WATCH_APK = sys.argv[1], sys.argv[2]
+ONLY = sys.argv[3:]
 
 problems = []
 started = time.time()
@@ -583,11 +586,16 @@ def clear_top():
     return light((int(w * 0.3), 0, int(w * 0.45), int(h * 0.04))) < 40
 
 
+def tabs():
+    """The tabs on screen, from left to right."""
+    w, h = d.window_size()
+    found = [e.info for e in d(textMatches="^(Train|Exercises|Body|Progress)$")]
+    return [i["text"] for i in sorted(found, key=lambda i: i["bounds"]["left"]) if i["bounds"]["top"] > h * 0.85]
+
+
 def tabs_shown():
     """How many sets of tabs are on screen (0 on a page over them)."""
-    w, h = d.window_size()
-    bottom = [e for e in d(textMatches="^(Train|Exercises|Body|Progress)$") if e.info["bounds"]["top"] > h * 0.85]
-    return len(bottom) / 4
+    return len(tabs()) / 4
 
 
 def places():
@@ -906,6 +914,41 @@ def hybrid():
     tap("Train")
 
 
+def hebrew():
+    """On a phone set to Hebrew: the app is in English, so it reads from left to right there too."""
+    w, h = d.window_size()
+    shell(f"am force-stop {APP}")
+    shell(f"cmd locale set-app-locales {APP} --user 0 --locales he-IL")
+    say(f"  {shell(f'cmd locale get-app-locales {APP} --user 0')}")
+    open_app()
+    check(sees("Flexibility", 60), "it starts")
+    time.sleep(3)
+    shot("hebrew-train")
+    check(tabs() == ["Train", "Exercises", "Body", "Progress"], f"the tabs are in their order ({tabs()})")
+    tap("Exercises")
+    if sees("Clear search", 3):
+        tap("Clear search")
+    tap("Mobility, 80 exercises")
+    tap("Strength, 32 exercises")
+    time.sleep(1.5)
+    shot("hebrew-finder")
+    check(named("Strength, 32 exercises").info["bounds"]["left"] < named("Mobility, 32 exercises").info["bounds"]["left"], "so is what to choose from")
+    tap("Cossack Squat, ")
+    check(sees("Start ", 15) and named("Back").info["bounds"]["right"] < w / 2, "the way back is on the left")
+    time.sleep(1)
+    shot("hebrew-exercise")
+    tap("Start ")
+    check(sees("Leave the session", 30), "a session runs")
+    time.sleep(3)
+    shot("hebrew-session")
+    d.press("back")
+    if sees("Leave the session?", 10):
+        answer("Leave") if d(textMatches="(?i)^leave$").exists else answer("Discard")
+    check(sees("Start ", 10), "and ends")
+    shell(f"am force-stop {APP}")
+    shell(f"cmd locale set-app-locales {APP} --user 0 --locales ''")
+
+
 def run(part, again=None):
     """One part of the test. If it can't go on, the rest still gets its chance, from a fresh start of the app."""
     say(f"── {part.__doc__}")
@@ -936,20 +979,25 @@ def in_session():
 
 try:
     run(start)
-    if run(places):
-        run(one_exercise)
-    run(mix)
-    run(hybrid)
-    run(buzz)
-    if run(sensor):
-        run(own_link)
-    if run(session, in_session) or named("Leave the session"):
-        run(put_away, in_session)
-        run(waiting_rest, in_session)
-        run(sheet, in_session)
-        run(finish)
-    run(killed)
-    run(human)
+    if ONLY:
+        for name in ONLY:
+            run(globals()[name])
+    else:
+        if run(places):
+            run(one_exercise)
+        run(mix)
+        run(hybrid)
+        run(buzz)
+        if run(sensor):
+            run(own_link)
+        if run(session, in_session) or named("Leave the session"):
+            run(put_away, in_session)
+            run(waiting_rest, in_session)
+            run(sheet, in_session)
+            run(finish)
+        run(killed)
+        run(human)
+        run(hebrew)
     check(not crashed(), "no crash in all of this")
 finally:
     say(f"  the watch got {len(posted())} notifications")
