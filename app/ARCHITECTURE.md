@@ -134,16 +134,17 @@ calisthenics-anatomy/
    │     ├─ checks/           guided check: 10 movement questions, 4 non-muscle sources, 11 self-tests
    │     ├─ train/            Train tab: tracks.ts (22 tracks, 3 levels, 3–5 drills each) · hybridTracks.ts (the four Hybrid
    │     │                    days); exercises.ts · upper.ts · lower.ts · mobility.ts · shoulder.ts · hybrid.ts (114
-   │     │                    drills); 13 level tests · combined.ts (27 exercises that train several things at once)
+   │     │                    drills); 13 level tests · combined.ts · quick.ts (67 exercises that
+   │     │                    train several things at once, slow and fast)
    │     ├─ sports/           anconeus, plantaris, intercostals, serratus posterior sup./inf., splenius cervicis,
    │     │                    thumb extensors (APL & EPB), subclavius, palmaris longus
    │     └─ demos/            one DemoSpec per drill, by body area (train.ts, trainMore.ts, trainShoulder.ts, hybrid.ts: the
-   │                          Train drills; combined.ts); checks.ts: one per movement question and self-test
+   │                          Train drills; combined.ts; quick.ts); checks.ts: one per movement question and self-test
    ├─ features/
    │  ├─ train/               TrainScreen (continue, programs, routines, skills) · ProgramScreen (a kind's tracks)
    │  │                       · TrackScreen (level test, levels) · trainUi (level dots, rows, pictures of each kind)
    │  ├─ library/             LibraryScreen (the finder, §4.1, and the search)
-   │  ├─ exercise/            ExerciseScreen · context (pure: an exercise as part of a plan)
+   │  ├─ exercise/            ExerciseScreen · context (pure: an exercise as part of a plan, or one of what was found)
    │  ├─ skills/ · routines/  SkillScreen · RoutineScreen
    │  ├─ about/               AboutScreen
    │  ├─ body-map/            BodyMapScreen (3D) · BodyMapList (accessible list twin)
@@ -318,7 +319,7 @@ Key decisions (unchanged from milestone 1 unless marked **new**):
   exercise, `weight` (`each` of a pair, or `one`) makes sessions ask for the dumbbell.
 - **New — what an exercise trains:** `category` is what a session does with it (release → mobility → strength);
   `trains` is everything it is good for, the main thing first: `strength` · `mobility` · `stability` · `power` ·
-  `cardio` (release exercises do only that). Power and cardio, and exercises marked `drill: false` (whole-body moves
+  `cardio` (`release` comes from the category, §4.1). Power and cardio, and exercises marked `drill: false` (whole-body moves
   like the get-up), are never offered as a drill to rebuild one weak or sore muscle (§7.1). `prerequisite` says what to
   be able to do before an advanced one.
 - **Mode A ranking:** `score = 100·[any essential] + Σ(essential 10 | spillover 4) × (common 1 | occasional 0.6) + 1·[full coverage]`.
@@ -345,10 +346,21 @@ Key decisions (unchanged from milestone 1 unless marked **new**):
 - **Best first** (`find`): how far down its own list each chosen thing is, plus what else it trains. An exercise that
   is mainly for the back beats one where the back only helps.
 - **`counts`** is what each button would leave; the screen dims a zero, so a selection never ends in an empty list.
+- **In turns** (`turns`): pressing on a sore spot and working hard can't be one movement, so *Release* with Strength,
+  Stability, Power or Cardio finds nothing by itself. Then it is pairs: for every muscle that a release is for, the
+  best exercise that works the same one (among its first three), an exercise used before costing three more. The
+  closest pairs come first, and both halves are for the parts chosen. Releases that move the joint under the pressure —
+  `pin_and_move`, `segmental_mobilization`, or `pins: true` on a roller held still for it — also train mobility.
+- **`groups`** is the list as the tab shows it: what was found; or the pairs under their muscles; or, with only parts
+  chosen, everything for them by the main thing it trains. Every row passes its place on (`mixContext`:
+  `mx_strength.mobility~back~4`), and the exercise page makes the same list again from it (`seriesIn`): that is how its
+  bar knows the next one. Going on changes the exercise in the page's state, not the route, and the demo isn't
+  remounted, so the one 3D view stays and Back leads to the list from any of them.
 - **`routine`** picks up to six: the best match, minus what is already in — each exercise costs two more for every one
   picked before it that also works the same other part — with exercises that only appear at a track's third level
   costing three more, and those with a `prerequisite` last of all. `makeRoutine` (store) saves it under the title of
-  the choice; the same six again are the same routine, others under that title get a number. Such routines never become
+  the choice; of pairs it takes three whole ones, from different parts;
+  the same six again are the same routine, others under that title get a number. Such routines never become
   the list that *Add to routine* fills by itself (`activeRoutineId`, “My Prehab”).
 - **Typed** (`mixFromText`): a search made only of these words (“stability with back”, “mob str”) is a `Mix` too. With two or
   more things named its answer comes first, otherwise after what has the word in its name.
@@ -858,7 +870,7 @@ tap a driver for "Possible cause n of N" · mechanism · evidence · self-test �
 | `npm run build:scene` | regenerates `src/anatomy3d/generated/scene.ts` (run after editing any 3D data) |
 | `npm run check:3d` | pack round-trip (≤ 0.006 cm, identical triangles), picking smoke test, every zone heats the body, timings, and the pace of the 3D views on made-up phones |
 | `npm run check:demos` | every drill, self-test and movement question has a demo and up-to-date pictures; the drawn body over the whole loop of each: floor, props, planted parts and their fingers, hands and trunk, joint ranges, speed and jolts; cues ≤ 52 chars, arrows and ghosts on real keys (§6) |
-| `npm run check:mix` | the finder: everything found has all that was chosen (462 selections), the pairs people would ask for have a real choice, each button's number is what a tap gives, the best match first, made routines are varied and leave advanced exercises for last, typed combinations (§4.1) |
+| `npm run check:mix` | the finder: everything found has all that was chosen (462 selections), any two kinds give ten exercises or eight pairs in turns and any kind something for every part of the body (but the neck), a pair is a release and work for one muscle, each button's number is what a tap gives, the best match first, the next one is right from every place of every list, made routines are varied and leave advanced exercises for last, typed combinations (§4.1) |
 | `npm run check:session` | every drill alone, every skill routine, every muscle's Strengthen session, every Train level (plus each kind's combined session) and every exercise alone from every plan it is in: right step count per side/set/spot, rests only between work, sane timers and length; each left at every step and continued; supersets and circuits step by step, whose turn it is among the Hybrid days, when to go heavier; edited routines, expired and malformed saves; check rules; v1 → v3 migration |
 | `npm run check:progress` | history: own keys, order, limits, the fullest history under 1.35 MB; graphs: calendar days and ranges in six time zones over two years, best / total / sides, weights with their reps, skipped, release and timed-work sets left out, pain, levels; axes: at most five clean ticks from zero; every session source has a name; v3 → v5 migration |
 | `npm run check:watch` | every heart-rate message (contact, one or two bytes, cut short); curves over 1–400 minutes, also in two parts; in every session the app can build, hands free: every set announced once and in order, its *Done* button up while it runs, a buzz whenever a timer ends, one buzz in short rests and two in long ones; the sensor connection through some thirty situations on a clock of its own |
@@ -883,11 +895,12 @@ yet). What was checked:
    (tap on the abdomen in Explore → rectus abdominis selected). three.js itself could not be executed offline —
    `threeScene.ts` is a thin layer (meshes, materials, camera) but test it first on device.
 5. **Icons:** all Ionicons names checked against the real glyph set.
-6. **Demos & sessions:** `check:demos` (238 exercises + 46 tests, the drawn body over every loop) and `check:session`
+6. **Demos & sessions:** `check:demos` (278 exercises + 46 tests, the drawn body over every loop) and `check:session`
    (642 sessions) pass; every demo's key poses were reviewed as contact sheets, and the moments the measurements pointed
    at, frame by frame. `check:demos` was itself tested by putting the old sideways palms back: it fails. The finder has a
-   browser test of its own: the numbers on its buttons and its lists against `mix.ts`, the routines it makes (the same one
-   again, a changed one, several at once), typed combinations, and the page of each of the 27 exercises made for it, whose
+   browser test of its own: the numbers on its buttons and its lists against `mix.ts`, any two kinds, one exercise after
+   the other to the last (every figure moves, in the same 3D view), pairs in turns, the routines it makes (the same one
+   again, a changed one, several at once), typed combinations, and the page of each of the 67 exercises made for it, whose
    figure has to move. A phone-size browser test (harness not shipped) opens every kind of page, searches, plays an exercise (it animates; a tap pauses
    it), runs a whole guided session (countdown, pause, Done, rests, mirrored left side, completion; its demo turns with
    a drag and shows no view buttons) and starts a saved routine and one exercise on its own. On the check's side raise
@@ -916,8 +929,8 @@ yet). What was checked:
    presses the buttons: permissions, finding the sensor, Bluetooth off and on, a sensor that is connected but doesn't
    announce itself, a session from the watch with its timers measured, a rest that waits, the app left, closed by the
    phone and opened again. The same run walks through every tab and page, plays an exercise in 3D, goes from a muscle to
-   the Body tab and back, counts the tab bars, chooses exercises by what they combine, makes, trains and deletes a
-   routine of them, leaves a page while its demo plays (an emulator draws slowly: the app has to go on at once), and
+   the Body tab and back, counts the tab bars, chooses exercises by what they combine, goes through them one after the
+   other in 3D, makes, trains and deletes a routine of them, leaves a page while its demo plays (an emulator draws slowly: the app has to go on at once), and
    opens the app once more with its language set to Hebrew (it stays left to right). **Not yet tried on a real watch:** whether Garmin Connect passes the buttons on, and the
    Fenix 8's broadcast. (The device test isn't part of this kit either.)
 11. **Atlas import:** `check:atlas` passes, and a synthetic atlas imported with the real CLI loaded in the app

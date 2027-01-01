@@ -22,12 +22,12 @@ export const squatTo = (deep: number, lean = 24, wide = 14, ...o: Pose[]): Pose 
   return stand({ pitch }, legs({ flex, kn, dorsi: flatDorsi(kn, flex, pitch), abd: 4 + wide * deep, rot: 6 + wide * deep, inv: -10 * deep }), ...o);
 };
 /** On the balls of the feet, all but straight: pushing off, or reaching for the floor. */
-const tiptoe = (kn: number, ...o: Pose[]): Pose => stand({ pitch: kn * 0.25 }, legs({ flex: kn * 0.62, kn, dorsi: -26, toe: 34, abd: 5, rot: 6 }), ...o);
+export const tiptoe = (kn: number, ...o: Pose[]): Pose => stand({ pitch: kn * 0.25 }, legs({ flex: kn * 0.62, kn, dorsi: -26, toe: 34, abd: 5, rot: 6 }), ...o);
 /** In the air, legs long and toes pointed. */
-const inAir = (air: number, ...o: Pose[]): Pose => stand({ air }, legs({ flex: 4, kn: 8, dorsi: -34, abd: 5, rot: 6 }), ...o);
+export const inAir = (air: number, ...o: Pose[]): Pose => stand({ air }, legs({ flex: 4, kn: 8, dorsi: -34, abd: 5, rot: 6 }), ...o);
 
-const ARMS_BACK = arms({ flex: -38, abd: 10, el: 14, pron: 80 });
-const ARMS_UP = arms({ flex: 160, abd: 12, el: 14, pron: 80 });
+export const ARMS_BACK = arms({ flex: -38, abd: 10, el: 14, pron: 80 });
+export const ARMS_UP = arms({ flex: 160, abd: 12, el: 14, pron: 80 });
 
 // ─── Dumbbells ──────────────────────────────────────────────────────────────────────────
 
@@ -36,7 +36,7 @@ const PAIR: PropSpec[] = [
   { kind: 'dumbbell', id: 'dbL', hand: 'L', heavy: true },
 ];
 /** Hanging at the sides, palms in. */
-const AT_SIDES = arms({ flex: 2, abd: 10, el: 6, pron: 90, grip: 0.95 });
+export const AT_SIDES = arms({ flex: 2, abd: 10, el: 6, pron: 90, grip: 0.95 });
 /** At the shoulders, palms in, the back head of each dumbbell over the shoulder. */
 export const AT_SHOULDERS = arms({ flex: 16, abd: 3, rot: 18, el: 149, pron: 74, ext: -8, grip: 0.95 });
 /** Halfway up: hands by the forehead over the elbows, palms in, or forward. */
@@ -50,7 +50,7 @@ const FLOOR_PRESS = {
   low: arms({ flex: -20.5, abd: 41, rot: 20, el: 112, pron: 135, grip: 0.95 }),
 };
 /** Overhead, arms straight: palms in, or forward. */
-const OVERHEAD = arms({ flex: 174, abd: 8, rot: 0, el: 4, pron: 90, grip: 0.95 });
+export const OVERHEAD = arms({ flex: 174, abd: 8, rot: 0, el: 4, pron: 90, grip: 0.95 });
 const PRESS_TOP = arms({ flex: 176, abd: 0, rot: -2, el: 5, pron: 176, grip: 0.95, elev: 3 });
 /** Both palms under the top head of one dumbbell, elbows down. */
 const GOBLET = arms({ flex: 16, abd: -1, rot: -38, el: 150, pron: 2, ext: 75, grip: 0.3 });
@@ -68,21 +68,21 @@ const OVER_BAR: Pose = stand({ pitch: 40 }, legs({ flex: 30, kn: 14, dorsi: -30 
 
 // ─── Running on the spot, planks ────────────────────────────────────────────────────────
 
-const RUN_ARM = { fwd: { flex: 48, abd: 6, el: 92, pron: 80 }, back: { flex: -38, abd: 8, el: 84, pron: 80 } };
+export const RUN_ARM = { fwd: { flex: 48, abd: 6, el: 92, pron: 80 }, back: { flex: -38, abd: 8, el: 84, pron: 80 } };
 /** One knee high, the other leg long under the body. */
-const highKnee = (up: 'R' | 'L', ...o: Pose[]): Pose => {
+export const highKnee = (up: 'R' | 'L', ...o: Pose[]): Pose => {
   const lifted = { flex: 94, kn: 98, dorsi: 4, abd: 2 };
   const standing = { flex: 3, kn: 8, dorsi: -14, toe: 20, abd: 2 };
   return stand({ pitch: 3 }, up === 'R' ? { legR: lifted, legL: standing, armR: RUN_ARM.back, armL: RUN_ARM.fwd } : { legL: lifted, legR: standing, armL: RUN_ARM.back, armR: RUN_ARM.fwd }, ...o);
 };
 /** On straight arms, hips a little higher than in a plank, one knee drawn to the chest. */
-const climb = (up: 'R' | 'L'): Pose => {
+export const climb = (up: 'R' | 'L'): Pose => {
   const drawn = { flex: 128, kn: 132, dorsi: -30, toe: 0, abd: 2 };
   const long = { flex: 16.5, kn: 3, dorsi: 9, abd: 2 };
   return plank(PUSH_TOP, { pitch: 82 }, arms({ flex: 74 }), up === 'R' ? { legR: drawn, legL: long } : { legL: drawn, legR: long });
 };
 /** `n` times the same moves, for quick ones that a single round would show too briefly. */
-const times = (n: number, round: (i: number) => Key[]): Key[] => Array.from({ length: n }, (_, i) => round(i)).flat();
+export const times = (n: number, round: (i: number) => Key[]): Key[] => Array.from({ length: n }, (_, i) => round(i)).flat();
 
 // ─── Burpee ─────────────────────────────────────────────────────────────────────────────
 
@@ -101,7 +101,7 @@ const passing = (up: 'R' | 'L'): Pose => {
   return stand({ pitch: 68 }, spine({ flex: 16 }), up === 'R' ? { legR: air, legL: back } : { legL: air, legR: back }, arms({ ...PALM_DOWN, flex: 76, abd: 7, el: 4, ext: 84 }), { neck: { flex: -14 } });
 };
 /** A move that keeps the hands (or the toes) where they are. */
-const on = (parts: 'hands' | 'toes', p: Pose, dur: number, hold: number, cue: string): Key => ({ ...key(p, dur, hold, cue), pin: [parts] });
+export const on = (parts: 'hands' | 'toes', p: Pose, dur: number, hold: number, cue: string): Key => ({ ...key(p, dur, hold, cue), pin: [parts] });
 
 const BURPEE: Key[] = [
   key(squatTo(0), 0.45, 0.25, 'Stand tall'),

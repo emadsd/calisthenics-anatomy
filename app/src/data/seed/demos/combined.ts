@@ -1,7 +1,7 @@
 /** Demos — exercises that train two or three things at once (the Exercises tab finds them by what they combine).
  *  Working side = right (nearest the default camera). */
-import { PALM_DOWN, arms, flatDorsi, halfKneel, hooklying, key, legs, plank, pose, prone, quadruped, reach, sp, spine, stand, supine } from '../../../demo/poses';
-import type { ArmPose, DemoSpec, Key, Pose, PropSpec } from '../../../demo/types';
+import { PALM_DOWN, arms, flatDorsi, halfKneel, hooklying, key, legs, plank, pose, prone, quadruped, reach, sitLong, sp, spine, stand, supine } from '../../../demo/poses';
+import type { ArmPose, BodyPart, DemoSpec, Key, Pose, PropSpec } from '../../../demo/types';
 import type { ExerciseId } from '../../../domain/schema';
 import { PUSH_TOP } from './common';
 import { AT_SHOULDERS, HALF_UP, squatTo } from './hybrid';
@@ -17,14 +17,14 @@ const SIDE_ABS_FOCUS = { at: sp('abdomen', 0.4, 60), len: 12, wid: 7 };
 const SIDE_HIP_FOCUS = { at: sp('pelvis', 0.45, 90), len: 9, wid: 7 };
 const CALF_FOCUS = { at: sp('shankR', 0.3, 180), len: 11, wid: 6 };
 
-const PAIR: PropSpec[] = [
+export const PAIR: PropSpec[] = [
   { kind: 'dumbbell', id: 'dbR', hand: 'R', heavy: true },
   { kind: 'dumbbell', id: 'dbL', hand: 'L', heavy: true },
 ];
-const ONE: PropSpec[] = [{ kind: 'dumbbell', id: 'dbR', hand: 'R', heavy: true }];
+export const ONE: PropSpec[] = [{ kind: 'dumbbell', id: 'dbR', hand: 'R', heavy: true }];
 
 // ─── Hindu push-up: hands and toes 126 cm apart all the way ─────────────────────────────
-const PIKE_START = plank({ pitch: 130.5 }, arms({ flex: 157, el: 2, ext: 60 }), legs({ flex: 93.6, kn: 2, dorsi: 3, toe: 30 }), { neck: { flex: -6 } });
+export const PIKE_START = plank({ pitch: 130.5 }, arms({ flex: 157, el: 2, ext: 60 }), legs({ flex: 93.6, kn: 2, dorsi: 3, toe: 30 }), { neck: { flex: -6 } });
 const SWOOP = plank({ pitch: 101.3, lumbar: { flex: -6 }, neck: { flex: -22 } }, arms({ flex: -19.1, abd: 31.1, rot: 4.4, el: 127.2, ext: 90 }), legs({ flex: 11, dorsi: 6, toe: 45 }));
 const UP_DOG = plank({ pitch: 62.9, lumbar: { flex: -30 }, thorax: { flex: -25 }, neck: { flex: -8 } }, arms({ flex: 21.7, ext: 90 }), legs({ flex: -30.6, dorsi: -4, toe: 40 }));
 
@@ -51,12 +51,20 @@ const pistol = (deep: number): Pose => {
 const SPLIT_HIGH = stand({ pitch: 4, lumbar: { flex: -4 } }, { legR: { flex: 44.1, kn: 22.6, dorsi: -16.3, abd: 4 }, legL: { flex: -30.4, kn: 5.8, dorsi: 14.5, toe: 45, abd: 4 } });
 const SPLIT_DEEP = stand({ pitch: 10, lumbar: { flex: -12 } }, { legR: { flex: 106.5, kn: 132.6, dorsi: 36.5, abd: 4 }, legL: { flex: -39.9, kn: 53.2, dorsi: 9.2, toe: 50, abd: 4 } });
 
+/** One dumbbell on end, held to the chest with both hands. */
+const HUG = arms({ flex: 16, abd: -1, rot: -38, el: 150, pron: 2, ext: 75, grip: 0.3 });
+/** One dumbbell straight up. */
+const UP_ONE: ArmPose = { flex: 176, abd: 6, rot: 0, el: 3, pron: 90, grip: 0.95, elev: 4 };
+/** On the right leg with the knee soft, and hinged over it with the other leg long behind. */
+const ROW_TALL = stand({ legR: { flex: 8, kn: 12, dorsi: flatDorsi(12, 8), abd: 3 }, legL: { flex: 2, kn: 48, dorsi: -20, abd: 3 } });
+const ROW_HINGE = stand({ pitch: 76 }, { legR: { flex: 83, kn: 18, dorsi: flatDorsi(18, 83, 76), abd: 3 }, legL: { flex: 0, kn: 4, dorsi: 0, abd: 3 } }, { neck: { flex: -16 } });
+
 // ─── One leg ────────────────────────────────────────────────────────────────────────────
 const ON_HIPS: Pose = { reachR: reach('pelvis', 0.2, 62, { tool: 'palm', elbow: 'out' }), reachL: reach('pelvis', 0.2, 298, { tool: 'palm', elbow: 'out' }) };
 const ONE_LEG = stand({ legR: { flex: 12, kn: 14, dorsi: 2, abd: -3, inv: -3 }, legL: { flex: 36, kn: 64, dorsi: -8, abd: 4 } }, ON_HIPS);
 
 /** Hinged over the right leg, the other long behind; the pelvis turned `t`° (− opens it, + closes it). */
-const airplane = (t: number): Pose => stand({ pitch: 78, twist: t }, { legR: { flex: 85.5, kn: 16, abd: -t, rot: 0, dorsi: 8.1 }, legL: { flex: 0, kn: 4, dorsi: 0, abd: 3 } }, arms({ flex: 8, abd: 74, el: 4, pron: 80 }), { neck: { flex: -10 } });
+export const airplane = (t: number): Pose => stand({ pitch: 78, twist: t }, { legR: { flex: 85.5, kn: 16, abd: -t, rot: 0, dorsi: 8.1 }, legL: { flex: 0, kn: 4, dorsi: 0, abd: 3 } }, arms({ flex: 8, abd: 74, el: 4, pron: 80 }), { neck: { flex: -10 } });
 
 /** Chest to the wall on straight arms, leaning on it with the toes; `shift` 1 = the weight over the left hand. */
 const upsideDown = (shift: number, ...o: Pose[]): Pose => inverted(175, 0, 4, { roll: 3 * shift, lumbar: { flex: 5 } }, legs({ abd: 10 }), ...o);
@@ -70,9 +78,15 @@ const TWO_HANDS: ArmPose = { abd: -6.8, rot: -5.5, el: 6.9, pron: 85, grip: 0.45
 const swing = (pitch: number, hip: number, kn: number, flex: number): Pose => stand({ pitch }, legs({ flex: hip, kn, dorsi: flatDorsi(kn, hip, pitch), abd: 18, rot: 14, inv: -14 }), arms({ ...TWO_HANDS, flex }), { neck: { flex: pitch * -0.25 } });
 
 /** The same pose, left and right changed over. */
-const mirror = (p: Pose): Pose => {
+export const mirror = (p: Pose): Pose => {
   const turn = (s: Pose['lumbar']) => s && { ...s, ...(s.side !== undefined ? { side: -s.side } : {}), ...(s.rot !== undefined ? { rot: -s.rot } : {}) };
-  return { ...p, yaw: -(p.yaw ?? 0), roll: -(p.roll ?? 0), twist: -(p.twist ?? 0), lumbar: turn(p.lumbar), thorax: turn(p.thorax), neck: turn(p.neck), armR: p.armL, armL: p.armR, legR: p.legL, legL: p.legR };
+  const other = (part: BodyPart): BodyPart => (/[RL]$/.test(part) ? `${part.slice(0, -1)}${part.endsWith('R') ? 'L' : 'R'}` : part) as BodyPart;
+  const reached = (r: Pose['reachR']) => r && { ...r, part: other(r.part), deg: (360 - r.deg) % 360 };
+  const { reachR, reachL, ...rest } = p;
+  return {
+    ...rest, yaw: -(p.yaw ?? 0), roll: -(p.roll ?? 0), twist: -(p.twist ?? 0), lumbar: turn(p.lumbar), thorax: turn(p.thorax), neck: turn(p.neck), armR: p.armL, armL: p.armR, legR: p.legL, legL: p.legR,
+    ...(reachL ? { reachR: reached(reachL) } : {}), ...(reachR ? { reachL: reached(reachR) } : {}),
+  };
 };
 
 // ─── On the floor ───────────────────────────────────────────────────────────────────────
@@ -90,7 +104,7 @@ const WIPER = {
 const swim = (a: ArmPose): Pose => prone({ thorax: { flex: -9 } }, arms({ el: 6, ...a }));
 
 /** Long lunge on the front foot and both hands inside it, the trunk level over the front thigh. */
-const LOW_LUNGE = stand(
+export const LOW_LUNGE = stand(
   { pitch: 60, lumbar: { flex: 17.4 }, thorax: { flex: 24 }, neck: { flex: -16 } },
   { legR: { flex: 143.2, kn: 95.9, dorsi: 13.3, abd: 15, rot: -9.1, inv: 9.3 }, legL: { flex: -1.7, kn: 4, dorsi: 26.2, toe: 50, abd: 3 } },
   arms({ ...PALM_DOWN, flex: 89.7, abd: -6.5, el: 4, ext: 92.3 }),
@@ -103,7 +117,7 @@ const LUNGE_REACHING = pose(LOW_LUNGE, { pitch: 58.5, lumbar: { flex: 14 }, thor
 const STEPPING: ArmPose = { rot: 0, pron: 175 };
 
 /** A walk-out, hand over hand: how far in front of the ankles each palm is (right/left, cm), feet where they are. */
-const WORM = {
+export const WORM = {
   '36/36': { pitch: 117, hip: 124, kn: 19.4, dorsi: 15, low: 15.4, ribs: 17.8, R: [137.9, 95.9], L: [137.9, 95.9], toe: 0 },
   '60/36': { pitch: 109.5, hip: 120.5, kn: 28.3, dorsi: 21.9, low: 25.9, ribs: 10.8, R: [156.8, 72.5], L: [132.4, 96.1], toe: 6 },
   '60/84': { pitch: 110.9, hip: 89.7, kn: 2.1, dorsi: 10.4, low: 25.9, ribs: 8.2, R: [127.1, 96.2], L: [151, 79.9], toe: 19 },
@@ -113,7 +127,7 @@ const WORM = {
 } as const;
 type Worm = { [K in Exclude<keyof (typeof WORM)['36/36'], 'R' | 'L'>]: number } & { R: readonly [flex: number, ext: number]; L: readonly [flex: number, ext: number] };
 type WormAt = keyof typeof WORM;
-const worm = (w: Worm, ...o: Pose[]): Pose =>
+export const worm = (w: Worm, ...o: Pose[]): Pose =>
   pose(
     { pitch: w.pitch, lumbar: { flex: w.low }, thorax: { flex: w.ribs }, neck: { flex: -6 } },
     { armR: { ...STEPPING, abd: 3, el: 5, flex: w.R[0], ext: w.R[1] }, armL: { ...STEPPING, abd: 3, el: 5, flex: w.L[0], ext: w.L[1] } },
@@ -121,7 +135,7 @@ const worm = (w: Worm, ...o: Pose[]): Pose =>
     ...o,
   );
 /** One hand walks from one place to the next: half-way it is off the floor. */
-const wormStep = (from: WormAt, to: WormAt, hand: 'R' | 'L', cue: string, hold = 0.04): Key[] => {
+export const wormStep = (from: WormAt, to: WormAt, hand: 'R' | 'L', cue: string, hold = 0.04): Key[] => {
   const [a, b]: [Worm, Worm] = [WORM[from], WORM[to]];
   const mid = (x: number, y: number) => (x + y) / 2;
   const both = (k: 'R' | 'L') => [mid(a[k][0], b[k][0]), mid(a[k][1], b[k][1])] as const;
@@ -168,8 +182,8 @@ const leap = (m: (p: Pose) => Pose, from: 'footR' | 'footL', to: 'footR' | 'foot
   { ...key(m(SKATE.land), 0.2, 0, 'Land softly on one foot…'), pin: [to] },
 ];
 /** Deep and wide, the feet outside the hands. */
-const FROG_DOWN = stand({ pitch: 24.2, lumbar: { flex: 21.5 }, thorax: { flex: 23.5 } }, legs({ flex: 147.9, kn: 107.5, dorsi: -5.4, abd: 45.8, rot: -1.4, inv: -21.8 }), arms({ ...PALM_DOWN, flex: 77.5, abd: 1.1, el: 4, ext: 78.8 }), { neck: { flex: -30 } });
-const FROG_HOP = stand({ pitch: 85.6 }, spine({ flex: 22 }), legs({ flex: 129.9, kn: 124.2, dorsi: -21.1, abd: 21.7, rot: 10 }), arms({ ...PALM_DOWN, flex: 101.6, abd: 4, el: 4, ext: 93.4 }), { neck: { flex: -16 } });
+export const FROG_DOWN = stand({ pitch: 24.2, lumbar: { flex: 21.5 }, thorax: { flex: 23.5 } }, legs({ flex: 147.9, kn: 107.5, dorsi: -5.4, abd: 45.8, rot: -1.4, inv: -21.8 }), arms({ ...PALM_DOWN, flex: 77.5, abd: 1.1, el: 4, ext: 78.8 }), { neck: { flex: -30 } });
+export const FROG_HOP = stand({ pitch: 85.6 }, spine({ flex: 22 }), legs({ flex: 129.9, kn: 124.2, dorsi: -21.1, abd: 21.7, rot: 10 }), arms({ ...PALM_DOWN, flex: 101.6, abd: 4, el: 4, ext: 93.4 }), { neck: { flex: -16 } });
 const onHands = (p: Pose, dur: number, hold: number, cue: string): Key => ({ ...key(p, dur, hold, cue), pin: ['hands'] });
 
 // ─── Windmill and get-up: one dumbbell upright over the right shoulder ──────────────────
@@ -277,6 +291,54 @@ export const combinedDemos: Partial<Record<ExerciseId, DemoSpec>> = {
       key(SPLIT_DEEP, 2.4, 0.9, 'Knee far over the toes, back leg long'),
     ],
   },
+  ex_mix_bulgarian_squat: {
+    view: { yaw: -84, elev: 7 },
+    support: ['footR'],
+    pin: ['footR'],
+    lock: ['legR', 'legL'],
+    props: [{ kind: 'box', top: { below: ['footL'] }, size: [62, 32], shift: [10, -4] }],
+    focus: [QUAD_FOCUS, GLUTE_FOCUS, { at: sp('thighL', 0.15, 0), len: 12, wid: 6 }],
+    keys: [
+      key(pose(stand({ pitch: 4.5 }, { legR: { flex: 42.2, kn: 26.6, dorsi: -6.5, abd: 3 }, legL: { flex: 10.4, kn: 98.2, dorsi: -62, toe: 0, abd: 3 } }), ON_HIPS), 1.1, 0.4, 'Back foot on the bench, laces down'),
+      key(pose(stand({ pitch: 11.9 }, { legR: { flex: 98.8, kn: 103.5, dorsi: 20.1, abd: 3 }, legL: { flex: -5.7, kn: 120.1, dorsi: -40, toe: 0, abd: 3 } }), ON_HIPS), 2.6, 0.9, 'Lower for 3 s, front heel heavy'),
+    ],
+  },
+  ex_mix_curtsy_lunge: {
+    still: 2,
+    view: { yaw: -28, elev: 9 },
+    support: ['footR'],
+    pin: ['footR'],
+    lock: ['legR'],
+    focus: [SIDE_HIP_FOCUS, GLUTE_FOCUS, QUAD_FOCUS],
+    keys: [
+      key(stand(ON_HIPS), 0.8, 0.3, 'Stand tall, hands on the hips'),
+      key(pose(stand({ pitch: 5 }, { legR: { flex: 14, kn: 16, dorsi: flatDorsi(16, 14, 5), abd: -2 }, legL: { flex: 2, kn: 62, dorsi: -6, abd: -6 } }), ON_HIPS), 0.7, 0, 'Step back and across…'),
+      key(pose(stand({ pitch: 15.4, twist: -8.5 }, { legR: { flex: 88.9, kn: 111.9, dorsi: 33.2, abd: -2.5, rot: 4, inv: -3.8 }, legL: { flex: 3, kn: 82.3, dorsi: 8.6, toe: 45, abd: -19 } }), ON_HIPS), 1.5, 0.5, '…and lower, hips to the front'),
+      key(pose(stand({ pitch: 5 }, { legR: { flex: 14, kn: 16, dorsi: flatDorsi(16, 14, 5), abd: -2 }, legL: { flex: 2, kn: 62, dorsi: -6, abd: -6 } }), ON_HIPS), 1.1, 0, 'Push through the front heel'),
+    ],
+  },
+  ex_mix_weighted_pancake: {
+    view: { yaw: -44, elev: 22 },
+    support: ['butt', 'thighR', 'thighL', 'shankR', 'shankL', 'footR', 'footL'],
+    props: [{ kind: 'goblet' }],
+    focus: [{ at: sp('thighR', 0.4, 270), len: 13, wid: 6 }, { at: sp('thighR', 0.5, 180), len: 12, wid: 5 }],
+    keys: [
+      key(pose(sitLong({ pitch: 1 }), legs({ flex: 95.5, abd: 46, kn: 0, rot: 10, dorsi: -4 }), HUG), 1.2, 0.5, 'Legs wide, dumbbell to the chest'),
+      key(pose(sitLong({ pitch: 34 }), legs({ flex: 127, abd: 46, kn: 0, rot: 10, dorsi: -4 }), { lumbar: { flex: 10 } }, HUG), 2.6, 1.8, 'Tip the pelvis, chest between the legs'),
+    ],
+  },
+  ex_mix_deep_pushup: {
+    view: { yaw: -66, elev: 12 },
+    balance: { a: ['dbR', 'dbL'], b: ['toes'] },
+    pin: ['toes'],
+    lock: ['armR', 'armL'],
+    props: PAIR,
+    focus: [CHEST_FOCUS, DELT_FOCUS],
+    keys: [
+      key(plank({ pitch: 68.4 }, arms({ flex: 67.7, abd: 10.8, el: 0.2, rot: 0, pron: 90, dev: 0.2, ext: -0.9, grip: 0.95 }), legs({ abd: 10, dorsi: 9 })), 1.2, 0.4, 'Plank, hands on two handles'),
+      key(plank({ pitch: 90.1 }, arms({ flex: -52.9, abd: 38, rot: 40, el: 142.1, pron: 80, dev: 3.7, ext: -8.7, grip: 0.95 }), legs({ abd: 10, dorsi: -26.1 })), 2.6, 0.9, 'Sink the chest between the hands'),
+    ],
+  },
   ex_mix_pistol_squat: {
     view: { yaw: -90, elev: 6 },
     support: ['footR'],
@@ -306,6 +368,17 @@ export const combinedDemos: Partial<Record<ExerciseId, DemoSpec>> = {
       key(stand({ pitch: 34 }, { legR: { flex: 65, kn: 56.2, dorsi: 24, abd: -5.1, inv: -3.7 }, legL: { flex: -8.1, kn: 7.8, dorsi: -20, abd: -3.5 } }, ON_HIPS), 1.1, 0.4, 'Reach back, trunk leaning forward'),
     ],
   },
+  ex_mix_beast_plank: {
+    still: 1,
+    view: { yaw: -80, elev: 8 },
+    pin: ['hands', 'toes'],
+    rest: ['hands', 'toes'],
+    focus: [ABS_FOCUS, LAT_FOCUS],
+    keys: [
+      key(plank(PUSH_TOP), 1.8, 0.4, 'Plank, shoulders over the hands'),
+      key(plank({ pitch: 111.4, neck: { flex: -14 } }, arms({ flex: 158.5, abd: 8, el: 3, ext: 40.2 }), legs({ flex: 122.8, kn: 108.3, dorsi: 26.2, toe: 45, abd: 6 })), 1.9, 0.9, 'Sit back to the heels, knees off the floor'),
+    ],
+  },
   ex_mix_hip_airplane: {
     still: 1,
     view: { yaw: -58, elev: 10 },
@@ -333,6 +406,33 @@ export const combinedDemos: Partial<Record<ExerciseId, DemoSpec>> = {
       key(quadruped({ armR: { flex: 77, abd: 4, rot: 0, el: 18, pron: 90, ext: 0, grip: 0.95 }, legL: { flex: -11, kn: 0, dorsi: -20, toe: 0 } }), 1.2, 0.4, 'Opposite leg long, hips level'),
       key(quadruped({ armR: { flex: -20, abd: 8, rot: 0, el: 88, pron: 90, ext: 0, grip: 0.95, pro: -3 }, legL: { flex: -11, kn: 0, dorsi: -20, toe: 0 } }), 0.9, 0.8, 'Row to the hip — nothing else moves'),
       key(quadruped({ armR: { flex: 77, abd: 4, rot: 0, el: 18, pron: 90, ext: 0, grip: 0.95 }, legL: { flex: -11, kn: 0, dorsi: -20, toe: 0 } }), 1.4, 0.2, 'Lower slowly, leg stays up'),
+    ],
+  },
+  ex_mix_rdl_row: {
+    still: 2,
+    view: { yaw: -84, elev: 8 },
+    support: ['footR'],
+    pin: ['footR'],
+    lock: ['legR'],
+    props: PAIR,
+    focus: [LAT_FOCUS, HAM_FOCUS],
+    keys: [
+      key(pose(ROW_TALL, arms({ flex: 12, abd: 6, el: 6, pron: 130, grip: 0.95 })), 1, 0.4, 'On one leg, knee soft'),
+      key(pose(ROW_HINGE, arms({ flex: 78, abd: 7, el: 5, pron: 100, grip: 0.95 })), 1.9, 0.2, 'Hinge: head to heel in one line'),
+      key(pose(ROW_HINGE, arms({ flex: -12, abd: 12, el: 88, pron: 90, grip: 0.95, pro: -4 })), 0.8, 0.5, 'Row both, hips stay level'),
+      key(pose(ROW_HINGE, arms({ flex: 78, abd: 7, el: 5, pron: 100, grip: 0.95 })), 0.9, 0.2, 'Lower them, then stand tall'),
+    ],
+  },
+  ex_mix_overhead_march: {
+    view: { yaw: -30, elev: 6 },
+    pin: { joint: 'root' },
+    props: ONE,
+    focus: [DELT_FOCUS, { at: sp('abdomen', 0.4, 290), len: 12, wid: 7 }, GLUTE_FOCUS],
+    keys: [
+      key(stand({ armR: UP_ONE }), 0.7, 0.2, 'Arm by the ear, ribs down'),
+      key(stand({ armR: UP_ONE, legR: { flex: 88, kn: 92, dorsi: 4 }, legL: { flex: 0, kn: 2, dorsi: 2 } }), 0.8, 0.5, 'Slow march · knee to hip height'),
+      key(stand({ armR: UP_ONE }), 0.7, 0.1, 'Foot down without a sound'),
+      key(stand({ armR: UP_ONE, legL: { flex: 88, kn: 92, dorsi: 4 }, legR: { flex: 0, kn: 2, dorsi: 2 } }), 0.8, 0.5, 'Other knee · reach up, don’t lean'),
     ],
   },
   ex_mix_handstand_taps: {

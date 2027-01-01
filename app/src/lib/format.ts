@@ -36,6 +36,15 @@ export const formatTechnique: Record<ReleaseTechnique, string> = {
   segmental_mobilization: 'Segmental mobilisation',
 };
 
+// The app is in English whatever the phone is set to, so are its dates (toLocaleDateString would follow the phone).
+export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** "25 Dec", with the year when it isn't this one. */
+export function formatDay(ms: number, now = Date.now()): string {
+  const d = new Date(ms);
+  const year = d.getFullYear() === new Date(now).getFullYear() ? '' : ` ${d.getFullYear()}`;
+  return `${d.getDate()} ${(MONTHS[d.getMonth()] as string).slice(0, 3)}${year}`;
+}
+
 const midnight = (ms: number): number => new Date(ms).setHours(0, 0, 0, 0);
 /** Whether a moment is on today's date: last night's training isn't "today" any more in the morning. */
 export const isToday = (ms: number, now = Date.now()): boolean => midnight(ms) === midnight(now);

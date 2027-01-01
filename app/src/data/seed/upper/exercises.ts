@@ -171,6 +171,7 @@ export const exercises: Exercise[] = [
     name: 'Triceps Roll & Pin',
     summary: 'Roll the back of the arm on a roller, then pin and bend the elbow.',
     technique: 'rolling',
+    pins: true,
     targets: {
       structureIds: ['mus_triceps_brachii'],
       triggerPointIds: ['trp_triceps_long_head', 'trp_triceps_lateral', 'trp_triceps_distal'],

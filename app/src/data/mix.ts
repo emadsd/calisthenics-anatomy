@@ -2,7 +2,7 @@
  * "Find me one exercise that does both": the exercises that train everything chosen — mobility and strength, stability
  * and the back — in one movement. Used by the Exercises tab; pure, checked by scripts/check-mix.ts.
  */
-import type { Exercise, Quality, RegionId, StructureId } from '../domain/schema';
+import type { Exercise, Quality, RegionId, ReleaseExercise, StructureId } from '../domain/schema';
 import type { AnatomyRepository } from './repository';
 
 export const QUALITIES: readonly Quality[] = ['strength', 'mobility', 'stability', 'power', 'cardio', 'release'];
@@ -14,8 +14,10 @@ export const QUALITY_LABEL: Record<Quality, string> = {
   cardio: 'Cardio',
   release: 'Release',
 };
+/** A sore spot held while the joint moves under it: the release gives range as well. */
+const movesToo = (e: ReleaseExercise): boolean => e.technique === 'pin_and_move' || e.technique === 'segmental_mobilization' || !!e.pins;
 /** What an exercise trains, the main thing first. */
-export const qualitiesOf = (e: Exercise): readonly Quality[] => (e.category === 'release' ? ['release'] : e.trains);
+export const qualitiesOf = (e: Exercise): readonly Quality[] => (e.category !== 'release' ? e.trains : movesToo(e) ? ['release', 'mobility'] : ['release']);
 
 /** Parts of the body as people train them: broader than the regions of the atlas, and a muscle can belong to two. */
 export type PartId = 'back' | 'core' | 'shoulders' | 'chest' | 'arms' | 'hips' | 'legs' | 'calves' | 'forearms' | 'neck';
@@ -85,13 +87,34 @@ export interface Found {
   trains: readonly Quality[];
   parts: readonly PartId[];
 }
+/** Two exercises in a row for one muscle: a release, then the work. */
+export interface Turn {
+  muscle: StructureId;
+  first: Exercise;
+  then: Exercise;
+}
+
+/** A stretch of the list under one heading. */
+export interface Group {
+  key: string;
+  /** '' = no heading. */
+  title: string;
+  exercises: Exercise[];
+}
 
 export interface Mixer {
   /** Everything that fits, best first: what is looked for is the main thing it does, and it does little else. */
   find: (mix: Mix) => Found[];
+  /** What the Exercises tab lists, in its order: what does all of it; or pairs in turns, each under its muscle's name;
+   *  or, with nothing chosen but parts of the body, everything for them by the main thing it trains. */
+  groups: (mix: Mix) => Group[];
   /** How many there would be with one more choice (or with this one alone, for what is chosen already). */
   counts: (mix: Mix) => Record<Quality | PartId, number>;
-  /** A session's worth of it: the best ones that each work another part of the body too, the advanced ones last. */
+  /** What no single exercise can do, pressure on a sore spot and hard work: in turns then, a release of a muscle and the
+   *  best exercise for the same one. Nothing while one exercise does it all. */
+  turns: (mix: Mix) => Turn[];
+  /** A session's worth of it: the best ones that each work another part of the body too, the advanced ones last. Of
+   *  pairs in turns it takes whole ones. */
   routine: (mix: Mix, max?: number) => Exercise[];
 }
 
@@ -119,8 +142,42 @@ export function createMixer(repo: AnatomyRepository): Mixer {
   /** An advanced one only when nothing else is left. */
   const harder = (e: Exercise): number => (e.prerequisite ? 100 : firstLevel.get(e.id) === 3 ? 3 : 0);
 
+  const turns = (mix: Mix): Turn[] => {
+    const work = mix.trains.filter((q) => q !== 'release');
+    if (!work.length || work.length === mix.trains.length || all.some((f) => fits(f, mix))) return [];
+    const then = ranked({ trains: work, parts: mix.parts });
+    const used = new Map<Exercise, number>();
+    const seen = new Set<StructureId>();
+    return ranked({ trains: ['release'], parts: mix.parts })
+      .flatMap(({ f }): (Turn & { cost: number; choice: number })[] => {
+        const muscle = f.exercise.targets.structureIds[0]!;
+        if (seen.has(muscle)) return [];
+        // The muscle is what it works, or close to that; and not the same one again and again.
+        const of = then.flatMap((x) => {
+          const rank = x.f.exercise.targets.structureIds.indexOf(muscle);
+          return rank < 0 || rank > 2 ? [] : [{ e: x.f.exercise, cost: rank + x.d + harder(x.f.exercise) + (used.get(x.f.exercise) ?? 0) * 3 }];
+        });
+        if (!of.length) return [];
+        const best = of.reduce((a, b) => (b.cost < a.cost ? b : a));
+        seen.add(muscle);
+        used.set(best.e, (used.get(best.e) ?? 0) + 1);
+        return [{ muscle, first: f.exercise, then: best.e, cost: best.cost, choice: of.length }];
+      })
+      // The closest first; of equals the big muscles, those with the most exercises.
+      .sort((a, b) => a.cost - b.cost || b.choice - a.choice)
+      .map(({ muscle, first, then: e }) => ({ muscle, first, then: e }));
+  };
+
   return {
     find: (mix) => ranked(mix).map((x) => x.f),
+    groups: (mix) => {
+      const found = ranked(mix).map((x) => x.f);
+      if (!mix.trains.length)
+        return QUALITIES.map((q) => ({ key: q, title: QUALITY_LABEL[q], exercises: found.filter((f) => f.trains[0] === q).map((f) => f.exercise) })).filter((g) => g.exercises.length);
+      if (found.length) return [{ key: 'all', title: '', exercises: found.map((f) => f.exercise) }];
+      return turns(mix).map((t) => ({ key: t.muscle, title: repo.structure(t.muscle)?.name ?? '', exercises: [t.first, t.then] }));
+    },
+    turns,
     counts: (mix) => {
       const count = (m: Mix) => all.reduce((n, f) => n + Number(fits(f, m)), 0);
       const plus = <T,>(list: readonly T[], x: T) => (list.includes(x) ? list : [...list, x]);
@@ -130,6 +187,16 @@ export function createMixer(repo: AnatomyRepository): Mixer {
       ]) as Record<Quality | PartId, number>;
     },
     routine: (mix, max = 6) => {
+      const pairs = turns(mix);
+      if (pairs.length) {
+        const parts = new Set<PartId | undefined>();
+        const part = (t: Turn) => partsOf(repo, t.first)[0];
+        // One muscle of every part first.
+        const spread = [...pairs.filter((t) => !parts.has(part(t)) && parts.add(part(t))), ...pairs];
+        const chosen: Exercise[] = [];
+        for (const t of spread) if (chosen.length + 2 <= max && !chosen.includes(t.first) && !chosen.includes(t.then)) chosen.push(t.first, t.then);
+        return chosen;
+      }
       const left = ranked(mix).map((x) => ({ ...x, also: x.f.parts.find((p) => !mix.parts.includes(p)), cost: x.d + harder(x.f.exercise) }));
       const picked: Exercise[] = [];
       const taken = new Map<PartId | undefined, number>();

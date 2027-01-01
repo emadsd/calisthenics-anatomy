@@ -377,6 +377,8 @@ export interface ReleaseExercise extends ExerciseBase {
   /** Target discomfort on a 0–10 scale. */
   pressure: Range;
   dosage: ReleaseDosage;
+  /** Rolling that also holds a sore spot while the joint moves under it, as in pin & move. */
+  pins?: true;
 }
 /**
  * What an exercise trains. Many train more than one thing at once — that is what the Exercises tab looks for when
@@ -386,7 +388,7 @@ export interface ReleaseExercise extends ExerciseBase {
  *   stability  keeps the body or a joint steady: on one leg or the hands, against a turn or a sag, a shoulder blade in place
  *   power      as fast as possible
  *   cardio     gets you out of breath
- *   release    pressure on a sore spot: release exercises do only this
+ *   release    pressure on a sore spot. Held while the joint moves under it, it is mobility as well
  */
 export type Quality = 'strength' | 'mobility' | 'stability' | 'power' | 'cardio' | 'release';
 /** What mobility and strength work can train, the main thing first. */

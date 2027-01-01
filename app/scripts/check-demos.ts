@@ -42,8 +42,8 @@ const LIMIT = {
 } as const;
 /** Moves done as fast as they go: a jump throws the hands at 5–6 m/s, and feet stop when they land. */
 const FAST = { speed: [600, 680], jolt: [420, 500] } as const;
-const FAST_ONES = new Set(['ex_str_db_clean_press', 'as_burpees_2min', 'ex_mix_db_swing', 'ex_mix_skater_jump', 'ex_mix_frogger']);
-const isFast = (id: string): boolean => /^ex_(pow|eng)_/.test(id) || FAST_ONES.has(id);
+const FAST_ONES = new Set<string>(['as_burpees_2min', ...dataset.exercises.flatMap((e) => (e.category !== 'release' && e.trains.some((q) => q === 'power' || q === 'cardio') ? [e.id] : []))]);
+const isFast = (id: string): boolean => FAST_ONES.has(id);
 /** What a bar or a dumbbell must stay out of: all but the arms that hold it. */
 const ARM_PART = /^(upperArm|forearm|hand)/;
 /** Positions that are the point of the exercise, although a shoulder or a palm rarely goes there. */

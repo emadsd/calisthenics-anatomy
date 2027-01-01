@@ -10,6 +10,7 @@ import { hybridExercises } from './hybrid';
 import { hybridTracks } from './hybridTracks';
 import { lowerExercises } from './lower';
 import { mobilityExercises } from './mobility';
+import { quickExercises } from './quick';
 import { shoulderMobilityExercises } from './shoulder';
 import { tracks } from './tracks';
 import { upperExercises } from './upper';
@@ -27,7 +28,7 @@ export const trainPack: ContentPack = {
   triggerPoints: [],
   painZones: [],
   kineticLinks: [],
-  exercises: [...exercises, ...upperExercises, ...lowerExercises, ...mobilityExercises, ...shoulderMobilityExercises, ...hybridExercises, ...combinedExercises],
+  exercises: [...exercises, ...upperExercises, ...lowerExercises, ...mobilityExercises, ...shoulderMobilityExercises, ...hybridExercises, ...combinedExercises, ...quickExercises],
   skills: [],
   equipment,
   assessments,

@@ -8,6 +8,7 @@
 import type { ExerciseCategory, ExerciseId } from '@/domain/schema';
 import type { HeartSummary } from '@/features/watch/heart';
 import type { LevelEntry, LoggedSet, SessionLog } from '@/store/useUserStore';
+import { MONTHS, formatDay } from '../../lib/format';
 
 // ─── Dates (local time) ─────────────────────────────────────────────────────────────────
 
@@ -31,15 +32,9 @@ export function rangeStart(key: RangeKey, now: number): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (days - 1)).getTime();
 }
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export { formatDay };
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-/** "25 Dec", with the year when it isn't this one. */
-export function formatDay(ms: number, now: number): string {
-  const d = new Date(ms);
-  const year = d.getFullYear() === new Date(now).getFullYear() ? '' : ` ${d.getFullYear()}`;
-  return `${d.getDate()} ${(MONTHS[d.getMonth()] as string).slice(0, 3)}${year}`;
-}
 /** "Fri 25 Dec · 17:05" */
 export function formatMoment(ms: number, now: number): string {
   const d = new Date(ms);

@@ -16,7 +16,7 @@ export { validateDataset, type ValidationReport } from './validate';
 
 export const anatomy = createRepository(dataset);
 
-export { NO_MIX, PARTS, PART_LABEL, QUALITIES, QUALITY_LABEL, mixFromText, mixSize, mixTitle, qualitiesOf, type Found, type Mix, type PartId } from './mix';
+export { NO_MIX, PARTS, PART_LABEL, QUALITIES, QUALITY_LABEL, mixFromText, mixSize, mixTitle, qualitiesOf, type Found, type Group, type Mix, type PartId, type Turn } from './mix';
 /** Exercises by what they train and where, several things at once — see src/data/mix.ts. */
 export const mixer = createMixer(anatomy);
 

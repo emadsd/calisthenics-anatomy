@@ -145,7 +145,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_pow_jump_lunge',
     category: 'stability',
-    trains: ['power', 'cardio'],
+    trains: ['power', 'cardio', 'stability'],
     name: 'Jumping Lunge',
     summary: 'Switch legs in the air between two lunges — single-leg power and balance in one move.',
     activationFocus: 'Quads and glutes of both legs, the hip muscles steadying every landing',
@@ -445,7 +445,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_eng_burpee',
     category: 'stability',
-    trains: ['cardio', 'power'],
+    trains: ['cardio', 'power', 'strength'],
     name: 'Burpee',
     summary: 'Down to a push-up, back up and into a jump. Nothing raises the heart rate faster with less equipment.',
     activationFocus: 'The whole body: legs and chest take turns, the abs hold every plank',

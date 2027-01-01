@@ -57,6 +57,7 @@ export const exercises: Exercise[] = [
     name: 'Quadriceps Roll & Pin',
     summary: 'Roll the front and sides of the thigh, then pin and bend the knee.',
     technique: 'rolling',
+    pins: true,
     targets: {
       structureIds: ['mus_rectus_femoris', 'mus_vastus_lateralis', 'mus_vastus_medialis', 'mus_sartorius', 'mus_vastus_intermedius'],
       triggerPointIds: ['trp_rectus_femoris', 'trp_vastus_lateralis', 'trp_vastus_medialis', 'trp_sartorius', 'trp_vastus_intermedius'],
@@ -81,6 +82,7 @@ export const exercises: Exercise[] = [
     name: 'Frog Adductor Roll',
     summary: 'Inner-thigh rolling in a frog position, with knee bends to reach every line.',
     technique: 'rolling',
+    pins: true,
     targets: {
       structureIds: ['mus_adductor_longus', 'mus_adductor_magnus', 'mus_gracilis'],
       triggerPointIds: ['trp_adductor_longus', 'trp_adductor_magnus', 'trp_gracilis'],
@@ -128,6 +130,7 @@ export const exercises: Exercise[] = [
     name: 'Calf Roll & Pin',
     summary: 'Roll the calf, then pin and pump the ankle — straight knee for the gastroc, bent knee for the soleus.',
     technique: 'rolling',
+    pins: true,
     targets: {
       structureIds: ['mus_gastrocnemius', 'mus_soleus', 'mus_plantaris'],
       triggerPointIds: ['trp_gastroc_medial', 'trp_gastroc_lateral', 'trp_soleus_distal', 'trp_soleus_upper', 'trp_plantaris'],

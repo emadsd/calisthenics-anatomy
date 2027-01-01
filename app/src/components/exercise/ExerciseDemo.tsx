@@ -67,14 +67,19 @@ const BG3D: readonly [number, number, number] = [0x0f / 255, 0x14 / 255, 0x1d / 
 export type DemoId = ExerciseId | AssessmentId | ProvocationId;
 
 // ─── Caches (preparing a clip solves its first pose; framing projects cached samples) ─────
+/** The last ones shown: a clip holds ~¼ MB, and "Watch all" goes through well over a hundred. */
+const KEPT_CLIPS = 24;
 const clips = new Map<string, Clip>();
 function clipFor(id: DemoId): Clip | null {
   const spec = demoFor(id);
   if (!spec) return null;
-  let c = clips.get(id);
-  if (!c) {
-    c = prepareClip(spec);
-    clips.set(id, c);
+  const c = clips.get(id) ?? prepareClip(spec);
+  // To the end of the line; the first in it was shown longest ago.
+  clips.delete(id);
+  clips.set(id, c);
+  for (const old of clips.keys()) {
+    if (clips.size <= KEPT_CLIPS) break;
+    clips.delete(old);
   }
   return c;
 }
