@@ -78,11 +78,11 @@ const mirror = (p: Pose): Pose => {
 // ─── On the floor ───────────────────────────────────────────────────────────────────────
 /** On the back, arms out and palms down: the legs straight up, then over to the right. Ribs, head and hips stay on the floor. */
 const WIPER = {
-  up: supine({ pitch: -90.8, lumbar: { flex: 8.8 }, thorax: { flex: 1.4 }, neck: { flex: -17.8 } }, arms({ plane: -6, abd: 82, rot: -20.2, el: 4, pron: 150.3, ext: 4.5 }), legs({ flex: 93.1, kn: 8, dorsi: -10 })),
+  up: supine({ pitch: -90.8, lumbar: { flex: 8.8 }, thorax: { flex: 1.4 }, neck: { flex: -17.8 } }, arms({ plane: -6, abd: 82, rot: -20.2, el: 4, pron: 150.3, ext: 4.5 }), legs({ flex: 93.1, kn: 8, dorsi: -10, abd: -3.5 })),
   over: supine(
     { pitch: -92.1, twist: 56, lumbar: { flex: 5, side: 1.2, rot: -16.8 }, thorax: { flex: 6.5, side: 2.2, rot: -41.7 }, neck: { flex: -8.3 } },
     { armR: { plane: -9.4, abd: 82, rot: -23, el: 4, pron: 153.1, ext: 5.3 }, armL: { plane: -3.2, abd: 82, rot: -26.1, el: 4, pron: 150.2, ext: 3.6 } },
-    { legR: { flex: 96.2, kn: 8, dorsi: -10, abd: 22.4 }, legL: { flex: 90, kn: 8, dorsi: -10, abd: -22.4 } },
+    { legR: { flex: 96.2, kn: 8, dorsi: -10, abd: 18.9 }, legL: { flex: 90, kn: 8, dorsi: -10, abd: -25.9 } },
   ),
 };
 
@@ -454,7 +454,7 @@ export const combinedDemos: Partial<Record<ExerciseId, DemoSpec>> = {
     focus: [{ at: sp('thighL', 0.15, 0), len: 12, wid: 6 }, UPPER_BACK_FOCUS],
     keys: [
       key(LOW_LUNGE, 0.9, 0.5, 'Long lunge, both hands inside the front foot'),
-      key(LUNGE_REACHING, 0.9, 0, 'Reach that arm forward…'),
+      key(LUNGE_REACHING, 0.9, 0, 'Arm by the front knee: reach forward…'),
       key(pose(LOW_LUNGE, { pitch: 57, lumbar: { flex: 10 }, thorax: { flex: 14, rot: 48 }, neck: { rot: 24 }, armR: { flex: 90, plane: -130, abd: 0, rot: 0, el: 2, pron: 90, ext: 0 } }), 1, 1, '…and up to the ceiling as the chest turns'),
       key(LUNGE_REACHING, 0.9, 0, 'Back the same way'),
     ],

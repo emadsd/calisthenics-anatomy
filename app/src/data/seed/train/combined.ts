@@ -350,7 +350,7 @@ export const combinedExercises: Exercise[] = [
     setup: 'Step into a long lunge, back leg straight on the toes, both hands on the floor inside the front foot.',
     steps: [
       { text: 'Push the back heel away and keep that knee straight.' },
-      { text: 'Reach that side’s arm forward and up to the ceiling as the chest turns toward the front leg.', cue: 'Follow the hand with your eyes.' },
+      { text: 'Reach the arm beside the front knee forward and up to the ceiling; the chest turns toward that leg.', cue: 'Follow the hand with your eyes.' },
       { text: 'Bring the hand back to the floor; change legs after the set. Easier: back knee down.' },
     ],
     dosage: { kind: 'reps', sets: 2, reps: { min: 5, max: 8 }, perSide: true, tempo: '2 s up · 2 s open · 2 s down', restSec: 30 },
@@ -464,7 +464,7 @@ export const combinedExercises: Exercise[] = [
     ],
     dosage: { kind: 'reps', sets: 4, reps: { min: 3, max: 6 }, perSide: false, tempo: '1 s up · 2 s down', restSec: 120 },
     breathing: 'Exhale as you pull.',
-    coachingCues: ['Chest to the bar, not chin', 'Body as one block'],
+    coachingCues: ['Bar to the waist, not to the chin', 'Body as one block'],
     cautions: [STRAIN_RULE, 'Elbow pain on the inside: fewer reps and strict pull-ups for two weeks.'],
   },
   {

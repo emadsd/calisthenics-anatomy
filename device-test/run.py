@@ -801,13 +801,6 @@ def mix():
     to_top()
 
 
-def threads(name):
-    """What every thread of the app is doing right now (the emulator lets us look)."""
-    dump = shell(f"su 0 debuggerd -b $(pidof {APP})", timeout=90)
-    (OUT / f"{name}.txt").write_text(dump)
-    return {t.split('"')[1]: t for t in dump.split("\n\n") if t.lstrip().startswith('"')}
-
-
 def leaving():
     """Leaving a page while its demonstration plays: the app goes on at once, however slow the phone draws."""
     tap("Exercises")
@@ -827,14 +820,10 @@ def leaving():
         time.sleep(seconds)
         d.press("back")
         left = time.time()
-        time.sleep(2)
-        for who, what in threads(f"threads-{seconds}").items():
-            if who in (APP[-15:], "nicsanatomy.app", "mqt_v_js") or "EXGL" in what or "gl.GLContext" in what or "swiftshader" in what or "eglSwap" in what:
-                print(f"  {who}\n" + "\n".join(what.split("\n")[:26]), flush=True)
-        there = until(lambda: d(description="Clear search").exists, 120, 0.2)
+        there = until(lambda: d(description="Clear search").exists, 120, 0.2)  # no answer while the app stands still
         took = time.time() - left
         shot(f"left-after-{seconds}")
-        check(there and took < 6, f"after {seconds} s of it, the list answers {took:.0f} s later")
+        check(there and took < 5, f"after {seconds} s of it, the list answers {took:.1f} s later")
     tap("Clear search")
     tap("Train")
 
@@ -1024,6 +1013,7 @@ try:
         if run(places):
             run(one_exercise)
         run(mix)
+        run(leaving)
         run(hybrid)
         run(buzz)
         if run(sensor):

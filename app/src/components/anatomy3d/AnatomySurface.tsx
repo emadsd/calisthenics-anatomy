@@ -1,6 +1,7 @@
 /**
  * The GL surface: expo-gl context + three.js. Runs its own animation loop and asks the parent
- * (via `frames`) whether anything needs drawing, so an idle view costs almost nothing.
+ * (via `frames`) whether anything needs drawing, so an idle view costs almost nothing, and no
+ * faster than the phone can draw (lib/framePace).
  * The CI preview swaps this file for a WebGL2 canvas implementation (verify/preview).
  */
 import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
@@ -9,6 +10,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { AnatomyBundle } from '@/anatomy3d/bundle';
 import type { CameraPose } from '@/anatomy3d/camera';
 import type { DrawState } from '@/anatomy3d/drawState';
+import { FramePace } from '@/lib/framePace';
 import { palette } from '@/theme/semantic';
 import { AnatomyThreeScene } from './threeScene';
 
@@ -46,6 +48,7 @@ const PERF_WINDOW_MS = 2000;
 export function AnatomySurface({ bundle, draw, frames, active, onFailure, onPerf }: Props) {
   const sceneRef = useRef<AnatomyThreeScene | null>(null);
   const glRef = useRef<ExpoWebGLRenderingContext | null>(null);
+  const paceRef = useRef<FramePace | null>(null);
   const rafRef = useRef(0);
   const mountedRef = useRef(true);
   const drawRef = useRef(draw);
@@ -84,17 +87,20 @@ export function AnatomySurface({ bundle, draw, frames, active, onFailure, onPerf
   const loop = (now: number) => {
     const scene = sceneRef.current;
     const gl = glRef.current;
-    if (!scene || !gl || !activeRef.current || !mountedRef.current) {
+    const pace = paceRef.current;
+    if (!scene || !gl || !pace || !activeRef.current || !mountedRef.current) {
       rafRef.current = 0; // stopped; `active` turning true restarts it
       return;
     }
     rafRef.current = requestAnimationFrame(loop);
+    if (!pace.ready()) return;
     const frame = frames.next(now);
     if (!frame) return;
     const t0 = Date.now();
     try {
       scene.render(frame.pose, frame.timeSec);
       gl.endFrameEXP();
+      pace.drew();
     } catch (e) {
       fail('3D drawing', e);
       return;
@@ -156,6 +162,7 @@ export function AnatomySurface({ bundle, draw, frames, active, onFailure, onPerf
       return;
     }
     glRef.current = gl;
+    paceRef.current = new FramePace(() => gl.flushEXP());
     sceneRef.current = scene;
     frames.invalidate();
     startLoop();

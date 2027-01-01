@@ -2,7 +2,8 @@
  * The 3D demo on an expo-gl context (src/demo/gl): lit mannequin, floor shadows, glowing target
  * areas, drawn every display frame while playing. Lifecycle as the anatomy view's surface: nothing
  * is built for a view that's gone, a recreated context retires the old renderer, and any GL failure
- * is reported once (the player then keeps the 2D drawing) instead of escaping as a crash.
+ * is reported once (the player then keeps the 2D drawing) instead of escaping as a crash. A phone that
+ * can't draw as fast as its display gets fewer frames, not a pile of them (lib/framePace).
  * The web build swaps this file for a WebGL canvas (verify/web/demo-surface-web.tsx).
  */
 import '@/lib/polyfills';
@@ -11,6 +12,7 @@ import { useEffect, useRef } from 'react';
 import { StyleSheet } from 'react-native';
 import { DemoDriver, type DriverProps } from '@/demo/gl/driver';
 import { DemoGLRenderer, type GL } from '@/demo/gl/renderer';
+import { FramePace } from '@/lib/framePace';
 
 export interface DemoSurfaceProps extends DriverProps {
   /** The first frame is on screen (the 2D drawing underneath can be hidden). */
@@ -24,6 +26,7 @@ export function DemoSurface(props: DemoSurfaceProps) {
   propsRef.current = props;
   const driverRef = useRef<DemoDriver | null>(null);
   const rendererRef = useRef<DemoGLRenderer | null>(null);
+  const paceRef = useRef<FramePace | null>(null);
   const rafRef = useRef(0);
   const mountedRef = useRef(true);
   const readyRef = useRef(false);
@@ -53,9 +56,10 @@ export function DemoSurface(props: DemoSurfaceProps) {
   const loop = (now: number) => {
     rafRef.current = 0;
     const driver = driverRef.current;
-    if (!driver || !mountedRef.current) return;
+    const pace = paceRef.current;
+    if (!driver || !pace || !mountedRef.current) return;
     try {
-      if (driver.frame(now) && !readyRef.current) {
+      if (pace.ready() && driver.frame(now) && !readyRef.current) {
         readyRef.current = true;
         propsRef.current.onReady?.();
       }
@@ -93,13 +97,18 @@ export function DemoSurface(props: DemoSurfaceProps) {
     try {
       const renderer = new DemoGLRenderer(gl as unknown as GL);
       rendererRef.current = renderer;
+      const pace = new FramePace(() => gl.flushEXP());
       const driver = new DemoDriver(
         renderer,
-        () => gl.endFrameEXP(),
+        () => {
+          gl.endFrameEXP();
+          pace.drew();
+        },
         () => ({ width: gl.drawingBufferWidth, height: gl.drawingBufferHeight }),
       );
       driver.update(propsRef.current);
       driverRef.current = driver;
+      paceRef.current = pace;
     } catch (e) {
       fail('3D demo setup', e);
       return;

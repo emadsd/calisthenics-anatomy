@@ -175,7 +175,8 @@ calisthenics-anatomy/
    ├─ theme/                  palette.json (single source) + semantic.ts
    └─ lib/                    format, navigation, haptics, cx, useBackPress (Android's Back and edge swipe),
                               report (crash/error reporting via expo-observe), appInfo (version and build number),
-                              heartRateSensor (the native module and its permission), useNow
+                              heartRateSensor (the native module and its permission), useNow,
+                              framePace (no more 3D frames than the phone can draw)
 ```
 
 **Rules:** routes are one-line re-exports; features own their screens; `components/` never imports from
@@ -364,6 +365,15 @@ remounts the view). Render time is sampled every ~2 s (`onPerf`, and logged in d
 collect on a real phone before any renderer change (scene splitting, MSAA, pixel ratio). Hermes lacks
 `FinalizationRegistry` / `WeakRef`, which three.js uses: `src/lib/polyfills.ts` provides inert stand-ins and is
 imported before three.
+
+**In step with the phone (`lib/framePace.ts`, both 3D views).** expo-gl takes a frame at once and draws it later on a
+thread of its own, everything that has piled up in one go; nothing tells JavaScript that it is late. On a phone whose
+GPU needs longer for a frame than JavaScript for the next, the pile grows by the same factor every time: the picture
+stops for seconds, and Android's main thread, which has to wait for that thread when the view goes away
+(`GLContext.destroy`), stands still — 30 s after 15 s of a demo on the emulator, 2 minutes after 35 s. `FramePace` waits
+for the last frame (`gl.flushEXP()`) at the start and then every 20 frames, and gives a phone that is late the time it
+needs: one frame on its way at most. A phone that keeps up draws exactly as many frames as before. `check:3d` plays it on
+made-up phones, fast, slow, and changing.
 
 ```
  anchors (data)  ──▶  body.ts + forms.ts + drape.ts  ──▶  meshes ──┐
@@ -846,7 +856,7 @@ tap a driver for "Possible cause n of N" · mechanism · evidence · self-test �
 | `npm run typecheck` | strict TypeScript, `noUncheckedIndexedAccess`: the app, then the scripts and tools (Node types) |
 | `npm run validate:data` | IDs, references, TrP/zone/skill/routine/Train-track rules (as before) **+** every anchor is on a real segment and in range, every structure has a model, every zone has volumes, every structure meshes, every trigger-point X lands on its own muscle, the shipped scene and any imported atlas are not stale, every muscle has a strengthening drill or note, and the check's movement questions and conditions reference real zones, structures, flags and tests (weights −3…3) |
 | `npm run build:scene` | regenerates `src/anatomy3d/generated/scene.ts` (run after editing any 3D data) |
-| `npm run check:3d` | pack round-trip (≤ 0.006 cm, identical triangles), picking smoke test, every zone heats the body, timings |
+| `npm run check:3d` | pack round-trip (≤ 0.006 cm, identical triangles), picking smoke test, every zone heats the body, timings, and the pace of the 3D views on made-up phones |
 | `npm run check:demos` | every drill, self-test and movement question has a demo and up-to-date pictures; the drawn body over the whole loop of each: floor, props, planted parts and their fingers, hands and trunk, joint ranges, speed and jolts; cues ≤ 52 chars, arrows and ghosts on real keys (§6) |
 | `npm run check:mix` | the finder: everything found has all that was chosen (462 selections), the pairs people would ask for have a real choice, each button's number is what a tap gives, the best match first, made routines are varied and leave advanced exercises for last, typed combinations (§4.1) |
 | `npm run check:session` | every drill alone, every skill routine, every muscle's Strengthen session, every Train level (plus each kind's combined session) and every exercise alone from every plan it is in: right step count per side/set/spot, rests only between work, sane timers and length; each left at every step and continued; supersets and circuits step by step, whose turn it is among the Hybrid days, when to go heavier; edited routines, expired and malformed saves; check rules; v1 → v3 migration |
@@ -866,7 +876,8 @@ yet). What was checked:
 1. **Types:** `tsc --strict` against shims mirroring React Native, Expo Router, expo-gl, three.js (subset of
    `@types/three` 0.187) and Zustand. Your first `npm run typecheck` uses the real type packages.
 2. **Content & 3D data:** `validate:data` → 0 errors, 0 warnings; all 110 trigger-point X's land on their muscle.
-3. **3D pipeline:** `check:3d` passes; the shipped scene unpacks to identical triangles.
+3. **3D pipeline:** `check:3d` passes; the shipped scene unpacks to identical triangles. Its part about the pace was
+   itself tested by breaking `framePace.ts` in 12 small ways (each one is caught).
 4. **Rendering:** the real screens were rendered in headless Chrome with the 3D surface swapped for a WebGL2
    canvas running the **same shaders, draw state, picking and packed scene**; taps and drags were simulated
    (tap on the abdomen in Explore → rectus abdominis selected). three.js itself could not be executed offline —
@@ -905,7 +916,9 @@ yet). What was checked:
    presses the buttons: permissions, finding the sensor, Bluetooth off and on, a sensor that is connected but doesn't
    announce itself, a session from the watch with its timers measured, a rest that waits, the app left, closed by the
    phone and opened again. The same run walks through every tab and page, plays an exercise in 3D, goes from a muscle to
-   the Body tab and back, and counts the tab bars. **Not yet tried on a real watch:** whether Garmin Connect passes the buttons on, and the
+   the Body tab and back, counts the tab bars, chooses exercises by what they combine, makes, trains and deletes a
+   routine of them, leaves a page while its demo plays (an emulator draws slowly: the app has to go on at once), and
+   opens the app once more with its language set to Hebrew (it stays left to right). **Not yet tried on a real watch:** whether Garmin Connect passes the buttons on, and the
    Fenix 8's broadcast. (The device test isn't part of this kit either.)
 11. **Atlas import:** `check:atlas` passes, and a synthetic atlas imported with the real CLI loaded in the app
    (the 3D body, picking, *Under it here*, the 3D referral card, credit line). The real Z-Anatomy file couldn't be

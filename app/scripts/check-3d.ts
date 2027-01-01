@@ -5,6 +5,7 @@
  *     over the supraspinatus lists the supraspinatus under it
  *  3. heat: every pain zone lights up at least some body vertices
  *  4. timing of build vs unpack (the reason the scene is pre-generated)
+ *  5. pace: on a phone that draws too slowly frames never pile up, and a fast one isn't slowed down
  */
 import { buildAnatomy } from '../src/anatomy3d/bundle';
 import { poseOf, rayFromNdc } from '../src/anatomy3d/camera';
@@ -13,6 +14,7 @@ import { PACKED_SCENE } from '../src/anatomy3d/generated/scene';
 import { sceneSourceHash, unpackScene } from '../src/anatomy3d/pack';
 import { pickNearest, structuresBeneath, zonesAt } from '../src/anatomy3d/picking';
 import { dataset } from '../src/data';
+import { FramePace } from '../src/lib/framePace';
 
 let failures = 0;
 const check = (ok: boolean, label: string, detail = '') => {
@@ -90,5 +92,77 @@ const dark = dataset.painZones.filter((z) => {
   return ![...state.parts.values()].some((p) => p.heat?.some((v) => v > 0.5));
 });
 check(dark.length === 0, 'every pain zone heats the body surface', dark.map((z) => z.id).join(', '));
+
+// Pace: a made-up phone draws for 20 s, then its user leaves the page. As with expo-gl, frames go to a thread of their
+// own, which takes everything that has piled up, draws it in one go and only then shows a picture.
+{
+  const SECONDS = 20;
+  const phone = (display: number, js: number, gpu: (frame: number, ms: number) => number, paced = true) => {
+    let now = 0;
+    let free = 0;
+    let drawing = 0;
+    let pile: { at: number; cost: number }[] = [];
+    let deepest = 0;
+    let waited = 0;
+    let asked = 0;
+    const shown: number[] = [];
+    const drawUntil = (t: number) => {
+      for (;;) {
+        if (drawing && free <= t) {
+          shown.push(free);
+          drawing = 0;
+        }
+        const first = pile[0];
+        const start = first && Math.max(free, first.at);
+        if (drawing || start === undefined || start > t) return;
+        const taken = pile.filter((f) => f.at <= start);
+        pile = pile.slice(taken.length);
+        drawing = taken.length;
+        free = start + taken.reduce((ms, f) => ms + f.cost, 0);
+      }
+    };
+    const pace = new FramePace(
+      () => {
+        const from = now;
+        for (drawUntil(now); drawing || pile.length; drawUntil(now)) now = Math.max(now, free);
+        now += 0.2;
+        waited += now - from;
+      },
+      () => Math.floor(now),
+    );
+    for (let beat = 1; now < SECONDS * 1000; beat = Math.max(beat + 1, Math.ceil(now / display))) {
+      now = Math.max(now, beat * display);
+      drawUntil(now);
+      if (paced && !pace.ready()) continue;
+      now += js;
+      drawUntil(now);
+      pile.push({ at: now, cost: gpu(asked++, now) });
+      pace.drew();
+      drawUntil(now);
+      deepest = Math.max(deepest, drawing + pile.length);
+    }
+    drawUntil(now);
+    const rate = shown.filter((t) => t > now - 5000).length / 5;
+    return { rate, deepest, waited: waited / now, leaving: drawing ? free - now : 0 };
+  };
+  const told = (r: ReturnType<typeof phone>) => `${Math.round(r.rate)} pictures a second, ${r.deepest} on their way at most, ${Math.round(r.leaving)} ms to leave`;
+  const HZ60 = 1000 / 60;
+  const HZ120 = 1000 / 120;
+  const before = phone(HZ60, 6, () => 40, false);
+  check(before.leaving > 2000, 'unpaced, a slow phone stands still when its page is left (what this is for)', told(before));
+  for (const [name, display, js, gpu, least, most] of [
+    ['a fast phone at 120 Hz', HZ120, 3, () => 2, 118, 2],
+    ['a fast phone with a slow start', HZ60, 4, (n: number) => (n ? 5 : 90), 59, 2],
+    ['one that just keeps up', HZ60, 4, () => 14, 59, 2],
+    ['one that is a little slow', HZ60, 4, () => 20, 30, 8],
+    ['a slow one', HZ60, 6, () => 40, 18, 2],
+    ['a very slow one', HZ60, 15, () => 350, 2, 2],
+    ['one that gets hot', HZ120, 3, (_n: number, ms: number) => (ms > 10_000 ? 20 : 3), 35, 12],
+    ['one that cools down', HZ60, 4, (_n: number, ms: number) => (ms > 10_000 ? 4 : 60), 58, 2],
+  ] as const) {
+    const r = phone(display, js, gpu);
+    check(r.rate >= least && r.deepest <= most && r.leaving <= 400 && (least < 58 || r.waited < 0.08), `in step: ${name}`, told(r));
+  }
+}
 
 process.exit(failures ? 1 : 0);

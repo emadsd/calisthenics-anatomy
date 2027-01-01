@@ -11,7 +11,7 @@ body — any plan plays set by set, with cues and a Done button **on your watch*
 **Progress** graphs what it adds up to, and the 3D body map can be swapped for the Z-Anatomy atlas.
 Expo · TypeScript · Expo Router · NativeWind v4 · three.js on expo-gl · react-native-svg · Zustand (offline-first).
 
-![Train, a Hybrid day, a superset in the player, an exercise, the 3D body and a muscle, on Android 15](docs/preview.webp)
+![Exercises that train mobility and strength at once, a routine made of them, the Turkish get-up, a superset in the player, the 3D body and a muscle, on Android 16](docs/preview.webp)
 
 ## What's new in 1.5 — find an exercise by what it combines
 
@@ -23,6 +23,7 @@ Expo · TypeScript · Expo Router · NativeWind v4 · three.js on expo-gl · rea
 | What an exercise trains | **Every exercise says all it trains**, in lists and on its page (*Strength + Mobility*), instead of one of three kinds. Advanced ones say what to be able to do first | `trains`, `prerequisite` in `src/domain/schema.ts` |
 | Routines | There can be several now: *Add to routine* asks which, with a tick on those that have the exercise | `src/components/exercise/AddToRoutine.tsx` |
 | Demos | A crawl and a walk-out step hand by hand, a knee held just off the floor is no longer laid on it, and a demo of many moves (a get-up, a burpee) offers its main positions as steps instead of a button for each of up to 22 moves. The check now also looks for hands that go through a wall | `off` in `src/demo/types.ts`, `stepKeys` in `src/demo/solve.ts`, `scripts/check-demos.ts` |
+| Slow phones | **Leaving a page while its demo plays is instant on a slow phone too**: 3D frames it couldn't draw in time piled up, and the app stood still until all were done. Now it gets as many as it can draw; a fast phone draws as before | `src/lib/framePace.ts` |
 
 ## Version 1.4 — the Hybrid program
 
@@ -190,7 +191,7 @@ npm pkg set main=expo-router/entry
 | `npm run typecheck` | `tsc --noEmit` (strict, `noUncheckedIndexedAccess`) |
 | `npm run validate:data` | content integrity + 3D checks (anchors, every X on its muscle) + stale-scene / stale-atlas check + every muscle has a strengthening drill or note + Mode A rankings |
 | `npm run build:scene` | regenerate the shipped 3D scene after editing models, anchors or zone volumes |
-| `npm run check:3d` | pack round-trip, picking smoke test, zone heat coverage, timings |
+| `npm run check:3d` | pack round-trip, picking smoke test, zone heat coverage, timings, the pace of the 3D views on slow and fast phones |
 | `npm run check:demos` | every drill, self-test and movement question has a demo and up-to-date pictures; on the drawn body, over the whole loop: nothing through the floor or the props, planted hands and feet stay put with the fingers the right way, hands stay out of the trunk, joints stay within their range, nothing jumps, cues fit |
 | `npm run check:mix` | the finder: everything found has all that was chosen, every pair people would ask for has a real choice, the number on each button is what a tap gives, made routines are varied and not too hard, typed combinations |
 | `npm run check:session` | every drill, skill routine, Strengthen card and Train level expands into a sane set-by-set session and continues from any step; check rules; saved-data migration |
@@ -283,7 +284,8 @@ your level saved, switching levels, a level session and today's session), used t
 drag to turn, the view buttons, freezing on a step, half speed and full screen, left and continued sessions, and read
 every graph on months of made-up training (that test harness is not part of this kit). For the watch, the release build
 also ran on Android 15 and 16 emulators, with a simulated heart-rate sensor on their Bluetooth and a stand-in for Garmin
-Connect that hears the notifications and presses their buttons; **on a real watch it's still to be tried**: whether
+Connect that hears the notifications and presses their buttons, and once more set to Hebrew (the app, in English, stays
+left to right); **on a real watch it's still to be tried**: whether
 Garmin Connect passes the buttons on, and the Fenix 8's broadcast. The atlas pipeline was run end to end on
 a synthetic atlas, including loading it in the app; **the real Z-Anatomy file could not be downloaded in the build
 environment**, so the Blender exporter has only been syntax-checked — read the import report on your first run.
