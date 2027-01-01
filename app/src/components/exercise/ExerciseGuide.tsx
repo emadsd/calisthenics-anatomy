@@ -40,7 +40,8 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 
 export function ExerciseGuide({ exercise, dosage }: { exercise: Exercise; dosage: Dosage }) {
   const equipment = exercise.equipment.flatMap((u) => {
-    const name = anatomy.equipment(u.equipmentId)?.name;
+    const one = exercise.category === 'stability' && exercise.weight === 'one' && u.equipmentId === 'eq_dumbbells';
+    const name = one ? 'One dumbbell' : anatomy.equipment(u.equipmentId)?.name;
     return name ? [`${name}${u.optional ? ' (optional)' : ''}`] : [];
   });
   const focus = exercise.category === 'active_mobility' ? exercise.endRangeFocus : exercise.category === 'stability' ? exercise.activationFocus : null;

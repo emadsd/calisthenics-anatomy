@@ -19,7 +19,7 @@ import { AccessibilityInfo, Image, Modal, PanResponder, Pressable, StyleSheet, T
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import { demoFor } from '@/data/seed/demos';
-import { cueAt, drawFrame, frameAt, frameView, keyAt, keyTimes, prepareClip, stillTime, type CamView, type Clip, type DrawItem, type Tone, type ViewBox } from '@/demo';
+import { cueAt, drawFrame, frameAt, frameView, keyAt, keyTimes, prepareClip, stepKeys, stillTime, type CamView, type Clip, type DrawItem, type Tone, type ViewBox } from '@/demo';
 import type { AssessmentId, ExerciseId, ProvocationId } from '@/domain/schema';
 import { cx } from '@/lib/cx';
 import { tapFeedback } from '@/lib/haptics';
@@ -357,13 +357,15 @@ export function ExerciseDemo({
     () => (clip && view && !still ? drawFrame(clip, frameAt(clip, time), view, time, tone, { cam: cam ?? undefined, shade: SHADE }) : []),
     [clip, view, time, tone, cam, still],
   );
-  const cues = useMemo(() => (clip ? clip.keys.map((k) => k.cue).filter((c): c is string => !!c) : []), [clip]);
+  const cues = useMemo(() => (clip ? clip.keys.flatMap((k, i) => (k.cue && k.cue !== clip.keys[i - 1]?.cue ? [k.cue] : [])) : []), [clip]);
   const times = useMemo(() => (clip ? keyTimes(clip) : []), [clip]);
+  const steps = useMemo(() => (clip ? stepKeys(clip) : []), [clip]);
   if (!clip || !view) return null;
   // While another demo has the 3D view, this one shows its picture: the cue is that moment's.
   const now = still && !gl3d ? stillTime(clip) : time;
   const cue = cueAt(clip, now);
   const keyIndex = keyAt(clip, now).index;
+  const atStep = steps.find((k) => k >= keyIndex && clip.keys[k]?.cue === cue);
   const toggle = () => {
     if (Date.now() - dragged.current < 350) return; // the click that ends a drag
     setActive(playing ? null : token);
@@ -372,10 +374,10 @@ export function ExerciseDemo({
     holdView(token);
     setCam(v);
   };
-  const freeze = (i: number) => {
+  const freeze = (key: number) => {
     setActive(null);
     holdView(token);
-    const t = times[i] ?? 0;
+    const t = times[key] ?? 0;
     timeRef.current = t;
     setTime(t);
   };
@@ -494,16 +496,16 @@ export function ExerciseDemo({
               <Pill label="½×" a11y={speed === 1 ? 'Play at half speed' : 'Play at normal speed'} on={speed !== 1} onPress={() => setSpeed(speed === 1 ? 0.5 : 1)} />
             ) : null}
           </View>
-          {controls === 'full' && times.length > 1 ? (
+          {controls === 'full' && steps.length > 1 ? (
             <View className="flex-row flex-wrap items-center gap-1">
               <Text className="ml-1 mr-0.5 text-[10px] font-semibold uppercase tracking-[0.6px] text-fg-faint">Step</Text>
-              {times.map((_, i) => (
+              {steps.map((k, i) => (
                 <Pill
-                  key={i}
+                  key={k}
                   label={String(i + 1)}
-                  a11y={`Freeze on step ${i + 1}${clip.keys[i]?.cue ? `: ${clip.keys[i]?.cue}` : ''}`}
-                  on={!playing && keyIndex === i}
-                  onPress={() => freeze(i)}
+                  a11y={`Freeze on step ${i + 1}${clip.keys[k]?.cue ? `: ${clip.keys[k]?.cue}` : ''}`}
+                  on={!playing && atStep === k}
+                  onPress={() => freeze(k)}
                 />
               ))}
             </View>

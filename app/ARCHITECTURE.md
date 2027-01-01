@@ -489,6 +489,8 @@ imported before three.
   body. If what is pinned rests on the floor at both ends of the move it also carries the body, so a foot that swings
   past gives way instead of lifting everything (`Moment.pin.bears`), and a hand or foot that hardly moves between two keys is held on its spot
   for that move (`Clip.stays`) — what `Clip.spots` does for demos that rest on the same things all along.
+- **Steps to stop at** (`stepKeys`): the player's *Step 1…n* are the keys; in a demo with more than nine they are the
+  ends of the things it says, without the positions it only comes back through (the get-up's 18 moves are 7 steps).
 - **Dumbbells:** `heavy` ones have hexagonal heads (three boxes each) and can stand on the floor, named by `id` in
   `support` or `balance` (the renegade row's plank stands on two of them). `goblet` is one dumbbell in both hands,
   hanging from its top head or level from palm to palm.

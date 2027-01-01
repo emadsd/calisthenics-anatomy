@@ -13,7 +13,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dataset } from '../src/data';
 import { DEMOS, TEST_DEMOS } from '../src/data/seed/demos';
-import { frameAt, keyAt, keyTimes, prepareClip, type Clip } from '../src/demo';
+import { frameAt, keyAt, keyTimes, prepareClip, stepKeys, type Clip } from '../src/demo';
 import { endDistance, type End } from '../src/demo/contact';
 import { newBoneArray, humanBones } from '../src/demo/human';
 import { SKIN_PARTS, skinOf } from '../src/demo/human/skin';
@@ -24,6 +24,8 @@ import { pictureKey } from '../tools/pictures/key';
 type V3 = readonly [number, number, number];
 
 const MAX_CUE = 52;
+/** The step buttons under a demo fit on one line of a narrow phone. */
+const MAX_STEPS = 9;
 /** [warn, error] — cm, degrees or cm per second. */
 const LIMIT = {
   floor: [1.6, 3.6],
@@ -141,6 +143,7 @@ for (const [id, spec] of [...Object.entries(DEMOS), ...Object.entries(TEST_DEMOS
     if (((k.pose.air ?? 0) > 0 || (k.pose.lift ?? 0) > 0) && k.hold) errors.push(`${id}: key ${i} stops in the air`);
     if (k.cue && k.cue.length > MAX_CUE) errors.push(`${id}: key ${i} cue is ${k.cue.length} chars (max ${MAX_CUE}): "${k.cue}"`);
   });
+  if (stepKeys(clip).length > MAX_STEPS) errors.push(`${id}: ${stepKeys(clip).length} steps to stop at (at most ${MAX_STEPS}): say the same over moves that belong together`);
   if (!spec.focus.length) errors.push(`${id}: no focus area`);
   if (spec.ghost !== undefined && !(spec.ghost >= 0 && spec.ghost < spec.keys.length)) errors.push(`${id}: ghost key ${spec.ghost} doesn't exist`);
   for (const a of spec.arrows ?? []) {

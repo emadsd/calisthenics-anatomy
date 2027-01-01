@@ -23,6 +23,12 @@ check(mixes.every((m) => mixer.find(m).every((f) => m.trains.every((q) => qualit
 check(mixer.find(NO_MIX).length === all.length, `nothing chosen: all ${all.length} exercises`);
 check(all.every((e) => mixer.find(of([...qualitiesOf(e)])).some((f) => f.exercise === e)), 'every exercise is found by what it trains');
 check(all.every((e) => mixer.find(NO_MIX).some((f) => f.exercise === e && f.parts.length > 0)), 'every exercise works a part of the body that can be chosen');
+check(mixer.find(of(['release'])).length === all.filter((e) => e.category === 'release').length, 'Release finds every release');
+const partsOf = (name: string): string => mixer.find(NO_MIX).find((f) => f.exercise.name === name)?.parts.join() ?? '';
+check(
+  partsOf('Strict Pull-Up').startsWith('back') && !partsOf('Strict Pull-Up').includes('shoulders') && partsOf('Bench Lat & Triceps Stretch').startsWith('back,shoulders'),
+  'a pull-up is for the back; a tight lat is the back’s and the shoulders’',
+);
 
 // ── A real choice for what people ask for ──
 const WANTED: [Mix, number][] = [
@@ -59,6 +65,12 @@ check(both.slice(0, only).every((f) => f.trains.length === 2), 'mobility + stren
 const back = mixer.find(of(['stability'], ['back']));
 check(back[0]?.exercise.name === 'Bird Dog' && back.slice(0, 5).every((f) => f.parts[0] === 'back'), `stability · back starts with the back: ${back.slice(0, 5).map((f) => f.exercise.name).join(', ')}`);
 
+const order = QUALITIES.every((q) => {
+  const found = mixer.find(of([q]));
+  return found.every((f, i) => found.slice(i + 1).every((g) => f.trains.length !== g.trains.length || f.trains.indexOf(q) <= g.trains.indexOf(q)));
+});
+check(order, 'what an exercise is mainly for counts more than what it does besides');
+
 // ── The numbers on the buttons ──
 const wrong = mixes.flatMap((m) => {
   const counts = mixer.counts(m);
@@ -84,6 +96,9 @@ const varied = mixer.routine(of(['strength', 'mobility']));
 const mainParts = new Set(varied.map((e) => both.find((f) => f.exercise === e)?.parts[0]));
 check(mainParts.size >= 5, `mobility + strength: a routine for the whole body — ${varied.map((e) => e.name).join(', ')}`);
 
+const hips = mixer.routine(of(['strength', 'mobility'], ['hips'])).map((e) => e.name);
+check(!hips.includes('Strict Toes-to-Bar') && !hips.includes('Bridge (Back Bend)'), `nor what comes at the third level of a track: ${hips.join(', ')}`);
+
 // ── Typed ──
 const typed: [string, string | null][] = [
   ['mobility strength', 'Strength + Mobility'],
@@ -95,6 +110,7 @@ const typed: [string, string | null][] = [
   ['mob str', 'Strength + Mobility'],
   ['back', null],
   ['pistol squat', null],
+  ['mobility wheel', null],
   ['hindu push-up', null],
   ['', null],
 ];

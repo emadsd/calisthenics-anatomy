@@ -199,7 +199,7 @@ function QualityTile({ label, count, tone, selected, onPress }: { label: string;
       accessibilityState={{ selected, disabled: none }}
       accessibilityLabel={`${label}, ${count} exercise${count === 1 ? '' : 's'}`}
       className={cx(
-        'min-h-[44px] w-[32%] flex-row flex-wrap items-center justify-center gap-x-1.5 rounded-xl border px-1 py-1.5',
+        'min-h-[44px] w-[32%] flex-row flex-wrap content-center items-center justify-center gap-x-1.5 rounded-xl border px-1 py-1.5',
         selected ? cx(t.bg, t.border) : 'border-ink-600 bg-ink-800',
         none ? 'opacity-40' : 'active:opacity-70',
       )}

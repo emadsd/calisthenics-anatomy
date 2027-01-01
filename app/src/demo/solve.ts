@@ -1033,6 +1033,22 @@ export const cueAt = (clip: Clip, time: number): string | undefined => clip.keys
 /** Time at the end of each key's move — handy for still frames. */
 export const keyTimes = (clip: Clip): number[] => clip.keys.map((k, i) => (clip.starts[i] as number) + k.dur + k.hold * 0.5);
 
+/** More keys than this are moves, not positions: a get-up, a walk-out hand by hand. */
+const MANY_KEYS = 9;
+/** The keys worth stopping at, in order: all of them — or, where there are many, the end of each thing the demo says,
+ *  without the positions it only comes back through. */
+export function stepKeys(clip: Clip): number[] {
+  const { keys } = clip;
+  if (keys.length <= MANY_KEYS) return keys.map((_, i) => i);
+  const known = new Set<string>();
+  return keys.flatMap((k, i) => {
+    const pose = JSON.stringify(k.flat);
+    const again = known.has(pose);
+    known.add(pose);
+    return !again && keys[i + 1]?.cue !== k.cue ? [i] : [];
+  });
+}
+
 const stills = new WeakMap<Clip, number>();
 /** The moment that shows an exercise best in one picture: the key pose farthest from the first one. */
 export function stillTime(clip: Clip): number {

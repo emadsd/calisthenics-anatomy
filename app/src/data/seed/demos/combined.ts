@@ -549,7 +549,7 @@ export const combinedDemos: Partial<Record<ExerciseId, DemoSpec>> = {
     ],
   },
   ex_mix_get_up: {
-    still: 5,
+    still: 6,
     view: { yaw: 48, elev: 10 },
     pin: ['footR'],
     lock: ['legR'],
