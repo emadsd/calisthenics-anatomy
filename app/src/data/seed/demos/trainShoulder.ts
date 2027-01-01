@@ -43,8 +43,8 @@ const sleeper = (rot: number): Pose =>
   sideLyingR({ twist: -12, lumbar: { side: -12.5 }, thorax: { side: 5 }, neck: { side: 4 } }, { armR: arm9090(rot, { plane: 88 }), legR: { abd: 3.5 }, reachL: reach('forearmR', 0.8, 180, { tool: 'palm', elbow: 'out' }) });
 
 /** Sitting with the hands behind, feet flat — and the same hands and feet with the hips up level. */
-const TABLE_DOWN = pose({ pitch: -12.5 }, arms({ flex: -33, abd: 12, el: 0, pron: 0, ext: 85 }), legs({ flex: 129, kn: 101, dorsi: -35, abd: 6 }));
-const TABLE_UP = pose({ pitch: -75.5 }, { neck: { flex: 10 } }, arms({ flex: -75, abd: 12, el: 0, pron: 0, ext: 85 }), legs({ flex: 12.5, kn: 97.5, dorsi: 9, abd: 6 }));
+export const TABLE_DOWN = pose({ pitch: -12.5 }, arms({ flex: -33, abd: 12, el: 0, pron: 0, ext: 85 }), legs({ flex: 129, kn: 101, dorsi: -35, abd: 6 }));
+export const TABLE_UP = pose({ pitch: -75.5 }, { neck: { flex: 10 } }, arms({ flex: -75, abd: 12, el: 0, pron: 0, ext: 85 }), legs({ flex: 12.5, kn: 97.5, dorsi: 9, abd: 6 }));
 
 // ─── Demos ─────────────────────────────────────────────────────────────────────────────
 

@@ -14,7 +14,7 @@ const couch = (...o: Pose[]) =>
     ...o,
   );
 /** On the left forearm, the right hand on the hip. */
-const sidePlank = (...o: Pose[]) =>
+export const sidePlank = (...o: Pose[]) =>
   sideLyingL(
     { lumbar: { side: 0 }, neck: { side: 0 }, armL: { flex: 0, abd: 88, el: 90, rot: 0, pron: 90 }, reachR: reach('pelvis', 0.3, 88, { tool: 'palm', elbow: 'out' }) },
     legs({ flex: 0, kn: 0, abd: 0, rot: 0, dorsi: 0 }),

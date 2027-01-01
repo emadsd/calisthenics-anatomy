@@ -6,7 +6,8 @@
  *   focus (indigo)      → the structure currently being explored
  * NativeWind needs complete class strings at build time, so every class lives in a lookup table.
  */
-import type { DeficitState, EvidenceLevel, Exercise, ExerciseCategory, Urgency } from '@/domain/schema';
+import { QUALITY_LABEL, qualitiesOf } from '@/data/mix';
+import type { DeficitState, EvidenceLevel, Exercise, ExerciseCategory, Quality, Urgency } from '@/domain/schema';
 import palette from './palette.json';
 
 export type Tone = 'pain' | 'stab' | 'mob' | 'focus' | 'caution' | 'emergency' | 'neutral';
@@ -78,9 +79,18 @@ export const categoryLabel: Record<ExerciseCategory, string> = {
   active_mobility: 'Mobility',
   stability: 'Strength',
 };
-/** What kind of work an exercise is, in one word: its category, or how it's done when that says more. */
-export const exerciseLabel = (e: Exercise): string =>
-  e.category === 'stability' && e.style ? { power: 'Power', conditioning: 'Conditioning' }[e.style] : categoryLabel[e.category];
+
+export const qualityTone: Record<Quality, Tone> = {
+  release: 'pain',
+  mobility: 'mob',
+  strength: 'stab',
+  stability: 'stab',
+  power: 'stab',
+  cardio: 'stab',
+};
+/** What an exercise trains: the main thing in one word, or all of it ("Strength + Mobility"). */
+export const exerciseLabel = (e: Exercise): string => QUALITY_LABEL[qualitiesOf(e)[0]!];
+export const trainsLabel = (e: Exercise): string => qualitiesOf(e).map((q) => QUALITY_LABEL[q]).join(' + ');
 
 export const urgencyTone: Record<Urgency, Tone> = { emergency: 'emergency', urgent: 'caution', soon: 'neutral' };
 export const urgencyLabel: Record<Urgency, string> = {

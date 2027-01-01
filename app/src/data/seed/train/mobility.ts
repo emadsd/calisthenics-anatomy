@@ -12,6 +12,7 @@ export const mobilityExercises: Exercise[] = [
   {
     id: 'ex_mob_wrist_flexion_rocks',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Back-of-Hand Wrist Rocks',
     summary: 'On hands and knees with the backs of the hands on the floor, rock gently over them — the flexion range that handstands and push-ups rarely train.',
     endRangeFocus: 'Wrist extensors and the back of the wrist, opening wrist flexion',
@@ -31,6 +32,7 @@ export const mobilityExercises: Exercise[] = [
   {
     id: 'ex_str_wrist_curl',
     category: 'stability',
+    trains: ['strength'],
     name: 'Wrist Curl',
     summary: 'Forearm on the table, palm up, curl a light weight up and lower it slowly — grip and the wrist’s palm side for hanging and handstands.',
     activationFocus: 'Wrist and finger flexors through the whole wrist range',
@@ -52,6 +54,7 @@ export const mobilityExercises: Exercise[] = [
   {
     id: 'ex_mob_cat_cow',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Cat–Cow',
     summary: 'On hands and knees, round the whole spine up, then let it sink and lift the chest — a gentle wave through every segment of the back.',
     endRangeFocus: 'Spinal flexion and extension, segment by segment, led by the upper back',
@@ -71,6 +74,7 @@ export const mobilityExercises: Exercise[] = [
   {
     id: 'ex_mob_open_book',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Open Book',
     summary: 'Lying on your side with the knees stacked, open the top arm across to the floor behind you — rotation for the upper back with the lower back locked.',
     endRangeFocus: 'Thoracic rotation and the front of the chest',
@@ -90,6 +94,7 @@ export const mobilityExercises: Exercise[] = [
   {
     id: 'ex_mob_thread_the_needle',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Thread the Needle',
     summary: 'On all fours, slide one arm under the body to the other side, then open it up to the ceiling — rotation for the upper back both ways.',
     endRangeFocus: 'Thoracic rotation, back of the shoulder and the shoulder blade muscles',
@@ -109,6 +114,7 @@ export const mobilityExercises: Exercise[] = [
   {
     id: 'ex_flex_bridge',
     category: 'active_mobility',
+    trains: ['mobility', 'strength'],
     name: 'Bridge (Back Bend)',
     summary: 'From the back, hands by the ears, push up onto straight arms with the chest pressing toward the wall behind you — shoulder and upper-back extension.',
     endRangeFocus: 'Shoulder flexion and thoracic extension, hip flexors at the front of the hips',
@@ -131,6 +137,7 @@ export const mobilityExercises: Exercise[] = [
   {
     id: 'ex_flex_figure_four',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Figure-4 Stretch',
     summary: 'On your back, one ankle crossed over the other knee, pull the bottom thigh toward you — the deep hip rotators and glute, the gentle way.',
     endRangeFocus: 'Hip external rotators and the glute of the crossed leg',
@@ -150,6 +157,7 @@ export const mobilityExercises: Exercise[] = [
   {
     id: 'ex_flex_pigeon',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Pigeon Stretch',
     summary: 'Front shin across the body, back leg long behind; fold forward over the front leg — deep external rotation for the 90/90 and the lotus.',
     endRangeFocus: 'Front hip external rotators and glute; the back leg’s hip flexor',
@@ -169,6 +177,7 @@ export const mobilityExercises: Exercise[] = [
   {
     id: 'ex_mob_90_90_lift_offs',
     category: 'active_mobility',
+    trains: ['mobility', 'strength'],
     name: '90/90 Lift-Offs',
     summary: 'Sitting in 90/90, lift the back shin off the floor and hold — active internal rotation strength right at the end of the range.',
     endRangeFocus: 'Back hip internal rotation, actively held',
@@ -190,6 +199,7 @@ export const mobilityExercises: Exercise[] = [
   {
     id: 'ex_flex_elephant_walk',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Elephant Walk',
     summary: 'In a standing fold with the hands on the floor, bend one knee while straightening the other — a hamstring stretch that moves, one side at a time.',
     endRangeFocus: 'Hamstrings and calf of the straightening leg',
@@ -209,6 +219,7 @@ export const mobilityExercises: Exercise[] = [
   {
     id: 'ex_flex_butterfly',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Butterfly Stretch',
     summary: 'Sitting tall with the soles together and the knees falling out, fold forward from the hips — the gentlest stretch for the inner thighs.',
     endRangeFocus: 'Adductors (inner thighs) and the groin',
@@ -228,6 +239,7 @@ export const mobilityExercises: Exercise[] = [
   {
     id: 'ex_flex_half_split',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Half Split',
     summary: 'Kneeling on the back knee, front leg straight with the toes up, hips back over the knee; fold with a flat back — the front leg’s hamstring for the split.',
     endRangeFocus: 'Front-leg hamstrings and calf with the pelvis square',
@@ -247,6 +259,7 @@ export const mobilityExercises: Exercise[] = [
   {
     id: 'ex_flex_doorway_pec',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Doorway Pec Stretch',
     summary: 'Forearm on a door frame, elbow at shoulder height, step through until the chest stretches — opens the front of the shoulder for overhead and back-bend positions.',
     endRangeFocus: 'Pectoralis major and minor, the front of the shoulder',
@@ -266,6 +279,7 @@ export const mobilityExercises: Exercise[] = [
   {
     id: 'ex_flex_wall_calf_stretch',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Wall Calf Stretch',
     summary: 'Hands on the wall, back leg straight with the heel down, lean in — then bend the back knee to reach the deeper calf muscle.',
     endRangeFocus: 'Calf (gastrocnemius with a straight knee, soleus with a bent knee) and the Achilles tendon',

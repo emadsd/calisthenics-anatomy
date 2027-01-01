@@ -13,6 +13,7 @@ export const lowerExercises: Exercise[] = [
   {
     id: 'ex_str_reverse_lunge',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Reverse Lunge',
     summary: 'Step back into a lunge and drive up through the front foot — kinder to the knees than a forward lunge, the gateway to single-leg work.',
     activationFocus: 'Front-leg quads and glutes, with the hip muscles keeping the knee in line',
@@ -32,6 +33,7 @@ export const lowerExercises: Exercise[] = [
   {
     id: 'ex_str_step_up',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Step-Up',
     summary: 'One foot on a box, stand up on it without pushing off the back foot — single-leg strength you can scale by the box height.',
     activationFocus: 'Quads and glutes of the leg on the box; hip abductors keeping the pelvis level',
@@ -51,6 +53,7 @@ export const lowerExercises: Exercise[] = [
   {
     id: 'ex_str_cossack_squat',
     category: 'stability',
+    trains: ['strength', 'mobility'],
     name: 'Cossack Squat',
     summary: 'A wide stance; sit deep into one leg while the other stays straight with the toes up — strength and inner-thigh length together.',
     activationFocus: 'Quads and glutes of the bent leg; adductors of the straight leg under stretch',
@@ -70,6 +73,7 @@ export const lowerExercises: Exercise[] = [
   {
     id: 'ex_str_bulgarian_split_squat',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Bulgarian Split Squat',
     summary: 'Rear foot on a bench, front foot forward, sink until the back knee nearly touches the floor — the strongest single-leg exercise without weights.',
     activationFocus: 'Front-leg quads and glutes; the rear hip flexor under stretch',
@@ -89,6 +93,7 @@ export const lowerExercises: Exercise[] = [
   {
     id: 'ex_str_shrimp_squat',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Shrimp Squat',
     summary: 'On one leg, the other foot held behind you; lower until the back knee touches the floor — a pistol alternative that’s friendly to stiff ankles.',
     activationFocus: 'Quads and glutes of the standing leg through a deep single-leg squat',
@@ -110,6 +115,7 @@ export const lowerExercises: Exercise[] = [
   {
     id: 'ex_str_glute_bridge',
     category: 'stability',
+    trains: ['strength'],
     name: 'Glute Bridge',
     summary: 'On the back, knees bent, drive the hips up until the body is a straight line from knees to shoulders.',
     activationFocus: 'Glutes extending the hips, hamstrings assisting; abs keeping the ribs down',
@@ -129,6 +135,7 @@ export const lowerExercises: Exercise[] = [
   {
     id: 'ex_str_hip_hinge',
     category: 'stability',
+    trains: ['strength'],
     name: 'Hip Hinge (Bodyweight Good Morning)',
     summary: 'Push the hips back with a flat back and soft knees, then stand up with the glutes — the movement behind every deadlift and pike.',
     activationFocus: 'Hamstrings and glutes lengthening and then extending the hip; back muscles holding the spine still',
@@ -148,6 +155,7 @@ export const lowerExercises: Exercise[] = [
   {
     id: 'ex_str_single_leg_rdl',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Single-Leg Romanian Deadlift',
     summary: 'On one leg, hinge forward while the other leg reaches back in line with the body — hamstrings, glutes and balance.',
     activationFocus: 'Standing-leg hamstrings and glutes, the hip muscles steadying the pelvis',
@@ -167,6 +175,7 @@ export const lowerExercises: Exercise[] = [
   {
     id: 'ex_str_hip_thrust',
     category: 'stability',
+    trains: ['strength'],
     name: 'Hip Thrust',
     summary: 'Upper back on a bench, feet on the floor, drive the hips up to a flat tabletop — the strongest glute exercise.',
     activationFocus: 'Glutes at full hip extension, hamstrings assisting',
@@ -187,6 +196,7 @@ export const lowerExercises: Exercise[] = [
   {
     id: 'ex_str_sliding_leg_curl',
     category: 'stability',
+    trains: ['strength'],
     name: 'Sliding Leg Curl',
     summary: 'Hips up, heels on towels on a smooth floor; slide the legs out and curl them back without dropping the hips — hamstrings in their running and pike role.',
     activationFocus: 'Hamstrings bending the knee and extending the hip at once, glutes holding the bridge',
@@ -208,6 +218,7 @@ export const lowerExercises: Exercise[] = [
   {
     id: 'ex_iso_horse_stance',
     category: 'stability',
+    trains: ['strength', 'mobility'],
     name: 'Horse Stance',
     summary: 'Feet wide, toes out, sit down until the thighs are nearly level and hold — quads, glutes and inner thighs together.',
     activationFocus: 'Quads and glutes holding the depth; adductors and glute med keeping the knees out over the toes',

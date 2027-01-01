@@ -5,6 +5,7 @@
 import type { StructureId, TrackKind, TrackLevelNo } from '../domain/schema';
 import { checkResult, driverVerdictsFor, walkCheck, type Answers, type CheckSubjectId } from './check';
 import { dataset } from './dataset';
+import { createMixer } from './mix';
 import { createRepository } from './repository';
 import { strengthPlanFor } from './strength';
 import { daysFor, kindPlanFor, trackPlanFor } from './train';
@@ -14,6 +15,10 @@ export type { AnatomyRepository, ChainNode, KineticChain, ReferralSource, Search
 export { validateDataset, type ValidationReport } from './validate';
 
 export const anatomy = createRepository(dataset);
+
+export { NO_MIX, PARTS, PART_LABEL, QUALITIES, QUALITY_LABEL, mixFromText, mixSize, mixTitle, qualitiesOf, type Found, type Mix, type PartId } from './mix';
+/** Exercises by what they train and where, several things at once — see src/data/mix.ts. */
+export const mixer = createMixer(anatomy);
 
 export { validateStrength, type StrengthPlan } from './strength';
 /** Strengthening drills for a muscle, or why it isn't a strength target and what to train instead. */

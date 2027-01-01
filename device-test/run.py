@@ -36,7 +36,7 @@ def check(ok, what):
 
 
 def adb(*args, timeout=60):
-    r = subprocess.run(["adb", *args], capture_output=True, text=True, timeout=timeout)
+    r = subprocess.run(["adb", *args], capture_output=True, text=True, errors="replace", timeout=timeout)  # the log can hold stray bytes
     return (r.stdout + r.stderr).strip()
 
 
@@ -554,16 +554,27 @@ def human():
     check(seen, f"the human demonstrates ({skin(box):.0%} of the picture is skin)")
 
 
+def screen():
+    """What is on the screen now, as a picture (the emulator can be without a display for a moment)."""
+    for _ in range(3):
+        try:
+            return d.screenshot().convert("RGB")
+        except Exception as e:
+            say(f"  (no picture yet: {e})")
+            time.sleep(3)
+    return d.screenshot().convert("RGB")
+
+
 def skin(box):
     """How much of a part of the screen has the colour of skin: the 3D figure is a human, the drawn one is grey."""
-    picture = d.screenshot().convert("RGB").crop(box).resize((200, 150))
+    picture = screen().crop(box).resize((200, 150))
     pixels = list(picture.getdata())
     return sum(r > 90 and r - b > 45 and r > g > b for r, g, b in pixels) / len(pixels)
 
 
 def light(box):
     """How light a part of the screen is at its lightest, 0–255."""
-    return max(max(p) for p in d.screenshot().convert("RGB").crop(box).resize((60, 20)).getdata())
+    return max(max(p) for p in screen().crop(box).resize((60, 20)).getdata())
 
 
 def clear_top():
@@ -599,7 +610,7 @@ def places():
     d.press("back")
     time.sleep(1)
     tap("Exercises")
-    check(sees("Strength · 112", 15) or sees("STRENGTH · 112", 5), "Exercises lists them all")
+    check(sees("Strength, 130 exercises", 15) and named("Release, 45 exercises"), "Exercises says how many there are of each")
     time.sleep(1)
     shot("exercises")
     check(skin((0, int(h * 0.35), w // 3, int(h * 0.85))) > 0.02, "each with its picture")
@@ -703,6 +714,83 @@ def one_exercise():
         time.sleep(1)
     check(tabs_shown() == 1, "Back, and back again, ends at the tabs")
     tap("Train")
+
+
+def mix():
+    """The finder: exercises that do two things at once, a routine of them, and two of the new ones in 3D."""
+    w, h = d.window_size()
+    tap("Exercises")
+    if sees("Clear search", 3):  # the last search is still there
+        tap("Clear search")
+    to_top()
+    tap("Mobility, 80 exercises")
+    tap("Strength, 32 exercises")
+    check(sees("32 exercises do both at once", 10), "mobility and strength: 32 exercises do both at once")
+    check(sees("Cossack Squat, strength + mobility, ", 10), "the best first, and each says that it trains both")
+    check(named("Release, 0 exercises") and not named("Release, 0 exercises").info["enabled"], "what would leave nothing is off")
+    time.sleep(1.5)
+    shot("finder-both")
+    check(skin((0, int(h * 0.55), w // 3, int(h * 0.88))) > 0.02, "with their pictures")
+    tap("Back")
+    check(sees("18 exercises do all of it at once", 10), "with the back too: 18")
+    tap("Make a routine of 6 ")
+    check(sees("Start Strength + Mobility · Back", 15) and named("Dumbbell Pullover, "), "a tap makes a routine of six of them")
+    time.sleep(1)
+    shot("finder-routine")
+    tap("Start Strength + Mobility · Back")
+    check(sees("Leave the session", 30) and sees("Prone Swimmers", 5), "it can be trained")
+    time.sleep(2)
+    shot("finder-session")
+    d.press("back")
+    check(sees("Leave the session?", 10), "Back asks")
+    answer("Leave") if d(textMatches="(?i)^leave$").exists else answer("Discard")
+    check(sees("Start Strength + Mobility · Back", 10), "and leads to the routine again")
+    d.press("back")
+    check(sees("18 exercises do all of it at once", 10), "then to what was chosen")
+    tap("Clear the choices")
+    tap("Stability, 65 exercises")
+    tap("Back")
+    check(sees("29 exercises do both at once", 10) and sees("Bird Dog, stability, ", 5), "stability and the back: 29, Bird Dog first")
+    shot("finder-stability-back")
+    for word, name, ready in (("get-up", "Turkish Get-Up", None), ("taps", "Handstand Shoulder Taps", "Advanced. First be able to do")):
+        tap("Search")
+        time.sleep(3)
+        shell(f"input text {word}")
+        check(sees(f"{name}, ", 20), f"{name} is there")
+        d.press("back")  # the keyboard
+        time.sleep(1)
+        tap(f"{name}, ")
+        if sees("Play the demonstration", 10):
+            tap("Play the demonstration")
+        check(sees("Pause the demonstration", 60), "it plays")
+        time.sleep(4)
+        for i in range(4):
+            time.sleep(2.2)
+            shot(f"{word}-{i + 1}")
+        check(skin((0, int(h * 0.08), w, int(h * 0.42))) > 0.02, "a human does it, in 3D")
+        if ready:
+            check(scroll_to(ready), "an advanced one says what to be able to do first")
+        else:
+            el = scroll_to(f"Choose routines for {name}")
+            check(el, "with a routine there, “Add to routine” asks which")
+            el.click()
+            check(sees("Strength + Mobility · Back", 5) and named("My Prehab"), "this one, or a list of your own")
+            tap("Strength + Mobility · Back")
+            check(sees("In my routine", 5), "a tick puts it in")
+            shot("finder-choose-routine")
+        d.press("back")
+        time.sleep(1)
+        tap("Clear search")
+    tap("Train")
+    el = scroll_to("Strength + Mobility · Back, 7 exercises")
+    check(el, "the routine is on Train, with seven now")
+    shot("finder-train")
+    el.click()
+    tap("Delete Strength + Mobility · Back")
+    check(question("Delete"), "deleting it asks")
+    answer("Delete")
+    check(until(lambda: tabs_shown() == 1, 10) and not named("Strength + Mobility · Back, "), "and it is gone")
+    to_top()
 
 
 def on_the_phone(until_text, most=30):
@@ -850,6 +938,7 @@ try:
     run(start)
     if run(places):
         run(one_exercise)
+    run(mix)
     run(hybrid)
     run(buzz)
     if run(sensor):

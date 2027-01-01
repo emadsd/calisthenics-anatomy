@@ -78,11 +78,12 @@ function kneeling(b: Body, side: Side): boolean {
   return thigh[1] < -0.45 && Math.abs(shin[1]) < 0.45 && dot(thigh, shin) < 0.55;
 }
 
-/** What an end rests on in a key pose, if anything. `named`: the demo says it does, so it may be farther off. */
-export function classify(b: Body, end: End, surfaces: readonly Surface[], named: boolean): Contact | undefined {
+/** What an end rests on in a key pose, if anything. `named`: the demo says it does, so it may be farther off. `onToes`: it
+ *  says that leg stands on its foot, so a knee held just off the floor (a bear crawl) isn't kneeling. */
+export function classify(b: Body, end: End, surfaces: readonly Surface[], named: boolean, onToes = false): Contact | undefined {
   let on = -1;
   const side = sideOf(end);
-  let best = named || (end.startsWith('shank') && kneeling(b, side)) ? 9 : isLong(end) ? 2.5 : 3.5;
+  let best = named || (end.startsWith('shank') && !onToes && kneeling(b, side)) ? 9 : isLong(end) ? 2.5 : 3.5;
   const joint = b.p[jointOf(end)];
   const centre = isFoot(end) ? add(joint, apply(b.R[end as 'footR'], [0, -4, 7])) : end.startsWith('hand') ? add(joint, apply(b.R[end as 'handR'], [0, -8, 0])) : scale(add(joint, rootOf(b, end)), 0.5);
   surfaces.forEach((s, i) => {

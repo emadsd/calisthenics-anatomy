@@ -206,6 +206,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_mob_quadruped_tspine_rotation',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Quadruped T-Spine Rotation',
     summary: 'Lumbar-locked thoracic rotation with an end-range lift.',
     endRangeFocus: 'Thoracic rotation and extension with the lower back locked',
@@ -230,6 +231,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_mob_wall_facing_liftoff',
     category: 'active_mobility',
+    trains: ['mobility', 'strength'],
     name: 'Wall-Facing Overhead Lift-Offs',
     summary: 'Active end-range shoulder flexion in the handstand line without arching.',
     endRangeFocus: 'Active end-range shoulder flexion (handstand line) with ribs down',
@@ -253,6 +255,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_mob_wall_slide_liftoff',
     category: 'active_mobility',
+    trains: ['mobility', 'stability'],
     name: 'Foam Roller Wall Slide + Lift-Off',
     summary: 'Protracted wall slide into a “Y” with an end-range lift-off.',
     endRangeFocus: 'Scapular upward rotation and posterior tilt at end range',
@@ -282,6 +285,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_mob_wrist_extension_rocks',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Wrist Extension Rocks + Finger Lift-Offs',
     summary: 'Loaded wrist extension with grip and lift-off contractions at end range.',
     endRangeFocus: 'Loaded wrist extension (≥90°) for handstand and planche',
@@ -316,6 +320,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_sidelying_er',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Side-Lying External Rotation',
     summary: 'Posterior cuff strength through full range with the elbow fixed.',
     activationFocus: 'Infraspinatus & teres minor through full external-rotation range',
@@ -343,6 +348,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_full_can_scaption',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Full-Can Scaption Raise',
     summary: 'Thumb-up raise in the scapular plane — cuff-friendly supraspinatus loading.',
     activationFocus: 'Supraspinatus loading in the scapular plane with the thumb up',
@@ -373,6 +379,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_pushup_plus',
     category: 'stability',
+    trains: ['stability', 'strength'],
     name: 'Push-Up Plus',
     summary: 'Scapular push-up into full protraction — the serratus staple.',
     activationFocus: 'Serratus anterior — full protraction under load',
@@ -403,6 +410,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_prone_y_raise',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Prone Y-Raise',
     summary: 'Lower-trapezius lift in the overhead “Y” with thumbs up.',
     activationFocus: 'Lower trapezius — upward rotation and posterior tilt overhead',
@@ -423,6 +431,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_wall_hs_shrugs',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Chest-to-Wall Handstand Shrugs',
     summary: 'Elevation and upward rotation under full bodyweight — handstand-specific.',
     activationFocus: 'Scapular elevation + upward rotation under bodyweight',
@@ -453,6 +462,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_planche_lean',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Protracted Planche Lean Hold',
     summary: 'Maximal protraction + depression with forward lean — planche-specific straight-arm loading.',
     activationFocus: 'Serratus, anterior deltoid and biceps under straight-arm lean',

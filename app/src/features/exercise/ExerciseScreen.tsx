@@ -5,12 +5,12 @@
 import { useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AddToRoutineButton } from '@/components/exercise/AddToRoutineButton';
+import { AddToRoutine } from '@/components/exercise/AddToRoutine';
 import { ExerciseDemo } from '@/components/exercise/ExerciseDemo';
 import { ExerciseGuide } from '@/components/exercise/ExerciseGuide';
 import { BackBar, PageTitle } from '@/components/ui/PageHeader';
 import { Badge, Chip, EmptyState, Icon, SectionLabel } from '@/components/ui/primitives';
-import { anatomy } from '@/data';
+import { QUALITY_LABEL, anatomy, qualitiesOf } from '@/data';
 import type { Exercise, ExerciseId } from '@/domain/schema';
 import { buildSession, formatMinutes, sessionSeconds } from '@/features/session/buildSession';
 import { TrackLinks } from '@/features/train/trainUi';
@@ -18,7 +18,7 @@ import { cx } from '@/lib/cx';
 import { formatDosage, formatTechnique } from '@/lib/format';
 import { openStructure, startSession } from '@/lib/navigation';
 import { useUserStore } from '@/store/useUserStore';
-import { categoryTone, exerciseLabel, palette, toneClass } from '@/theme/semantic';
+import { categoryTone, palette, qualityTone, toneClass } from '@/theme/semantic';
 import { entryIn, oneExerciseSession } from './context';
 
 export default function ExerciseScreen() {
@@ -55,8 +55,10 @@ function Body({ exercise, from }: { exercise: Exercise; from: string | undefined
       <ExerciseDemo exerciseId={exercise.id} tone={tone === 'pain' || tone === 'mob' ? tone : 'stab'} aspect={1.3} controls="full" title={exercise.name} />
 
       <View className="gap-2">
-        <View className="flex-row gap-1.5">
-          <Badge label={exerciseLabel(exercise)} tone={tone} />
+        <View className="flex-row flex-wrap gap-1.5">
+          {qualitiesOf(exercise).map((q) => (
+            <Badge key={q} label={QUALITY_LABEL[q]} tone={qualityTone[q]} />
+          ))}
           {technique ? <Badge label={formatTechnique[technique]} /> : null}
         </View>
         <PageTitle>{exercise.name}</PageTitle>
@@ -65,7 +67,7 @@ function Body({ exercise, from }: { exercise: Exercise; from: string | undefined
         <Text className="text-[15px] leading-6 text-fg-muted">{exercise.summary}</Text>
       </View>
 
-      <View className="flex-row gap-2">
+      <AddToRoutine exercise={exercise} dosage={plan?.dosage} source={plan?.skillId ? { skillId: plan.skillId } : undefined}>
         <Pressable
           onPress={() => startSession(oneExerciseSession(exercise.id, plan ? from : undefined))}
           accessibilityRole="button"
@@ -75,8 +77,7 @@ function Body({ exercise, from }: { exercise: Exercise; from: string | undefined
           <Icon name="play" size={17} color={palette.ink['950']} />
           <Text className="text-base font-bold text-ink-950">Start · {minutes}</Text>
         </Pressable>
-        <AddToRoutineButton exercise={exercise} dosage={plan?.dosage} source={plan?.skillId ? { skillId: plan.skillId } : undefined} className="flex-1" />
-      </View>
+      </AddToRoutine>
 
       <ExerciseGuide exercise={exercise} dosage={dosage} />
 

@@ -51,6 +51,7 @@ npm pkg set scripts.validate:data="tsx scripts/validate-data.ts"
 npm pkg set scripts.build:scene="tsx scripts/build-anatomy-scene.ts"
 npm pkg set scripts.check:3d="tsx scripts/check-3d.ts"
 npm pkg set scripts.check:demos="tsx scripts/check-demos.ts"
+npm pkg set scripts.check:mix="tsx scripts/check-mix.ts"
 npm pkg set scripts.check:session="tsx scripts/check-session.ts"
 npm pkg set scripts.check:progress="tsx scripts/check-progress.ts"
 npm pkg set scripts.check:watch="tsx scripts/check-watch.ts"
@@ -64,6 +65,7 @@ npm run typecheck
 npm run validate:data
 npm run check:3d
 npm run check:demos
+npm run check:mix
 npm run check:session
 npm run check:progress
 npm run check:watch

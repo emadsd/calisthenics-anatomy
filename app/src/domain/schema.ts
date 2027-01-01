@@ -361,6 +361,9 @@ interface ExerciseBase {
   summary: string;
   targets: { structureIds: StructureId[]; triggerPointIds?: TriggerPointId[] };
   equipment: EquipmentUse[];
+  /** What to be able to do before trying it. Only on advanced exercises: lists say so, and a routine put together by
+   *  the app leaves them out while there are others (src/data/mix.ts). */
+  prerequisite?: string;
   setup: string;
   steps: ExerciseStep[];
   breathing?: string;
@@ -375,18 +378,34 @@ export interface ReleaseExercise extends ExerciseBase {
   pressure: Range;
   dosage: ReleaseDosage;
 }
+/**
+ * What an exercise trains. Many train more than one thing at once — that is what the Exercises tab looks for when
+ * several are chosen (src/data/mix.ts).
+ *   strength   works against a load, the body's own weight included, that ends a set within a minute or so
+ *   mobility   takes a joint to the end of its range, or makes you strong there
+ *   stability  keeps the body or a joint steady: on one leg or the hands, against a turn or a sag, a shoulder blade in place
+ *   power      as fast as possible
+ *   cardio     gets you out of breath
+ *   release    pressure on a sore spot: release exercises do only this
+ */
+export type Quality = 'strength' | 'mobility' | 'stability' | 'power' | 'cardio' | 'release';
+/** What mobility and strength work can train, the main thing first. */
+export type Trains = readonly Exclude<Quality, 'release'>[];
+
 export interface ActiveMobilityExercise extends ExerciseBase {
   category: 'active_mobility';
+  trains: Trains;
   endRangeFocus: string;
   dosage: RepsDosage | HoldDosage;
 }
 export interface StabilityExercise extends ExerciseBase {
   category: 'stability';
+  /** With power or cardio it is never offered as a drill to rebuild a weak or sore muscle (strengthPlanFor). */
+  trains: Trains;
+  /** False: not offered as such a drill either — many joints, or a skill, at once. It is still listed under its muscles. */
+  drill?: false;
   activationFocus: string;
   dosage: RepsDosage | HoldDosage;
-  /** Done fast: jumps and explosive pulls, or work that keeps the heart rate up. Never offered as a drill to rebuild
-   *  a weak or sore muscle (strengthPlanFor). */
-  style?: 'power' | 'conditioning';
   /** Done with dumbbells: a session asks how heavy — each one of the pair, or the only one. */
   weight?: 'each' | 'one';
 }

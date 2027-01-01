@@ -16,6 +16,7 @@ train with; milestone 4 makes the anatomy look real and every muscle trainable:
 5. **Guided session player**, set by set, for any routine, skill or muscle (`src/features/session/**`, §7)
 6. **Strengthen** on every muscle page: its best drills, or why it isn't a strength target (§7.1)
 7. **Four tabs and a page for each thing** (1.3): Train · Exercises · Body · Progress (§3)
+8. **Exercises found by what they combine** (1.5): mobility and strength, stability and the back (§4.1)
 
 ---
 
@@ -46,6 +47,7 @@ calisthenics-anatomy/
 │  ├─ build-anatomy-scene.ts  generates src/anatomy3d/generated/scene.ts (npm run build:scene)
 │  ├─ check-3d.ts             pack round-trip, picking, heat coverage, timings (npm run check:3d)
 │  ├─ check-demos.ts          every demo on the drawn body, over its whole loop, and its pictures (npm run check:demos)
+│  ├─ check-mix.ts            the Exercises tab's finder: combinations, counts, routines, typed ones (npm run check:mix)
 │  ├─ check-session.ts        every drill, skill routine, Strengthen card and Train level expands into a sane
 │  │                          session, and continues from any step; check rules; saved-data migration
 │  │                          (npm run check:session)
@@ -116,7 +118,8 @@ calisthenics-anatomy/
    │  │                       44 bone matrices from a pose) · skin.ts (where a named place is on the skin, now)
    │  └─ gl/                  renderer.ts (WebGL 1: skinned human, primitives, floor, glow) · driver.ts (clock)
    ├─ data/
-   │  ├─ index.ts · dataset.ts (CONTENT_VERSION 0.9.0, mergePacks) · repository.ts · validate.ts · strength.ts
+   │  ├─ index.ts · dataset.ts (CONTENT_VERSION 0.10.0, mergePacks) · repository.ts · validate.ts · strength.ts
+   │  ├─ mix.ts               exercises by what they train and where, several things at once (pure, §4.1)
    │  ├─ train.ts             Train tab: a track level's exercises, a kind's ~40-minute combined session, the Hybrid day
    │  │                       that is next, retest date (pure)
    │  ├─ check.ts             guided check: question walk, scoring with reasons, driver verdicts, plan (pure)
@@ -131,15 +134,15 @@ calisthenics-anatomy/
    │     ├─ checks/           guided check: 10 movement questions, 4 non-muscle sources, 11 self-tests
    │     ├─ train/            Train tab: tracks.ts (22 tracks, 3 levels, 3–5 drills each) · hybridTracks.ts (the four Hybrid
    │     │                    days); exercises.ts · upper.ts · lower.ts · mobility.ts · shoulder.ts · hybrid.ts (114
-   │     │                    drills); 13 level tests
+   │     │                    drills); 13 level tests · combined.ts (27 exercises that train several things at once)
    │     ├─ sports/           anconeus, plantaris, intercostals, serratus posterior sup./inf., splenius cervicis,
    │     │                    thumb extensors (APL & EPB), subclavius, palmaris longus
    │     └─ demos/            one DemoSpec per drill, by body area (train.ts, trainMore.ts, trainShoulder.ts, hybrid.ts: the
-   │                          Train drills); checks.ts: one per movement question and self-test
+   │                          Train drills; combined.ts); checks.ts: one per movement question and self-test
    ├─ features/
    │  ├─ train/               TrainScreen (continue, programs, routines, skills) · ProgramScreen (a kind's tracks)
    │  │                       · TrackScreen (level test, levels) · trainUi (level dots, rows, pictures of each kind)
-   │  ├─ library/             LibraryScreen (all exercises by kind and body part; the search)
+   │  ├─ library/             LibraryScreen (the finder, §4.1, and the search)
    │  ├─ exercise/            ExerciseScreen · context (pure: an exercise as part of a plan)
    │  ├─ skills/ · routines/  SkillScreen · RoutineScreen
    │  ├─ about/               AboutScreen
@@ -161,7 +164,7 @@ calisthenics-anatomy/
    │  │                       threeScene (three.js meshes/materials) · ViewerControls (x-ray, presets)
    │  ├─ exercise/            ExerciseDemo (the player: one animation at a time, drag to turn, view presets, freeze
    │  │                       on a step, ½×, full screen) · DemoSurface (its 3D view) · DemoPicture · pictures.ts ⚙
-   │  │                       · ExerciseRow · ExerciseGuide · AddToRoutineButton · AssessmentCard
+   │  │                       · ExerciseRow · ExerciseGuide · AddToRoutine (which routine, when there are several) · AssessmentCard
    │  ├─ charts/              TimeChart (react-native-svg: lines, dots, read-out, tap and slide), Sparkline, Legend
    │  │                       · scale (pure: ticks, scales, paths)
    │  ├─ safety/ · ui/        SafetyCard · primitives, PageHeader (a tab's title, a page's back bar and title)
@@ -239,7 +242,7 @@ flowchart TD
 | Route | Params | Notes |
 |---|---|---|
 | `/` | — | Train: a session to continue, today's session of each kind, routines, skills |
-| `/exercises` | — | every exercise by kind and body part; the search (exercises, muscles, pain areas, tracks, skills) |
+| `/exercises` | — | exercises by what they train and where, several choices at once; the search (exercises, muscles, pain areas, tracks, skills) |
 | `/body` | `zone?` · `structure?` · `trp?` · `at?` | the 3D body; `zone` opens Mode A on that zone, `structure` opens Mode B. In-app links add a fresh `at`, so repeating a link re-selects |
 | `/progress` | `at?` | graphs and history; a fresh `at` (from a finished session) opens the graphs |
 | `/program/[kind]` | `flexibility` · `isometric` · `strength` | that kind's tracks and today's session |
@@ -311,8 +314,12 @@ Key decisions (unchanged from milestone 1 unless marked **new**):
   stations — follows what hybrid-training coaches say about their own training in public; no coach's plan, name or
   footage is used.
 - **New — how a dose is done:** `HoldDosage.moving` is timed work instead of a hold (30 s of burpees). On a strength
-  exercise, `weight` (`each` of a pair, or `one`) makes sessions ask for the dumbbell, and `style` (`power` ·
-  `conditioning`) marks what is done fast: it has its own label and is never offered as a rebuilding drill (§7.1).
+  exercise, `weight` (`each` of a pair, or `one`) makes sessions ask for the dumbbell.
+- **New — what an exercise trains:** `category` is what a session does with it (release → mobility → strength);
+  `trains` is everything it is good for, the main thing first: `strength` · `mobility` · `stability` · `power` ·
+  `cardio` (release exercises do only that). Power and cardio, and exercises marked `drill: false` (whole-body moves
+  like the get-up), are never offered as a drill to rebuild one weak or sore muscle (§7.1). `prerequisite` says what to
+  be able to do before an advanced one.
 - **Mode A ranking:** `score = 100·[any essential] + Σ(essential 10 | spillover 4) × (common 1 | occasional 0.6) + 1·[full coverage]`.
 - **New — 3D geometry is anchors, authored for the body's right side.** A `SurfaceAnchor` is
   `{ seg, s, deg, depth? }`: segment of the mannequin, position along it (0 → 1), angle around it (0 front ·
@@ -325,6 +332,25 @@ Key decisions (unchanged from milestone 1 unless marked **new**):
   `stackOrder` decides who lies on top within a layer (trapezius over rhomboids, gastrocnemius over soleus).
 - **New — zones are volumes** (spheres/capsules on the surface). They drive the heat map and the tap → zone lookup.
   Taps on the left side are mirrored, so every zone is authored once.
+
+### 4.1 Finding an exercise by what it combines (`data/mix.ts`)
+
+- **A choice is a `Mix`:** any number of qualities (`trains`) and parts of the body. One exercise has to have **all** of
+  it: this is a search for a movement that does both, not for a list with some of each.
+- **Parts are how people train, not the atlas's regions** (`partsOf`): back, core, shoulders, chest, arms, hips, legs,
+  calves, forearms, neck — from the exercise's target muscles, the first one's part first. A few muscles count where
+  they are trained: the lats and teres major are the back (and the shoulders, for range), the upper trapezius the
+  shoulders in a press and the neck under a ball, the quadratus lumborum back and core.
+- **Best first** (`find`): how far down its own list each chosen thing is, plus what else it trains. An exercise that
+  is mainly for the back beats one where the back only helps.
+- **`counts`** is what each button would leave; the screen dims a zero, so a selection never ends in an empty list.
+- **`routine`** picks up to six: the best match, minus what is already in — each exercise costs two more for every one
+  picked before it that also works the same other part — with exercises that only appear at a track's third level
+  costing three more, and those with a `prerequisite` last of all. `makeRoutine` (store) saves it under the title of
+  the choice; the same six again are the same routine, others under that title get a number. Such routines never become
+  the list that *Add to routine* fills by itself (`activeRoutineId`, “My Prehab”).
+- **Typed** (`mixFromText`): a search made only of these words (“stability with back”, “mob str”) is a `Mix` too. With two or
+  more things named its answer comes first, otherwise after what has the word in its name.
 
 ---
 
@@ -458,7 +484,8 @@ imported before three.
   `balance` alone (the hands in an explosive push-up). Nothing rests on anything at such a key; what takes off lets go
   within its first 2.5 cm instead of halfway.
 - **Changing support:** `pin` on a key says what stays in place on the way into it (a burpee: the hands while the feet
-  jump back, the toes for the push-up, the feet for the jump). Every move starts from where the one before left the
+  jump back, the toes for the push-up, the feet for the jump). `off` names hands or feet that are in the air at a key
+  although close to the floor: the ones that step in a crawl or a walk-out. Every move starts from where the one before left the
   body. If what is pinned rests on the floor at both ends of the move it also carries the body, so a foot that swings
   past gives way instead of lifting everything (`Moment.pin.bears`), and a hand or foot that hardly moves between two keys is held on its spot
   for that move (`Clip.stays`) — what `Clip.spots` does for demos that rest on the same things all along.
@@ -556,7 +583,7 @@ imported before three.
 that shows it best (`stillTime`: the key farthest from the first, or the spec's `still`): once in the player's framing,
 once closer for the rows. It writes `assets/demos/{still,thumb}/*.webp`, `src/components/exercise/pictures.ts` (the
 `require`s) and `assets/demos/keys.json`, a short key of what each picture shows — pose, camera, props, glow. When a demo
-changes, `check:demos` finds that the key no longer fits and names the pictures to draw again. All 231 take about two
+changes, `check:demos` finds that the key no longer fits and names the pictures to draw again. All 284 take about two
 minutes and 3.2 MB.
 
 ## 7. Guided session player
@@ -574,10 +601,10 @@ minutes and 3.2 MB.
   What a plan says about an exercise ("Easy: a brisk march is enough to get warm.") stands under its dose in the player
   too. Plans without blocks are built exactly as before.
 - **Weights** (`weights.ts`, pure): an exercise with `weight` shows *Each dumbbell − 12 kg +*, stepping through the
-  weights dumbbells come in (held down, − and + go on by themselves, as do those of the reps). The choice is kept per exercise (`weights` in the store), so the next set and the next
-  session start from it, and every logged set carries it (`LoggedSet.kg`). Under the reps stands what was done the
-  last time; when all of it reached the top of the target with one weight, the next dumbbell up is suggested
-  (`readyFor`) — never set by itself.
+  weights dumbbells come in (held down, − and + go on by themselves, as do those of the reps). The choice is kept per
+  exercise (`weights` in the store), so the next set and the next session start from it, and every logged set carries
+  it (`LoggedSet.kg`). Under the reps stands what was done the last time; when all of it reached the top of the target
+  with one weight, the next dumbbell up is suggested (`readyFor`) — never set by itself.
 - `SessionScreen` shows the demo (mirrored for left-side sets) in **one** `ExerciseDemo` for the whole session: it
   switches exercise and side in place (working position, own camera, autoplay as on mount), so the 3D view and its
   GL context live from the first step to the last instead of being rebuilt at every exercise and side switch. It
@@ -638,8 +665,9 @@ minutes and 3.2 MB.
 ### 7.1 Strengthen
 
 - `strengthPlan(muscle)` (`src/data/strength.ts`): the muscle's stability drills, those that list it as their
-  main target first and those that need dumbbells last, at most three — without jumps, explosive pulls and conditioning,
-  since this is also what the guided check rebuilds a sore muscle with; for the 14 muscles that aren't a strength target (jaw, scalp, pec minor, TFL,
+  main target first and those that need dumbbells last, at most three — without jumps, explosive pulls and conditioning
+  and without the whole-body moves marked `drill: false` (windmill, pistol, get-up…), since this is also what the guided
+  check rebuilds a sore muscle with; balance and range work that doesn't load the muscle comes after what does; for the 14 muscles that aren't a strength target (jaw, scalp, pec minor, TFL,
   suboccipitals, posterior serratus…) a note from `seed/strength/notes.ts` and the drills to do instead.
   `validate:data` requires a drill or a note for every muscle.
 - It is the muscle page's *Strengthen* tab: **Start** opens `/session/st_<muscleId>`, each drill its own page, then the
@@ -812,12 +840,13 @@ tap a driver for "Possible cause n of N" · mechanism · evidence · self-test �
 |---|---|
 | GitHub Actions (`.github/workflows/ci.yml` in the repo) | on every push to `app/`: builds the app from the kit with `setup.sh` (the same steps as the EAS build) and runs every check below |
 | Crash reporting | `expo-observe`: release builds send uncaught JS errors and native crashes to Expo Observe on their own; `src/lib/report.ts` adds handled ones (the root error screen, a 3D view that couldn't start). Off in Expo Go and the web preview |
-| Build numbers | EAS gives every build the next number (`appVersionSource: remote` + `autoIncrement` in `eas.json`). Crash reports carry it (`appBuildNumber`), and `src/lib/appInfo.ts` shows it on the About page and on the error screen: crash → build number → the build on expo.dev → its commit. The version (1.4.0) is set in the repo's `app/app.json` |
+| Build numbers | EAS gives every build the next number (`appVersionSource: remote` + `autoIncrement` in `eas.json`). Crash reports carry it (`appBuildNumber`), and `src/lib/appInfo.ts` shows it on the About page and on the error screen: crash → build number → the build on expo.dev → its commit. The version (1.5.0) is set in the repo's `app/app.json` |
 | `npm run typecheck` | strict TypeScript, `noUncheckedIndexedAccess`: the app, then the scripts and tools (Node types) |
 | `npm run validate:data` | IDs, references, TrP/zone/skill/routine/Train-track rules (as before) **+** every anchor is on a real segment and in range, every structure has a model, every zone has volumes, every structure meshes, every trigger-point X lands on its own muscle, the shipped scene and any imported atlas are not stale, every muscle has a strengthening drill or note, and the check's movement questions and conditions reference real zones, structures, flags and tests (weights −3…3) |
 | `npm run build:scene` | regenerates `src/anatomy3d/generated/scene.ts` (run after editing any 3D data) |
 | `npm run check:3d` | pack round-trip (≤ 0.006 cm, identical triangles), picking smoke test, every zone heats the body, timings |
 | `npm run check:demos` | every drill, self-test and movement question has a demo and up-to-date pictures; the drawn body over the whole loop of each: floor, props, planted parts and their fingers, hands and trunk, joint ranges, speed and jolts; cues ≤ 52 chars, arrows and ghosts on real keys (§6) |
+| `npm run check:mix` | the finder: everything found has all that was chosen (462 selections), the pairs people would ask for have a real choice, each button's number is what a tap gives, the best match first, made routines are varied and leave advanced exercises for last, typed combinations (§4.1) |
 | `npm run check:session` | every drill alone, every skill routine, every muscle's Strengthen session, every Train level (plus each kind's combined session) and every exercise alone from every plan it is in: right step count per side/set/spot, rests only between work, sane timers and length; each left at every step and continued; supersets and circuits step by step, whose turn it is among the Hybrid days, when to go heavier; edited routines, expired and malformed saves; check rules; v1 → v3 migration |
 | `npm run check:progress` | history: own keys, order, limits, the fullest history under 1.35 MB; graphs: calendar days and ranges in six time zones over two years, best / total / sides, weights with their reps, skipped, release and timed-work sets left out, pain, levels; axes: at most five clean ticks from zero; every session source has a name; v3 → v5 migration |
 | `npm run check:watch` | every heart-rate message (contact, one or two bytes, cut short); curves over 1–400 minutes, also in two parts; in every session the app can build, hands free: every set announced once and in order, its *Done* button up while it runs, a buzz whenever a timer ends, one buzz in short rests and two in long ones; the sensor connection through some thirty situations on a clock of its own |
@@ -841,10 +870,12 @@ yet). What was checked:
    (tap on the abdomen in Explore → rectus abdominis selected). three.js itself could not be executed offline —
    `threeScene.ts` is a thin layer (meshes, materials, camera) but test it first on device.
 5. **Icons:** all Ionicons names checked against the real glyph set.
-6. **Demos & sessions:** `check:demos` (211 exercises + 46 tests, the drawn body over every loop) and `check:session`
-   (588 sessions) pass; every demo's key poses were reviewed as contact sheets, and the moments the measurements pointed
-   at, frame by frame. `check:demos` was itself tested by putting the old sideways palms back: it fails. A phone-size
-   browser test (harness not shipped) opens every kind of page, searches, plays an exercise (it animates; a tap pauses
+6. **Demos & sessions:** `check:demos` (238 exercises + 46 tests, the drawn body over every loop) and `check:session`
+   (642 sessions) pass; every demo's key poses were reviewed as contact sheets, and the moments the measurements pointed
+   at, frame by frame. `check:demos` was itself tested by putting the old sideways palms back: it fails. The finder has a
+   browser test of its own: the numbers on its buttons and its lists against `mix.ts`, the routines it makes (the same one
+   again, a changed one, several at once), typed combinations, and the page of each of the 27 exercises made for it, whose
+   figure has to move. A phone-size browser test (harness not shipped) opens every kind of page, searches, plays an exercise (it animates; a tap pauses
    it), runs a whole guided session (countdown, pause, Done, rests, mirrored left side, completion; its demo turns with
    a drag and shows no view buttons) and starts a saved routine and one exercise on its own. On the check's side raise
    it drags the figure sideways (it turns, keeps playing, *Reset* appears), picks *Back*, freezes step 2 (paused, still)

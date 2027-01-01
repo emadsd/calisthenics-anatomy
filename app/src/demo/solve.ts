@@ -382,6 +382,10 @@ function solvePropShapes(ctx: Ctx, spec: PropSpec, index: number): SolvedProp {
       const b = jointPoint(ctx.body, 'palmL');
       const mid = scale(add(a, b), 0.5);
       const across = normalize(sub(b, a));
+      if (spec.swing) {
+        const back = normalize(sub(scale(add(ctx.body.p.ghR, ctx.body.p.ghL), 0.5), mid));
+        return mk(heavyDumbbell(madd(mid, back, -(HEAVY.grip + HEAVY.head) / 2), back, across), false);
+      }
       if (!spec.upright) return mk(heavyDumbbell(mid, across, col(ctx.body.R.thorax, 1)), false);
       // Hanging from its top head, which lies in the palms.
       const up = normalize(add(col(ctx.body.R.thorax, 1), [0, 1, 0]));
@@ -808,6 +812,7 @@ export function prepareClip(spec: DemoSpec): Clip {
       // In the air: on nothing.
       if ((k.flat.air ?? 0) > 1) return;
       const body = i ? solveFrame({ ...clip, spots: {} }, k.flat, k.extras, { ...NOWHERE, ...pinOf(i) }).body : start.body;
+      const off = expandParts(spec.keys[i]?.off);
       for (const end of ENDS) {
         const side = sideOf(end);
         if (free.has(limbOf(end)) || (isArm(end) && (k.flat.lift ?? 0) > 1)) continue;
@@ -818,8 +823,9 @@ export function prepareClip(spec: DemoSpec): Clip {
           continue;
         }
         const also = end.startsWith('foot') ? `toes${side}` : end.startsWith('shank') ? `knee${side}` : end;
+        if (off.has(end) || off.has(also)) continue;
         const isNamed = named.has(end) || named.has(also) || (locked.has(limbOf(end)) && !end.startsWith('shank'));
-        const c = classify(body, end, clip.surfaces, isNamed);
+        const c = classify(body, end, clip.surfaces, isNamed, !isNamed && (named.has(`foot${side}`) || named.has(`toes${side}`)));
         if (c) k.contacts[end] = c;
       }
       // A forearm beside a wall while its hand stands on the floor isn't leaning on the wall.

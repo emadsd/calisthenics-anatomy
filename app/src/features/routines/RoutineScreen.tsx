@@ -109,6 +109,7 @@ function Body({ routine }: { routine: Routine }) {
                   key={item.exerciseId}
                   exercise={exercise}
                   dosage={item.dosage}
+                  kind
                   from={routine.id}
                   trailing={<RemoveButton label={`Remove ${exercise.name}`} onPress={() => removeFromRoutine(routine.id, item.exerciseId)} />}
                 />

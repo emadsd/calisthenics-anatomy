@@ -15,7 +15,7 @@ const SIDE_ABS_FOCUS = { at: sp('abdomen', 0.4, 60), len: 12, wid: 7 };
 // ─── Standing, squatting, jumping ───────────────────────────────────────────────────────
 
 /** Feet flat, `deep` 0 … 1 into a squat with the trunk leaning `lean`° at the bottom; `wide` turns the knees out. */
-const squatTo = (deep: number, lean = 24, wide = 14, ...o: Pose[]): Pose => {
+export const squatTo = (deep: number, lean = 24, wide = 14, ...o: Pose[]): Pose => {
   const pitch = lean * deep;
   const flex = 4 + 112 * deep;
   const kn = 6 + 118 * deep;
@@ -38,9 +38,9 @@ const PAIR: PropSpec[] = [
 /** Hanging at the sides, palms in. */
 const AT_SIDES = arms({ flex: 2, abd: 10, el: 6, pron: 90, grip: 0.95 });
 /** At the shoulders, palms in, the back head of each dumbbell over the shoulder. */
-const AT_SHOULDERS = arms({ flex: 16, abd: 3, rot: 18, el: 149, pron: 74, ext: -8, grip: 0.95 });
+export const AT_SHOULDERS = arms({ flex: 16, abd: 3, rot: 18, el: 149, pron: 74, ext: -8, grip: 0.95 });
 /** Halfway up: hands by the forehead over the elbows, palms in, or forward. */
-const HALF_UP = arms({ flex: 84, abd: 40, rot: -12, el: 124, pron: 58, ext: 24, dev: -8, grip: 0.95 });
+export const HALF_UP = arms({ flex: 84, abd: 40, rot: -12, el: 124, pron: 58, ext: 24, dev: -8, grip: 0.95 });
 const HALF_PRESS = arms({ flex: 84, abd: 47, rot: 8, el: 125, pron: 130, ext: -20, dev: -12, grip: 0.95, elev: 2 });
 /** At the shoulders, palms forward, elbows under the hands. */
 const PRESS_START = arms({ flex: 18.6, abd: 28, rot: 48, el: 142, pron: 124, grip: 0.95 });

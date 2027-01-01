@@ -1,8 +1,10 @@
 /** Train pack: the Hybrid days and the graded tracks for flexibility, isometric holds and strength (the Train
- *  tab) — their new exercises and the self-tests that place a trainee at level 1–3. */
+ *  tab) — their new exercises and the self-tests that place a trainee at level 1–3 — and the exercises that train
+ *  several things at once, found in the Exercises tab. */
 import type { ContentPack } from '../shoulder';
 import type { Equipment } from '../../../domain/schema';
 import { assessments } from './assessments';
+import { combinedExercises } from './combined';
 import { exercises } from './exercises';
 import { hybridExercises } from './hybrid';
 import { hybridTracks } from './hybridTracks';
@@ -25,7 +27,7 @@ export const trainPack: ContentPack = {
   triggerPoints: [],
   painZones: [],
   kineticLinks: [],
-  exercises: [...exercises, ...upperExercises, ...lowerExercises, ...mobilityExercises, ...shoulderMobilityExercises, ...hybridExercises],
+  exercises: [...exercises, ...upperExercises, ...lowerExercises, ...mobilityExercises, ...shoulderMobilityExercises, ...hybridExercises, ...combinedExercises],
   skills: [],
   equipment,
   assessments,

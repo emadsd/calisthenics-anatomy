@@ -98,6 +98,7 @@ interface UserState {
   favorites: StructureId[];
   recent: StructureId[];
   routines: Routine[];
+  /** The user's own list: where "Add to routine" puts things when it isn't told where. */
   activeRoutineId: string | null;
   /** Finished sessions, newest first (how many: src/store/history.ts). */
   sessions: SessionLog[];
@@ -115,9 +116,12 @@ interface UserState {
   setHasHydrated: () => void;
   toggleFavorite: (id: StructureId) => void;
   markViewed: (id: StructureId) => void;
-  createRoutine: (name: string) => string;
-  /** Adds to the active routine, creating "My Prehab" on first use. No-op if already present. */
-  addToRoutine: (exerciseId: ExerciseId, opts?: Pick<RoutineItem, 'dosage' | 'source'>) => void;
+  /** A routine with these exercises in it (the Exercises tab makes them): its ID. When there is one of that name with just
+   *  them it is that one; another of the same name gets a number. */
+  makeRoutine: (name: string, exerciseIds: readonly ExerciseId[]) => string;
+  /** Adds to a routine — the user's own one unless another is named —, creating "My Prehab" on first use. No-op if
+   *  already present. */
+  addToRoutine: (exerciseId: ExerciseId, opts?: Pick<RoutineItem, 'dosage' | 'source'>, routineId?: string) => void;
   removeFromRoutine: (routineId: string, exerciseId: ExerciseId) => void;
   deleteRoutine: (routineId: string) => void;
   /** Logs a finished session, now or at an earlier time `at`; returns its `completedAt` (its key below). */
@@ -139,7 +143,8 @@ const CHECK_HISTORY_LIMIT = 10;
 /** Persisted-state version: 1 = original · 2 = session details + check history · 3 = Train track levels · 4 = level history ·
  *  5 = dumbbell weights. */
 export const STORE_VERSION = 5;
-const DEFAULT_ROUTINE_NAME = 'My Prehab';
+/** The name of the user's own routine, made by the first "Add to routine". */
+export const OWN_ROUTINE = 'My Prehab';
 
 const newId = (): string => `rt_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
@@ -168,17 +173,28 @@ export const useUserStore = create<UserState>()(
       markViewed: (id) =>
         set((s) => (s.recent[0] === id ? s : { recent: [id, ...s.recent.filter((r) => r !== id)].slice(0, RECENT_LIMIT) })),
 
-      createRoutine: (name) => {
+      makeRoutine: (name, exerciseIds) => {
+        const { routines } = get();
+        const ofThisName = (r: Routine) => r.name === name || (r.name.startsWith(`${name} `) && /^\d+$/.test(r.name.slice(name.length + 1)));
+        const same = routines.find((r) => ofThisName(r) && r.items.length === exerciseIds.length && r.items.every((i) => exerciseIds.includes(i.exerciseId)));
+        if (same) return same.id;
         const now = Date.now();
-        const routine: Routine = { id: newId(), name, items: [], createdAt: now, updatedAt: now };
-        set((s) => ({ routines: [...s.routines, routine], activeRoutineId: routine.id }));
+        let called = name;
+        for (let n = 2; routines.some((r) => r.name === called); n++) called = `${name} ${n}`;
+        const routine: Routine = { id: newId(), name: called, items: exerciseIds.map((exerciseId) => ({ exerciseId, addedAt: now })), createdAt: now, updatedAt: now };
+        set({ routines: [...routines, routine] });
         return routine.id;
       },
 
-      addToRoutine: (exerciseId, opts) => {
-        const { routines, activeRoutineId, createRoutine } = get();
-        const targetId =
-          routines.find((r) => r.id === activeRoutineId)?.id ?? routines[0]?.id ?? createRoutine(DEFAULT_ROUTINE_NAME);
+      addToRoutine: (exerciseId, opts, routineId) => {
+        const { routines, activeRoutineId } = get();
+        let targetId = routineId ?? (routines.find((r) => r.id === activeRoutineId) ?? routines.find((r) => r.name === OWN_ROUTINE))?.id;
+        if (!targetId) {
+          const now = Date.now();
+          targetId = newId();
+          const own: Routine = { id: targetId, name: OWN_ROUTINE, items: [], createdAt: now, updatedAt: now };
+          set({ routines: [...routines, own], activeRoutineId: targetId });
+        }
         set((s) => ({
           routines: s.routines.map((r) =>
             r.id !== targetId || r.items.some((i) => i.exerciseId === exerciseId)
@@ -202,13 +218,10 @@ export const useUserStore = create<UserState>()(
         })),
 
       deleteRoutine: (routineId) =>
-        set((s) => {
-          const routines = s.routines.filter((r) => r.id !== routineId);
-          return {
-            routines,
-            activeRoutineId: s.activeRoutineId === routineId ? (routines[0]?.id ?? null) : s.activeRoutineId,
-          };
-        }),
+        set((s) => ({
+          routines: s.routines.filter((r) => r.id !== routineId),
+          activeRoutineId: s.activeRoutineId === routineId ? null : s.activeRoutineId,
+        })),
 
       logSession: (sourceId, seconds, details, at = Date.now()) => {
         const { sessions, key } = addSession(get().sessions, {
@@ -307,9 +320,6 @@ function clampScore(v: number, min: number, max: number): number {
 // ─── Stable selectors (primitives only → no re-render loops with Zustand v5) ────────────
 
 export const useIsFavorite = (id: StructureId): boolean => useUserStore((s) => s.favorites.includes(id));
-
-export const useIsInRoutine = (exerciseId: ExerciseId): boolean =>
-  useUserStore((s) => s.routines.some((r) => r.items.some((i) => i.exerciseId === exerciseId)));
 
 /** When a routine or skill session was last finished (ms epoch), or undefined. */
 export const useLastSession = (sourceId: string): number | undefined =>

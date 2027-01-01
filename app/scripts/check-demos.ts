@@ -8,6 +8,7 @@
  *   · nothing jumps from one frame to the next, and a jump goes up and comes down without stopping in the air.
  * Its two pictures (tools/pictures) exist and show it as it is now.
  * Small excesses are warnings; what a person would see as a mistake is an error. Run: npm run check:demos
+ * (npm run check:demos -- id,id for some of them alone).
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { dataset } from '../src/data';
@@ -39,15 +40,17 @@ const LIMIT = {
 } as const;
 /** Moves done as fast as they go: a jump throws the hands at 5–6 m/s, and feet stop when they land. */
 const FAST = { speed: [600, 680], jolt: [420, 500] } as const;
-const isFast = (id: string): boolean => /^ex_(pow|eng)_/.test(id) || id === 'ex_str_db_clean_press' || id === 'as_burpees_2min';
+const FAST_ONES = new Set(['ex_str_db_clean_press', 'as_burpees_2min', 'ex_mix_db_swing', 'ex_mix_skater_jump', 'ex_mix_frogger']);
+const isFast = (id: string): boolean => /^ex_(pow|eng)_/.test(id) || FAST_ONES.has(id);
 /** What a bar or a dumbbell must stay out of: all but the arms that hold it. */
 const ARM_PART = /^(upperArm|forearm|hand)/;
 /** Positions that are the point of the exercise, although a shoulder or a palm rarely goes there. */
-const BEHIND_IS_THE_EXERCISE = new Set(['ex_mob_reverse_tabletop', 'ex_str_bench_dip', 'ex_flex_bench_shoulder_extension', 'ex_flex_german_hang_feet_down']);
+const BEHIND_IS_THE_EXERCISE = new Set(['ex_mob_reverse_tabletop', 'ex_str_bench_dip', 'ex_flex_bench_shoulder_extension', 'ex_flex_german_hang_feet_down', 'ex_mix_skin_the_cat', 'ex_mix_crab_reach']);
 const FINGERS_ELSEWHERE = new Set(['ex_mob_wrist_flexion_rocks', 'ex_mob_reverse_tabletop', 'ex_flex_deep_dip_hold' /* along the bars */]);
 
 const errors: string[] = [];
 const warnings: string[] = [];
+const only = process.argv[2] ? new Set(process.argv[2].split(',')) : undefined;
 
 const ids = new Set(dataset.exercises.map((e) => e.id));
 for (const e of dataset.exercises) if (!DEMOS[e.id]) errors.push(`${e.id}: no demo`);
@@ -91,6 +94,14 @@ function depthInProp(s: PropShape, p: V3): number {
   return d;
 }
 
+/** How far past the face of a wall a point is — right through it, not only as deep as the wall is thick. */
+function pastWall(s: PropShape, p: V3): number {
+  if (s.k !== 'box') return -Infinity;
+  const d: V3 = [p[0] - s.c[0], p[1] - s.c[1], p[2] - s.c[2]];
+  if (Math.abs(dot(d, axis(s.R, 0))) > s.half[0] || Math.abs(dot(d, axis(s.R, 1))) > s.half[1]) return -Infinity;
+  return dot(d, axis(s.R, 2)) + s.half[2];
+}
+
 /** Fingers of a palm planted on something level: 0 = where the body faces (face down: the head's way), + outward. */
 function fingerDirection(clip: Clip, key: number, b: Body, side: 'R' | 'L'): number | null {
   const c = clip.keys[key]?.contacts[`hand${side}`];
@@ -115,7 +126,7 @@ let checkedKeys = 0;
 const bones = newBoneArray();
 
 for (const [id, spec] of [...Object.entries(DEMOS), ...Object.entries(TEST_DEMOS)]) {
-  if (!spec) continue;
+  if (!spec || (only && !only.has(id))) continue;
   let clip: Clip;
   try {
     clip = prepareClip(spec);
@@ -205,7 +216,7 @@ for (const [id, spec] of [...Object.entries(DEMOS), ...Object.entries(TEST_DEMOS
         const pts = skin.points(part);
         for (let k = 0; k < pts.length; k += 3) {
           const p: V3 = [pts[k] as number, pts[k + 1] as number, pts[k + 2] as number];
-          for (const s of pr.shapes) note(held ? 'iron' : 'prop', depthInProp(s, p), t, `${part} is % cm inside the ${kind === 'goblet' ? 'dumbbell' : kind}`);
+          for (const s of pr.shapes) note(held ? 'iron' : 'prop', kind === 'wall' ? pastWall(s, p) : depthInProp(s, p), t, `${part} is % cm inside the ${kind === 'goblet' ? 'dumbbell' : kind}`);
         }
       }
     }
