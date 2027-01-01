@@ -35,6 +35,8 @@ export interface AnatomyBundle {
   markers: Record<string, MarkerPose>;
   /** Right-side volumes, by pain zone id. */
   zones: Record<string, ZoneShape>;
+  /** ID → yaw it is seen best from, "ID:covered" → 1 when it can hardly be seen even then. Yaw: each structure and each trigger point is (right side), worked out by scripts/build-views.ts. */
+  views?: Record<string, number>;
 }
 
 export function computeMarkers(ds: Dataset, scene: AnatomyScene): Record<string, MarkerPose> {

@@ -9,6 +9,7 @@ import type { AnatomyBundle } from '@/anatomy3d/bundle';
 import type { CameraPose } from '@/anatomy3d/camera';
 import type { DrawState, LookKey, PartState } from '@/anatomy3d/drawState';
 import type { MeshData } from '@/anatomy3d/mesh';
+import { MUSCLE_THROUGH, THROUGH } from '@/anatomy3d/markerMesh';
 import { ACCENTS, FRAGMENT_SHADER, fiberScaleFor, LOOKS, VERTEX_SHADER } from '@/anatomy3d/shaders';
 
 /** The subset of the expo-gl context this layer needs (keeps the class testable/typed). */
@@ -50,6 +51,8 @@ export class AnatomyThreeScene {
   private readonly camera = new THREE.PerspectiveCamera(32, 1, 1, 1000);
   private readonly entries = new Map<string, Entry>();
   private readonly markers = new THREE.Group();
+  /** What is looked at, once more and faintly, over whatever covers it (shares the geometry). */
+  private readonly silhouettes = new THREE.Group();
   private readonly shared = {
     uFocus: { value: color(ACCENTS.focus) },
     uHeat: { value: color(ACCENTS.heat) },
@@ -83,6 +86,7 @@ export class AnatomyThreeScene {
     this.renderer.setClearColor(srgbColor(ACCENTS.background), 1);
     for (const s of bundle.scene.skin) this.add(s.key, s.mesh);
     for (const p of bundle.scene.parts) this.add(p.key, p.mesh);
+    this.scene.add(this.silhouettes);
     this.scene.add(this.markers);
   }
 
@@ -137,10 +141,23 @@ export class AnatomyThreeScene {
   }
 
   apply(draw: DrawState): void {
+    for (const child of [...this.silhouettes.children]) {
+      ((child as THREE.Mesh).material as THREE.Material).dispose();
+      this.silhouettes.remove(child);
+    }
     for (const [key, entry] of this.entries) {
       const state = draw.parts.get(key);
       if (!state) continue;
       this.style(entry.material, state.look, state);
+      entry.mesh.visible = !state.hidden;
+      if (state.through) {
+        const faint = this.material(state.look);
+        this.style(faint, state.look, { ...state, ghost: false, opacity: MUSCLE_THROUGH });
+        faint.depthTest = false;
+        const mesh = new THREE.Mesh(entry.mesh.geometry, faint);
+        mesh.renderOrder = 3;
+        this.silhouettes.add(mesh);
+      }
       entry.mesh.renderOrder = state.ghost ? 2 : 0;
       if (state.heat) {
         (entry.heat.array as Float32Array).set(state.heat);
@@ -170,6 +187,13 @@ export class AnatomyThreeScene {
       const mesh = new THREE.Mesh(geometry, material);
       mesh.renderOrder = 5;
       this.markers.add(mesh);
+      // And faintly through whatever covers it, so that it is never lost under a neighbour or on the far side.
+      const through = this.material('marker');
+      this.style(through, 'marker', { ghost: false, focus: 0, dim: 0, opacity: marker.state === 'dimmed' ? 0.15 : THROUGH });
+      through.depthTest = false;
+      const faint = new THREE.Mesh(geometryOf(marker.mesh).geometry, through);
+      faint.renderOrder = 4;
+      this.markers.add(faint);
     }
   }
 
@@ -202,6 +226,11 @@ export class AnatomyThreeScene {
       material.dispose();
     }
     this.entries.clear();
+    for (const child of [...this.silhouettes.children, ...this.markers.children]) {
+      const m = child as THREE.Mesh;
+      m.geometry.dispose();
+      (m.material as THREE.Material).dispose();
+    }
     this.renderer.dispose();
   }
 }

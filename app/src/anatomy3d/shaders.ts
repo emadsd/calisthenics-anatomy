@@ -158,6 +158,8 @@ export const LOOKS = {
   muscleDeep: { base: hex('#97392F'), rim: hex('#E89A8C'), tendon: hex('#DED6CA'), fibers: 1, wrap: 0.5, spec: 0.28 },
   joint: { base: hex('#E4DCCB'), rim: hex('#FFF8EA'), tendon: hex('#E4DCCB'), fibers: 0, wrap: 0.2, spec: 0.3 },
   bone: { base: hex('#D8CCB2'), rim: hex('#F6EEDF'), tendon: hex('#D8CCB2'), fibers: 0, wrap: 0.15, spec: 0.18 },
+  // Not its colour in the body (white, like tendon): blue, as in teaching atlases, so the two can be told apart.
+  ligament: { base: hex('#6DB7E8'), rim: hex('#D6EEFF'), tendon: hex('#6DB7E8'), fibers: 0, wrap: 0.3, spec: 0.25 },
   marker: { base: hex('#FF4D6A'), rim: hex('#FFC2CC'), tendon: hex('#FF4D6A'), fibers: 0, wrap: 0, spec: 0.3 },
   markerSelected: { base: hex('#FFE4E9'), rim: hex('#FF3B5C'), tendon: hex('#FFE4E9'), fibers: 0, wrap: 0, spec: 0.3 },
 } satisfies Record<string, Look>;

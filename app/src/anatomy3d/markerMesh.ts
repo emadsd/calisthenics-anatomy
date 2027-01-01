@@ -34,6 +34,11 @@ function ringMesh(center: Vec3, a: Vec3, b: Vec3, n: Vec3, radius: number, width
   return loftRings(rings, false);
 }
 
+/** How strongly an X shows through what covers it. */
+export const THROUGH = 0.8;
+/** The same for a muscle that bone covers from every side: the subscapularis, between the shoulder blade and the ribs. */
+export const MUSCLE_THROUGH = 0.55;
+
 /**
  * An "X" centred on `p`, lying in the tangent plane of normal `n`, raised slightly so it never
  * z-fights with the muscle. `ring` adds a halo for the selected point (scaled for the pulse).

@@ -1,7 +1,8 @@
 /**
  * Interactive 3D anatomy viewer.
  *   full: 1 finger orbits · 2 fingers pinch-zoom and slide up/down the body · tap picks · double-tap resets
- *   card: horizontal drag spins (vertical drags scroll the page) · pinch zooms · tap picks
+ *   card: a sideways drag turns it, and then follows the finger up and down too (a drag that starts up or down
+ *         scrolls the page) · pinch zooms · tap picks
  * Picking, camera math and draw state are pure TypeScript (src/anatomy3d); only <AnatomySurface/>
  * touches GL.
  */
@@ -31,6 +32,7 @@ import {
 } from '@/anatomy3d/camera';
 import { buildDrawState, type DrawRequest, type DrawState } from '@/anatomy3d/drawState';
 import { BODY_FOCUS, focusOrbit, type FocusTarget } from '@/anatomy3d/focus';
+import { learnLimbs } from '@/anatomy3d/limbs';
 import type { ScenePart } from '@/anatomy3d/model';
 import { pickNearest, sideOf, structuresBeneath, zonesAt, type BodySide, type Pickable, type ZoneMatch } from '@/anatomy3d/picking';
 import { loadAnatomyAsync } from '@/anatomy3d/runtime';
@@ -92,6 +94,8 @@ const MARKER_HIT_PX = 24;
 /** Mode B: when a tap misses every muscle, look again on these rings around the finger. */
 const TAP_RINGS_PX = [10, 20] as const;
 
+learnLimbs(dataset.structures);
+
 type Gesture =
   | { kind: 'none' }
   | { kind: 'one'; start: Orbit; moved: boolean; t0: number; x: number; y: number }
@@ -104,6 +108,9 @@ function touchPair(e: GestureResponderEvent): { dist: number; midY: number } | n
   if (!a || !b) return null;
   return { dist: Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY), midY: (a.pageY + b.pageY) / 2 };
 }
+
+const sideways = (e: GestureResponderEvent, g: { dx: number; dy: number }): boolean =>
+  e.nativeEvent.touches.length > 1 || (Math.abs(g.dx) > 5 && Math.abs(g.dx) > Math.abs(g.dy));
 
 export function AnatomyView(props: Props) {
   const { request, focusKey, variant, active = true, accessibilityLabel, style, children, ref } = props;
@@ -268,10 +275,13 @@ export function AnatomyView(props: Props) {
   const responder = useMemo(
     () =>
       PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: (_e, g) => variant === 'full' || Math.abs(g.dx) > Math.abs(g.dy),
-        onPanResponderTerminationRequest: () => variant === 'card' && gesture.current.kind === 'one' && !gesture.current.moved,
-        onShouldBlockNativeResponder: () => variant === 'full',
+        // In a card the touch is taken only once it goes sideways (or a second finger comes down), and then kept from
+        // the page: Android's scroll view would otherwise take it away in the middle of a turn. Taps: see `taps`.
+        onStartShouldSetPanResponder: () => variant === 'full',
+        onMoveShouldSetPanResponder: (e, g) => variant === 'full' || sideways(e, g),
+        onMoveShouldSetPanResponderCapture: (e, g) => variant === 'card' && sideways(e, g),
+        onPanResponderTerminationRequest: () => false,
+        onShouldBlockNativeResponder: () => true,
         onPanResponderGrant: (e) => {
           const pair = touchPair(e);
           gesture.current = pair
@@ -305,13 +315,11 @@ export function AnatomyView(props: Props) {
           const gs = gesture.current;
           if (gs.kind !== 'one') return;
           if (!gs.moved && Math.hypot(g.dx, g.dy) < TAP_SLOP) return;
-          // In a scrolling page, a mostly-vertical drag belongs to the ScrollView.
-          if (!gs.moved && variant === 'card' && Math.abs(g.dy) > Math.abs(g.dx)) return;
           gs.moved = true;
           c.current = c.goal = clampOrbit({
             ...gs.start,
             yaw: gs.start.yaw - g.dx * 0.0085,
-            pitch: variant === 'full' ? gs.start.pitch + g.dy * 0.006 : gs.start.pitch,
+            pitch: gs.start.pitch + g.dy * 0.006,
           });
           c.dirty = true;
         },
@@ -338,6 +346,21 @@ export function AnatomyView(props: Props) {
     [variant, aspect],
   );
 
+  const taps = useMemo(() => {
+    let t0 = 0;
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => variant === 'card',
+      onPanResponderTerminationRequest: () => true,
+      onShouldBlockNativeResponder: () => false,
+      onPanResponderGrant: () => {
+        t0 = Date.now();
+      },
+      onPanResponderRelease: (e, g) => {
+        if (Date.now() - t0 <= 350 && Math.hypot(g.dx, g.dy) < TAP_SLOP) handleTap(e.nativeEvent.locationX, e.nativeEvent.locationY);
+      },
+    });
+  }, [variant, aspect]);
+
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
     setSize({ w: Math.round(width), h: Math.round(height) });
@@ -349,7 +372,7 @@ export function AnatomyView(props: Props) {
     <View style={[styles.root, style]} onLayout={onLayout}>
       <View
         style={StyleSheet.absoluteFill}
-        pointerEvents="box-only"
+        pointerEvents={variant === 'full' ? 'box-only' : 'auto'}
         accessible
         accessibilityRole="image"
         accessibilityLabel={accessibilityLabel}
@@ -365,6 +388,7 @@ export function AnatomyView(props: Props) {
             <Text style={styles.loadingText}>Building the 3D body…</Text>
           </View>
         )}
+        {variant === 'card' ? <View style={StyleSheet.absoluteFill} {...taps.panHandlers} /> : null}
       </View>
       {children}
     </View>

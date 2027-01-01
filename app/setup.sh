@@ -60,6 +60,7 @@ npm pkg set scripts.check:checks="tsx scripts/check-checks.ts"
 npm pkg set scripts.demo:sheets="tsx scripts/demo-sheets.ts"
 npm pkg set scripts.import:atlas="tsx scripts/import-atlas.ts"
 npm pkg set scripts.check:atlas="tsx scripts/check-atlas.ts"
+npm pkg set scripts.build:views="tsx scripts/build-views.ts"
 
 npm run typecheck
 npm run validate:data
@@ -72,6 +73,7 @@ npm run check:watch
 npm run check:native
 npm run check:checks
 npm run check:atlas
+npm run build:views -- --check
 echo
 echo "Done."
 echo "  Try it in Expo Go (for SDK 57):   cd $APP && npx expo start -c"

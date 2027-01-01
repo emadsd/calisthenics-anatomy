@@ -14,7 +14,7 @@ export const ATLAS: AtlasAsset | null = {
   // The file was built for content 'fdec5e3a'. Checked against today's content with validateBundle: every
   // structure has its mesh and every trigger point and pain zone its pose, so it is marked current.
   sourceHash: '3ada2ba3',
-  bytes: 3373512,
-  triangles: 262878,
+  bytes: 4897188,
+  triangles: 385550,
   credit: "3D anatomy: Z-Anatomy (CC BY-SA 4.0), based on BodyParts3D © DBCLS (CC BY-SA 2.1 JP)",
 };
