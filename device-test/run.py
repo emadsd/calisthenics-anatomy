@@ -828,8 +828,9 @@ def leaving():
         d.press("back")
         left = time.time()
         time.sleep(2)
-        if not d(description="Clear search").exists:
-            threads(f"threads-{seconds}")
+        for who, what in threads(f"threads-{seconds}").items():
+            if who in (APP[-15:], "nicsanatomy.app", "mqt_v_js") or "EXGL" in what or "gl.GLContext" in what or "swiftshader" in what or "eglSwap" in what:
+                print(f"  {who}\n" + "\n".join(what.split("\n")[:26]), flush=True)
         there = until(lambda: d(description="Clear search").exists, 120, 0.2)
         took = time.time() - left
         shot(f"left-after-{seconds}")
