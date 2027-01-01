@@ -392,7 +392,7 @@ export const quickDemos: Partial<Record<ExerciseId, DemoSpec>> = {
       key(stand(AT_SHOULDERS), 0.36, 0, 'Stand, then press overhead'),
       key(stand(HALF_UP), 0.36, 0, 'Stand, then press overhead'),
       key(stand(OVERHEAD), 0.4, 0.3, 'Arms by the ears, ribs down'),
-      key(stand(HALF_UP), 0.5, 0, 'Back to the shoulders, other leg'),
+      key(stand(HALF_UP), 0.5, 0, 'Back to the shoulders · then the other leg'),
     ],
   },
   ex_mix_walkout_pushup: {

@@ -134,7 +134,7 @@ calisthenics-anatomy/
    │     ├─ checks/           guided check: 10 movement questions, 4 non-muscle sources, 11 self-tests
    │     ├─ train/            Train tab: tracks.ts (22 tracks, 3 levels, 3–5 drills each) · hybridTracks.ts (the four Hybrid
    │     │                    days); exercises.ts · upper.ts · lower.ts · mobility.ts · shoulder.ts · hybrid.ts (114
-   │     │                    drills); 13 level tests · combined.ts · quick.ts (67 exercises that
+   │     │                    drills); 13 level tests · combined.ts · quick.ts (66 exercises that
    │     │                    train several things at once, slow and fast)
    │     ├─ sports/           anconeus, plantaris, intercostals, serratus posterior sup./inf., splenius cervicis,
    │     │                    thumb extensors (APL & EPB), subclavius, palmaris longus
@@ -895,12 +895,12 @@ yet). What was checked:
    (tap on the abdomen in Explore → rectus abdominis selected). three.js itself could not be executed offline —
    `threeScene.ts` is a thin layer (meshes, materials, camera) but test it first on device.
 5. **Icons:** all Ionicons names checked against the real glyph set.
-6. **Demos & sessions:** `check:demos` (278 exercises + 46 tests, the drawn body over every loop) and `check:session`
-   (642 sessions) pass; every demo's key poses were reviewed as contact sheets, and the moments the measurements pointed
+6. **Demos & sessions:** `check:demos` (277 exercises + 46 tests, the drawn body over every loop) and `check:session`
+   (722 sessions) pass; every demo's key poses were reviewed as contact sheets, and the moments the measurements pointed
    at, frame by frame. `check:demos` was itself tested by putting the old sideways palms back: it fails. The finder has a
    browser test of its own: the numbers on its buttons and its lists against `mix.ts`, any two kinds, one exercise after
    the other to the last (every figure moves, in the same 3D view), pairs in turns, the routines it makes (the same one
-   again, a changed one, several at once), typed combinations, and the page of each of the 67 exercises made for it, whose
+   again, a changed one, several at once), typed combinations, and the page of each of the 66 exercises made for it, whose
    figure has to move. A phone-size browser test (harness not shipped) opens every kind of page, searches, plays an exercise (it animates; a tap pauses
    it), runs a whole guided session (countdown, pause, Done, rests, mirrored left side, completion; its demo turns with
    a drag and shows no view buttons) and starts a saved routine and one exercise on its own. On the check's side raise

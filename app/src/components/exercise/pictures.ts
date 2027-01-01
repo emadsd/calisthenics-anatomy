@@ -227,7 +227,6 @@ export const PICTURES: Readonly<Record<string, DemoPicture>> = {
   ex_mix_squat_press: picture(require('../../../assets/demos/still/ex_mix_squat_press.webp'), require('../../../assets/demos/thumb/ex_mix_squat_press.webp')),
   ex_mix_pullover: picture(require('../../../assets/demos/still/ex_mix_pullover.webp'), require('../../../assets/demos/thumb/ex_mix_pullover.webp')),
   ex_mix_deep_split_squat: picture(require('../../../assets/demos/still/ex_mix_deep_split_squat.webp'), require('../../../assets/demos/thumb/ex_mix_deep_split_squat.webp')),
-  ex_mix_bulgarian_squat: picture(require('../../../assets/demos/still/ex_mix_bulgarian_squat.webp'), require('../../../assets/demos/thumb/ex_mix_bulgarian_squat.webp')),
   ex_mix_curtsy_lunge: picture(require('../../../assets/demos/still/ex_mix_curtsy_lunge.webp'), require('../../../assets/demos/thumb/ex_mix_curtsy_lunge.webp')),
   ex_mix_weighted_pancake: picture(require('../../../assets/demos/still/ex_mix_weighted_pancake.webp'), require('../../../assets/demos/thumb/ex_mix_weighted_pancake.webp')),
   ex_mix_deep_pushup: picture(require('../../../assets/demos/still/ex_mix_deep_pushup.webp'), require('../../../assets/demos/thumb/ex_mix_deep_pushup.webp')),

@@ -291,18 +291,6 @@ export const combinedDemos: Partial<Record<ExerciseId, DemoSpec>> = {
       key(SPLIT_DEEP, 2.4, 0.9, 'Knee far over the toes, back leg long'),
     ],
   },
-  ex_mix_bulgarian_squat: {
-    view: { yaw: -84, elev: 7 },
-    support: ['footR'],
-    pin: ['footR'],
-    lock: ['legR', 'legL'],
-    props: [{ kind: 'box', top: { below: ['footL'] }, size: [62, 32], shift: [10, -4] }],
-    focus: [QUAD_FOCUS, GLUTE_FOCUS, { at: sp('thighL', 0.15, 0), len: 12, wid: 6 }],
-    keys: [
-      key(pose(stand({ pitch: 4.5 }, { legR: { flex: 42.2, kn: 26.6, dorsi: -6.5, abd: 3 }, legL: { flex: 10.4, kn: 98.2, dorsi: -62, toe: 0, abd: 3 } }), ON_HIPS), 1.1, 0.4, 'Back foot on the bench, laces down'),
-      key(pose(stand({ pitch: 11.9 }, { legR: { flex: 98.8, kn: 103.5, dorsi: 20.1, abd: 3 }, legL: { flex: -5.7, kn: 120.1, dorsi: -40, toe: 0, abd: 3 } }), ON_HIPS), 2.6, 0.9, 'Lower for 3 s, front heel heavy'),
-    ],
-  },
   ex_mix_curtsy_lunge: {
     still: 2,
     view: { yaw: -28, elev: 9 },

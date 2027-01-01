@@ -56,6 +56,13 @@ export function validateDataset(ds: Dataset): ValidationReport {
       else allIds.set(item.id, path);
     });
   }
+  // The same exercise written twice would be in every list twice.
+  const names = new Map<string, string>();
+  for (const e of ds.exercises) {
+    const name = e.name.toLowerCase();
+    if (names.has(name)) error(`exercises.${e.id}`, `another exercise is called "${e.name}" too: ${names.get(name)}`);
+    else names.set(name, e.id);
+  }
 
   const has = {
     region: new Set<string>(ds.regions.map((r) => r.id)),

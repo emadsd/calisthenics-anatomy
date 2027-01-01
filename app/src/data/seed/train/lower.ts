@@ -73,7 +73,7 @@ export const lowerExercises: Exercise[] = [
   {
     id: 'ex_str_bulgarian_split_squat',
     category: 'stability',
-    trains: ['strength', 'stability'],
+    trains: ['strength', 'stability', 'mobility'],
     name: 'Bulgarian Split Squat',
     summary: 'Rear foot on a bench, front foot forward, sink until the back knee nearly touches the floor — the strongest single-leg exercise without weights.',
     activationFocus: 'Front-leg quads and glutes; the rear hip flexor under stretch',
