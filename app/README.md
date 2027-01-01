@@ -21,7 +21,7 @@ Expo · TypeScript · Expo Router · NativeWind v4 · three.js on expo-gl · rea
 - **Turning that holds.** A sideways drag turns it, and then follows the finger up and down too; the page no longer takes
   the touch away in the middle. A drag that starts up or down still scrolls.
 - **Tendons are white**, taken from Z-Anatomy's own models. **Ligaments** turns the other muscles to glass and shows the
-  ligaments around it in blue: the flexor retinaculum, the cruciates, the ankle's and more, 66 on each side and the spine's.
+  ligaments around it in blue: the flexor retinaculum, the cruciates, the ankle's and more, 63 on each side and the spine's.
 - **In words:** what TrP means, where to press, and what each colour is.
 
 ## What was new in 1.5 — find an exercise by what it combines

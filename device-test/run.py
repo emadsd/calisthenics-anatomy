@@ -840,6 +840,7 @@ def mix():
 
 def muscle():
     """The muscle page's 3D view: a muscle of the forearm on its own, its tendon, ligaments, and turning it."""
+    w, h = d.window_size()
     tap("Exercises")
     sees("Strength, ", 15)
     d(className="android.widget.EditText").click()
