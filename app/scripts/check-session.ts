@@ -124,7 +124,7 @@ for (const s of dataset.structures) {
   const plan = strengthPlan(s.id);
   const drills = plan.drills.length ? plan.drills : plan.instead;
   if (!drills.length) continue;
-  check(drills.every((e) => !(e.category === 'stability' && e.style)), `st_${s.id}: a jump, an explosive pull or conditioning to rebuild a muscle with`);
+  check(drills.every((e) => !(e.category === 'stability' && e.trains.some((q) => q === 'power' || q === 'cardio'))), `st_${s.id}: a jump, an explosive pull or conditioning to rebuild a muscle with`);
   const loaded = plan.drills.map((e) => e.category === 'stability' && !!e.weight);
   check(!loaded.includes(true) || !loaded.slice(loaded.indexOf(true)).includes(false), `st_${s.id}: a drill that needs dumbbells comes before one that doesn't`);
   const items = orderItems(drills.map((exercise) => ({ exercise, dosage: exercise.dosage })));

@@ -296,6 +296,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_mob_jaw_control',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Controlled Jaw Opening',
     summary: 'Slow, straight jaw opening with the tongue on the palate to calm the jaw muscles.',
     endRangeFocus: 'Relaxed, straight opening without the jaw sliding forward or clicking',
@@ -315,6 +316,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_mob_forearm_rotation',
     category: 'active_mobility',
+    trains: ['mobility', 'strength'],
     name: 'Forearm Rotation With a Lever',
     summary: 'Slow palm-up/palm-down turns holding a light dumbbell or hammer by one end.',
     endRangeFocus: 'Full, controlled pronation and supination — the rotation rings and false grip demand',
@@ -334,6 +336,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_mob_deep_squat_breathing',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Deep-Squat Breathing',
     summary: 'Slow breaths in a supported deep squat to let the pelvic floor and deep hip muscles lengthen.',
     endRangeFocus: 'Relaxed pelvic floor and hips at the bottom of a squat',
@@ -353,6 +356,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_mob_toe_extension_kneel',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Kneeling Toe Extension',
     summary: 'Kneel with the toes tucked under to lengthen the sole and the toe flexors.',
     endRangeFocus: 'Big-toe and toe extension for push-offs, sprinting and pike walks',
@@ -374,6 +378,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_chin_nod',
     category: 'stability',
+    trains: ['stability'],
     name: 'Chin Nods (Deep Neck Flexor Hold)',
     summary: 'Gentle head nods lying down to wake up the deep neck flexors without the SCM.',
     activationFocus: 'Deep neck flexors nodding the head while the front-of-neck ropes stay soft',
@@ -393,6 +398,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_90_90_breathing',
     category: 'stability',
+    trains: ['stability'],
     name: '90/90 Wall Breathing',
     summary: 'Feet on the wall, ribs down, full exhales to train the diaphragm and deep core together.',
     activationFocus: 'Diaphragm, transversus abdominis and pelvic floor working with the breath, ribs down',
@@ -413,6 +419,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_short_foot',
     category: 'stability',
+    trains: ['stability'],
     name: 'Short Foot (Arch Doming)',
     summary: 'Dome the arch by drawing the ball of the foot toward the heel without curling the toes.',
     activationFocus: 'Foot intrinsics and abductor hallucis holding the arch',
@@ -432,6 +439,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_finger_spreads',
     category: 'stability',
+    trains: ['strength'],
     name: 'Banded Finger Spreads',
     summary: 'Spread the fingers against a rubber band to strengthen the small hand muscles.',
     activationFocus: 'Interossei and the thumb and little-finger pads controlling the hand',
@@ -451,6 +459,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_heel_raise_inversion',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Arch-Biased Single-Leg Heel Raise',
     summary: 'Slow heel raises on a block with the weight over the big toe and the arch lifting.',
     activationFocus: 'Tibialis posterior and the toe flexors holding the arch through push-off',

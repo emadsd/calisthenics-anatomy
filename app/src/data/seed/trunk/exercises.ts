@@ -55,6 +55,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_mob_couch_stretch_active',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Active Couch Stretch',
     summary: 'Hip-flexor length with a posterior pelvic tilt and contract-relax lift-offs.',
     endRangeFocus: 'Hip extension with a neutral pelvis — the straight line for handstand and planche',
@@ -77,6 +78,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_hollow_body_hold',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Hollow Body Hold',
     summary: 'The posterior-tilt body line behind every lever, planche and handstand.',
     activationFocus: 'Rectus abdominis & obliques holding a posterior pelvic tilt with long levers',
@@ -97,6 +99,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_dead_bug',
     category: 'stability',
+    trains: ['stability'],
     name: 'Dead Bug',
     summary: 'Opposite arm and leg reach while the pelvis stays still.',
     activationFocus: 'Abdominal control of the pelvis while the hip flexors work',
@@ -116,6 +119,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_side_plank',
     category: 'stability',
+    trains: ['stability', 'strength'],
     name: 'Side Plank with Top-Leg Lift',
     summary: 'Side-to-side trunk control with the glute medius working on top.',
     activationFocus: 'Quadratus lumborum, obliques and glute medius holding the body in a straight side line',

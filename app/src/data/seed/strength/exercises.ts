@@ -8,6 +8,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_tempo_pushup',
     category: 'stability',
+    trains: ['strength'],
     name: 'Tempo Push-Up',
     summary: 'Slow-lowering push-up through full range — chest and triceps strength with the serratus finishing every rep.',
     activationFocus: 'Pectoralis major and triceps through full range; serratus anterior at the top',
@@ -34,6 +35,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_bench_triceps_extension',
     category: 'stability',
+    trains: ['strength'],
     name: 'Bodyweight Triceps Extension',
     summary: 'Hands on a bench, bend only at the elbows and press back — the calisthenics way to load the triceps and anconeus.',
     activationFocus: 'Triceps (long head) and anconeus — elbow extension under bodyweight',
@@ -57,6 +59,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_prone_t_raise',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Prone T-Raise',
     summary: 'Face-down arm lift out to the sides — retracts the shoulder blades against gravity.',
     activationFocus: 'Rhomboids and middle trapezius pulling the blades together; rear deltoid',
@@ -77,6 +80,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_wall_abduction_isometric',
     category: 'stability',
+    trains: ['strength'],
     name: 'Isometric Wall Abduction',
     summary: 'Press the arm out into a wall and hold — loads the supraspinatus without any movement; a good start when the shoulder is irritable.',
     activationFocus: 'Supraspinatus (with the middle deltoid) holding abduction against the wall',
@@ -97,6 +101,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_band_internal_rotation',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Banded Internal Rotation',
     summary: 'Elbow pinned at the side, turn the forearm in against a band — the subscapularis is the main internal rotator.',
     activationFocus: 'Subscapularis — internal rotation with the humeral head centred',
@@ -121,6 +126,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_wrist_extension_eccentric',
     category: 'stability',
+    trains: ['strength'],
     name: 'Eccentric Wrist Extension',
     summary: 'Lift the wrist with help, lower it slowly alone — tendon-friendly loading for the wrist extensors (tennis-elbow muscles).',
     activationFocus: 'Wrist extensors (ECRB) — slow lowering',
@@ -146,6 +152,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_bird_dog',
     category: 'stability',
+    trains: ['stability'],
     name: 'Bird Dog',
     summary: 'Opposite arm and leg reach from hands and knees while the spine stays still — classic multifidus and back-extensor endurance.',
     activationFocus: 'Multifidus and erector spinae holding a neutral spine; glute max extending the hip',
@@ -171,6 +178,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_split_squat',
     category: 'stability',
+    trains: ['strength'],
     name: 'Split Squat',
     summary: 'Slow single-leg squat in a split stance — quadriceps and glute strength for pistols, jumps and knee health.',
     activationFocus: 'Quadriceps (vasti and rectus femoris) and glute max of the front leg',
@@ -193,6 +201,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_reverse_nordic',
     category: 'stability',
+    trains: ['strength', 'mobility'],
     name: 'Reverse Nordic',
     summary: 'From tall kneeling, lean back slowly with a straight line from knees to head — long-length quadriceps and rectus femoris strength.',
     activationFocus: 'Rectus femoris and vasti controlling knee flexion at long length',
@@ -213,6 +222,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_nordic_curl',
     category: 'stability',
+    trains: ['strength'],
     name: 'Nordic Hamstring Curl',
     summary: 'Heels anchored, lower the body forward as slowly as possible — the best-proven hamstring strain prevention.',
     activationFocus: 'Hamstrings (biceps femoris and medial hamstrings) lengthening under load',
@@ -236,6 +246,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_calf_raise_straight',
     category: 'stability',
+    trains: ['strength', 'mobility'],
     name: 'Single-Leg Calf Raise (Straight Knee)',
     summary: 'Full-range heel raise on a step with the knee straight — loads the gastrocnemius (and plantaris) more than the bent-knee version.',
     activationFocus: 'Gastrocnemius through full range with the knee straight',
@@ -256,6 +267,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_band_eversion',
     category: 'stability',
+    trains: ['strength'],
     name: 'Banded Ankle Eversion',
     summary: 'Turn the sole out against a band — strengthens the fibularis muscles that save you from ankle sprains.',
     activationFocus: 'Fibularis longus and brevis — eversion',
@@ -276,6 +288,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_seated_hip_er',
     category: 'stability',
+    trains: ['strength'],
     name: 'Seated Banded Hip External Rotation',
     summary: 'Seated, turn the shin inward against a band — the thigh rotates outward, working the deep hip rotators and piriformis.',
     activationFocus: 'Deep hip rotators and piriformis — external rotation with the thigh still',
@@ -298,6 +311,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_toe_lifts',
     category: 'stability',
+    trains: ['strength'],
     name: 'Toe Lifts',
     summary: 'Lift the toes high while the ball of the foot stays down — trains the short toe extensors on top of the foot.',
     activationFocus: 'Short toe extensors (and long toe extensors) lifting the toes',
@@ -320,6 +334,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_neck_isometrics',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Neck Isometrics (4 Directions)',
     summary: 'Press the head into your own hand without moving — front, both sides and back. Builds neck strength safely.',
     activationFocus: 'Neck flexors (SCM, scalenes), side-benders (levator scapulae, upper trapezius) and extensors (splenius, semispinalis)',

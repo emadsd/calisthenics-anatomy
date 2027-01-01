@@ -56,6 +56,13 @@ export function validateDataset(ds: Dataset): ValidationReport {
       else allIds.set(item.id, path);
     });
   }
+  // The same exercise written twice would be in every list twice.
+  const names = new Map<string, string>();
+  for (const e of ds.exercises) {
+    const name = e.name.toLowerCase();
+    if (names.has(name)) error(`exercises.${e.id}`, `another exercise is called "${e.name}" too: ${names.get(name)}`);
+    else names.set(name, e.id);
+  }
 
   const has = {
     region: new Set<string>(ds.regions.map((r) => r.id)),
@@ -213,7 +220,13 @@ export function validateDataset(ds: Dataset): ValidationReport {
       if (e.pressure.min < 0 || e.pressure.max > 10) error(`${path}.pressure`, 'pressure must sit on the 0–10 scale');
       if (e.dosage.secondsPerSpot === undefined && e.dosage.repsPerSpot === undefined)
         error(`${path}.dosage`, 'release dosage needs secondsPerSpot or repsPerSpot');
+    } else {
+      // What it trains, the main thing first: the Exercises tab finds it by this.
+      if (!e.trains.length || new Set(e.trains).size !== e.trains.length) error(`${path}.trains`, 'needs each thing it trains once');
+      if (e.category === 'active_mobility' && e.trains[0] !== 'mobility') error(`${path}.trains`, 'an active-mobility exercise trains mobility first');
+      if (e.category === 'stability' && e.trains[0] === 'mobility') error(`${path}.trains`, 'mobility first: that is an active-mobility exercise');
     }
+    if (e.prerequisite !== undefined && !/^[A-Z0-9].{10,}\.$/.test(e.prerequisite)) error(`${path}.prerequisite`, 'say what to be able to do first, as a sentence');
   }
 
   // ── Skills ─────────────────────────────────────────────────────────────────────────────

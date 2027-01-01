@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Icon } from '@/components/ui/primitives';
 import { check, type CheckSubjectId } from '@/data';
 import { cx } from '@/lib/cx';
+import { formatDay } from '@/lib/format';
 import { openCheck } from '@/lib/navigation';
 import { useSavedCheck } from '@/store/useUserStore';
 import { palette, toneHex } from '@/theme/semantic';
@@ -15,7 +16,7 @@ export function FindCauseCard({ subjectId, intro, className }: { subjectId: Chec
   const result = saved ? check.result(subjectId, saved.answers) : null;
   const top = result?.sources.find((s) => s.verdict !== 'unlikely' && s.supported);
   const likely = result?.drivers.filter((d) => d.verdict === 'likely') ?? [];
-  const date = saved ? new Date(saved.completedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
+  const date = saved ? formatDay(saved.completedAt) : '';
 
   return (
     <View className={cx('gap-3 rounded-2xl border border-focus/40 bg-focus/10 p-4', className)}>

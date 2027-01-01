@@ -14,6 +14,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_flex_strap_hamstring',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Strap Hamstring Stretch',
     summary: 'Lying on your back with a strap around one foot — the gentlest way to lengthen the hamstrings without the back taking over.',
     endRangeFocus: 'Hamstrings (and calf when the foot is pulled toward you) with the pelvis and back kept flat on the floor',
@@ -34,6 +35,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_flex_seated_pike',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Seated Pike Fold (Contract–Relax)',
     summary: 'Sitting with legs together, fold from the hips and use short heel presses to buy range — the core drill toward touching the toes and a pike press.',
     endRangeFocus: 'Hamstrings and calves, folding from the hips with a long spine',
@@ -54,6 +56,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_flex_elevated_pike',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Elevated Standing Pike',
     summary: 'Standing on a step so the hands can travel below the toes — deep end-range work once palms reach the floor.',
     endRangeFocus: 'Hamstrings at end range, hips folding past the toes with straight knees',
@@ -74,6 +77,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_flex_frog_stretch',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Frog Stretch',
     summary: 'On hands and knees with the knees wide, rock the hips back — opens the inner thighs for straddle and pancake.',
     endRangeFocus: 'Adductors (inner thigh) with the spine neutral and the knees pain-free',
@@ -94,6 +98,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_flex_pancake_good_morning',
     category: 'active_mobility',
+    trains: ['mobility', 'strength'],
     name: 'Standing Straddle Good Morning',
     summary: 'A slow hip hinge in a wide stance with a flat back — loads the adductors and hamstrings in the pancake shape.',
     endRangeFocus: 'Adductors and hamstrings under load, pelvis tipping forward with a flat back',
@@ -113,6 +118,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_flex_half_kneeling_hip_flexor',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Half-Kneeling Hip Flexor Stretch',
     summary: 'Kneeling on one knee, tuck the pelvis and squeeze the glute — stretches the front of the hip without arching the back.',
     endRangeFocus: 'Iliopsoas and rectus femoris of the back leg, pelvis tucked under',
@@ -133,6 +139,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_flex_split_slides',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Supported Front Split Slides',
     summary: 'Hands on blocks, slide the front heel forward toward a front split — hamstrings of the front leg, hip flexors of the back leg.',
     endRangeFocus: 'Front-leg hamstrings and back-leg hip flexors toward a front split, hips square',
@@ -153,6 +160,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_flex_puppy_stretch',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Puppy Stretch',
     summary: 'Kneeling with arms reaching forward and the chest sinking — opens the lats and the upper back for overhead positions.',
     endRangeFocus: 'Latissimus dorsi and teres major in shoulder flexion, thoracic spine extending',
@@ -172,6 +180,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_flex_bench_lat_stretch',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Bench Lat & Triceps Stretch',
     summary: 'Elbows on a bench, hands behind the head, chest sinking — a deeper overhead stretch for lats and the long head of the triceps.',
     endRangeFocus: 'Latissimus dorsi and triceps long head with elbows bent overhead',
@@ -193,6 +202,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_iso_forearm_plank',
     category: 'stability',
+    trains: ['stability', 'strength'],
     name: 'Forearm Plank',
     summary: 'The base of every hold: forearms down, ribs pulled in and glutes squeezed so the body is one rigid line.',
     activationFocus: 'Rectus abdominis and deep abdominals resisting a sagging back',
@@ -213,6 +223,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_iso_tuck_l_sit',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Tuck L-Sit',
     summary: 'Arms straight, shoulders pushed down, knees tucked to the chest — the first step toward the L-sit and the planche.',
     activationFocus: 'Shoulder depression (lower traps, lats) with straight-arm triceps and hip flexors lifting the knees',
@@ -233,6 +244,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_iso_dead_hang',
     category: 'stability',
+    trains: ['strength', 'mobility'],
     name: 'Dead Hang',
     summary: 'Hang from a bar with relaxed shoulders — builds grip and lets the shoulders open overhead.',
     activationFocus: 'Grip (forearm flexors) and the lats in a long, relaxed overhead position',
@@ -252,6 +264,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_iso_active_hang',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Active Hang',
     summary: 'From a dead hang, pull the shoulder blades down and hold — the shoulder position every pull-up and lever starts from.',
     activationFocus: 'Lower trapezius and lats depressing the shoulder blades with straight arms',
@@ -271,6 +284,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_iso_flexed_arm_hang',
     category: 'stability',
+    trains: ['strength'],
     name: 'Flexed-Arm Hang',
     summary: 'Chin over the bar, hold — strength at the top of the pull-up, where most people fail.',
     activationFocus: 'Lats, biceps and brachialis holding the top of a pull-up',
@@ -290,6 +304,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_iso_wall_sit',
     category: 'stability',
+    trains: ['strength'],
     name: 'Wall Sit',
     summary: 'Back against a wall, knees bent — strong, knee-friendly quad work; the depth sets the difficulty.',
     activationFocus: 'Quadriceps and glutes holding a squat',
@@ -309,6 +324,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_iso_split_squat_hold',
     category: 'stability',
+    trains: ['strength'],
     name: 'Split-Squat Hold',
     summary: 'Hold the bottom of a split squat — one-leg strength and a hip-flexor stretch on the back leg at the same time.',
     activationFocus: 'Front-leg quadriceps and glute holding a deep split squat',
@@ -330,6 +346,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_str_incline_pushup',
     category: 'stability',
+    trains: ['strength'],
     name: 'Incline Push-Up',
     summary: 'Hands on a bench — a full push-up with less bodyweight, so you can own every rep.',
     activationFocus: 'Chest, triceps and front shoulder through full range',
@@ -349,6 +366,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_str_decline_pushup',
     category: 'stability',
+    trains: ['strength'],
     name: 'Decline Push-Up',
     summary: 'Feet on a bench — more weight on the hands and more shoulder work, a bridge toward pike and handstand push-ups.',
     activationFocus: 'Upper chest, front shoulder and triceps',
@@ -367,6 +385,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_str_incline_row',
     category: 'stability',
+    trains: ['strength'],
     name: 'Incline Row',
     summary: 'Under a waist-high bar, pull the chest up to it — the beginner’s pull-up, scaled by how upright you stand.',
     activationFocus: 'Upper back (rhomboids, middle traps), lats and biceps pulling horizontally',
@@ -387,6 +406,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_str_negative_pullup',
     category: 'stability',
+    trains: ['strength'],
     name: 'Negative Pull-Up',
     summary: 'Start at the top and lower yourself as slowly as you can — the fastest route to the first pull-up.',
     activationFocus: 'Lats, biceps and brachialis lowering under control',
@@ -406,6 +426,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_str_pullup',
     category: 'stability',
+    trains: ['strength'],
     name: 'Strict Pull-Up',
     summary: 'From a full hang, chin over the bar with no swing — the core calisthenics pull.',
     activationFocus: 'Lats, biceps, brachialis and lower traps through the full vertical pull',
@@ -425,6 +446,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_str_box_squat',
     category: 'stability',
+    trains: ['strength'],
     name: 'Box Squat',
     summary: 'Sit back to a bench and stand up — the squat pattern with a target, safe for every level.',
     activationFocus: 'Quadriceps and glutes through a controlled squat',
@@ -444,6 +466,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_str_box_pistol',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Single-Leg Box Squat',
     summary: 'On one leg, sit to a bench and stand — the progression toward the pistol squat.',
     activationFocus: 'One-leg quadriceps and glute strength with hip control',

@@ -151,7 +151,7 @@ const hangRaise = (hip: number, kn: number, tilt: number, ...o: Pose[]) =>
   hang({ pitch: -tilt, lumbar: { flex: Math.min(18, hip / 8) } }, arms({ flex: 178 - tilt, elev: -3, pro: -1 }), legs({ flex: hip, kn, dorsi: -30 }), ...o);
 
 /** Upside down on the hands: `pitch` 180 = vertical. */
-const inverted = (pitch: number, hip: number, elev: number, ...o: Pose[]) =>
+export const inverted = (pitch: number, hip: number, elev: number, ...o: Pose[]) =>
   pose({ pitch }, arms({ flex: 178, abd: 6, el: 0, ...PALM_DOWN, ext: 90, elev }), legs({ flex: hip, kn: 0, dorsi: -38 }), ...o);
 
 /** Pike push-up: hips high over straight legs; `bend` 0 top … 1 head near the floor. */

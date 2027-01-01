@@ -14,6 +14,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_str_knee_pushup',
     category: 'stability',
+    trains: ['strength'],
     name: 'Knee Push-Up',
     summary: 'A full-range push-up from the knees — the same straight body and elbow path as the real thing, with less weight to move.',
     activationFocus: 'Chest, triceps and front shoulder, with the abs holding a straight line from knees to head',
@@ -33,6 +34,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_str_diamond_pushup',
     category: 'stability',
+    trains: ['strength'],
     name: 'Diamond Push-Up',
     summary: 'Hands together under the chest, elbows close to the ribs — loads the triceps for dips and the press.',
     activationFocus: 'Triceps and inner chest, elbows travelling back along the ribs',
@@ -52,6 +54,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_str_pike_pushup',
     category: 'stability',
+    trains: ['strength'],
     name: 'Pike Push-Up',
     summary: 'Hips high in an upside-down V, the head travels down in front of the hands — the first overhead press toward the handstand push-up.',
     activationFocus: 'Shoulders (front and side deltoid) and triceps pressing overhead, upper traps lifting the shoulder blades',
@@ -72,6 +75,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_str_archer_pushup',
     category: 'stability',
+    trains: ['strength'],
     name: 'Archer Push-Up',
     summary: 'Wide hands; lower toward one hand while the other arm stays straight — one-arm strength, one side at a time.',
     activationFocus: 'The bending arm’s chest, triceps and shoulder take most of the weight; the straight arm braces',
@@ -91,6 +95,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_str_pseudo_planche_pushup',
     category: 'stability',
+    trains: ['strength'],
     name: 'Pseudo-Planche Push-Up',
     summary: 'Hands by the waist, shoulders leaning past the wrists — the push-up that builds straight-arm strength for the planche.',
     activationFocus: 'Front deltoids, biceps tendon area and serratus holding the lean; chest and triceps pressing',
@@ -112,6 +117,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_str_chin_up',
     category: 'stability',
+    trains: ['strength'],
     name: 'Chin-Up',
     summary: 'Palms facing you, shoulder-width — the pull-up variation where the biceps help most, often the first one to come.',
     activationFocus: 'Lats and biceps through the full vertical pull, brachialis and lower traps assisting',
@@ -131,6 +137,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_iso_tuck_front_lever',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Tuck Front Lever',
     summary: 'Hanging face-up with the back flat and knees tucked, arms straight — the first hold of the front lever.',
     activationFocus: 'Lats, teres major and the back of the shoulder pulling straight arms down; abs holding the tuck',
@@ -153,6 +160,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_iso_support_hold',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Straight-Arm Support Hold',
     summary: 'Arms locked on parallel bars, shoulders pushed down, body still — the base position for dips, the L-sit and the muscle-up.',
     activationFocus: 'Shoulder depressors (lower traps, lats, lower pec) and triceps holding the body up on straight arms',
@@ -173,6 +181,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_str_support_shrugs',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Support Shrugs (Scap Dips)',
     summary: 'In a straight-arm support, let the body sink between the shoulders, then push it back up — strength at the end of every dip.',
     activationFocus: 'Lower traps, lats and lower pec pressing the shoulder blades down with straight arms',
@@ -192,6 +201,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_str_bench_dip',
     category: 'stability',
+    trains: ['strength'],
     name: 'Bench Dip',
     summary: 'Hands on a bench behind you, feet on the floor — the gentlest dip, for learning the elbow-back path.',
     activationFocus: 'Triceps straightening the elbows, chest and front shoulder at the bottom',
@@ -211,6 +221,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_str_negative_dip',
     category: 'stability',
+    trains: ['strength'],
     name: 'Negative Dip',
     summary: 'Start at the top of the bars and lower for 4–5 s — the strength to do a full dip comes fastest this way.',
     activationFocus: 'Triceps, chest and front shoulder controlling the descent',
@@ -230,6 +241,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_str_dip',
     category: 'stability',
+    trains: ['strength'],
     name: 'Parallel-Bar Dip',
     summary: 'From a straight-arm support, lower until the shoulders reach elbow height and press back up — the main calisthenics push.',
     activationFocus: 'Chest, triceps and front shoulders through the full dip; shoulder depressors at the top',
@@ -251,6 +263,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_str_lying_leg_raise',
     category: 'stability',
+    trains: ['strength'],
     name: 'Lying Leg Raise',
     summary: 'On the back with the lower back pressed down, straight legs rise to vertical and lower slowly — the floor version of the hanging leg raise.',
     activationFocus: 'Lower abs and hip flexors, the deep abs holding the lower back flat',
@@ -270,6 +283,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_str_hanging_knee_raise',
     category: 'stability',
+    trains: ['strength'],
     name: 'Hanging Knee Raise',
     summary: 'From an active hang, lift the knees to hip height and curl the pelvis — hanging core strength without swinging.',
     activationFocus: 'Abs curling the pelvis up, hip flexors lifting the knees, lats and grip holding the hang',
@@ -289,6 +303,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_str_hanging_leg_raise',
     category: 'stability',
+    trains: ['strength'],
     name: 'Hanging Leg Raise',
     summary: 'Straight legs from the hang up to level with the hips — the step between knee raises and toes-to-bar.',
     activationFocus: 'Abs and hip flexors lifting long legs; lats pressing the bar to stop the swing',
@@ -308,6 +323,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_str_toes_to_bar',
     category: 'stability',
+    trains: ['strength', 'mobility'],
     name: 'Strict Toes-to-Bar',
     summary: 'Straight legs all the way up until the toes touch the bar, no kip — full-range core and lat strength.',
     activationFocus: 'Abs folding the body fully, hip flexors, and lats pulling the bar down to tilt the body back',
@@ -329,6 +345,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_iso_pike_box_hold',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Box Pike Hold',
     summary: 'Feet on a box, hips stacked over the hands, arms by the ears — handstand shoulders and line without the fear of falling.',
     activationFocus: 'Shoulders pushing tall overhead (deltoids, upper traps, serratus) with the trunk stacked',
@@ -348,6 +365,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_iso_wall_l_handstand',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Wall L-Handstand',
     summary: 'Hands on the floor, legs level along the wall — half a handstand that teaches the stacked shoulders and full overhead push.',
     activationFocus: 'Shoulder flexion strength and the serratus/upper trap “push tall”, triceps locked',
@@ -367,6 +385,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_iso_wall_handstand',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Chest-to-Wall Handstand',
     summary: 'Walk up the wall facing it until the body is straight and the toes touch the wall — the best drill for a straight handstand line.',
     activationFocus: 'Shoulders at full overhead push, glutes and abs holding a straight hollow line',
@@ -386,6 +405,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_iso_wall_toe_pulls',
     category: 'stability',
+    trains: ['stability', 'strength'],
     name: 'Wall Toe Pulls',
     summary: 'In a chest-to-wall handstand, take the toes off the wall and balance on the fingers for a breath — the first freestanding seconds.',
     activationFocus: 'Finger and wrist flexors steering the balance, shoulders and trunk holding the line',
@@ -407,6 +427,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_iso_arch_hold',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Arch Body Hold',
     summary: 'Face down, arms and legs lifted, glutes squeezed — the back-side partner of the hollow hold.',
     activationFocus: 'Back extensors, glutes and lower traps holding a long, even arch',
@@ -427,6 +448,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_iso_l_sit',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'L-Sit',
     summary: 'Straight-arm support with straight legs held level — compression, shoulder depression and triceps at once.',
     activationFocus: 'Hip flexors and abs holding straight legs up; lower traps and lats pushing the shoulders down',
@@ -447,6 +469,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_str_hollow_rock',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Hollow Rock',
     summary: 'Hold the hollow shape and rock from shoulders to hips without losing it — core control for every gymnastic skill.',
     activationFocus: 'Abs holding the lower back flat while the body rocks',
@@ -468,6 +491,7 @@ export const upperExercises: Exercise[] = [
   {
     id: 'ex_iso_feet_assisted_hang',
     category: 'stability',
+    trains: ['strength'],
     name: 'Feet-Assisted Hang',
     summary: 'Hang from the bar with the feet on a box and bent knees — the arms take only as much weight as feels right.',
     activationFocus: 'Grip (forearm flexors) and shoulders getting used to hanging overhead',

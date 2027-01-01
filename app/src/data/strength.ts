@@ -17,14 +17,16 @@ export interface StrengthPlan {
 /** A focused plan: the best few drills (the rest stay listed under the muscle's Anatomy tab). */
 const MAX_DRILLS = 3;
 /** Work a weak or sore muscle can be rebuilt with. */
-const isDrill = (e: Exercise): boolean => e.category === 'stability' && !e.style;
+const isDrill = (e: Exercise): boolean => e.category === 'stability' && e.drill !== false && !e.trains.some((q) => q === 'power' || q === 'cardio');
+/** Balance and range without a load on the muscle: good work, after what makes it stronger. */
+const isControl = (e: Exercise): boolean => e.category === 'stability' && e.trains.includes('mobility') && !e.trains.includes('strength');
 
 export function strengthPlanFor(repo: AnatomyRepository, id: StructureId): StrengthPlan {
   const drills = repo
     .exercisesFor(id, 'stability')
     .filter(isDrill)
-    .map((e, i) => ({ e, i, rank: e.targets.structureIds.indexOf(id), loaded: Number(e.category === 'stability' && !!e.weight) }))
-    .sort((a, b) => a.loaded - b.loaded || a.rank - b.rank || a.i - b.i)
+    .map((e, i) => ({ e, i, rank: e.targets.structureIds.indexOf(id), loaded: Number(e.category === 'stability' && !!e.weight), control: Number(isControl(e)) }))
+    .sort((a, b) => a.loaded - b.loaded || a.control - b.control || a.rank - b.rank || a.i - b.i)
     .slice(0, MAX_DRILLS)
     .map((x) => x.e);
   const note = STRENGTH_NOTES[id];

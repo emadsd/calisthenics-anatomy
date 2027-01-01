@@ -57,6 +57,7 @@ export const exercises: Exercise[] = [
     name: 'Quadriceps Roll & Pin',
     summary: 'Roll the front and sides of the thigh, then pin and bend the knee.',
     technique: 'rolling',
+    pins: true,
     targets: {
       structureIds: ['mus_rectus_femoris', 'mus_vastus_lateralis', 'mus_vastus_medialis', 'mus_sartorius', 'mus_vastus_intermedius'],
       triggerPointIds: ['trp_rectus_femoris', 'trp_vastus_lateralis', 'trp_vastus_medialis', 'trp_sartorius', 'trp_vastus_intermedius'],
@@ -81,6 +82,7 @@ export const exercises: Exercise[] = [
     name: 'Frog Adductor Roll',
     summary: 'Inner-thigh rolling in a frog position, with knee bends to reach every line.',
     technique: 'rolling',
+    pins: true,
     targets: {
       structureIds: ['mus_adductor_longus', 'mus_adductor_magnus', 'mus_gracilis'],
       triggerPointIds: ['trp_adductor_longus', 'trp_adductor_magnus', 'trp_gracilis'],
@@ -128,6 +130,7 @@ export const exercises: Exercise[] = [
     name: 'Calf Roll & Pin',
     summary: 'Roll the calf, then pin and pump the ankle — straight knee for the gastroc, bent knee for the soleus.',
     technique: 'rolling',
+    pins: true,
     targets: {
       structureIds: ['mus_gastrocnemius', 'mus_soleus', 'mus_plantaris'],
       triggerPointIds: ['trp_gastroc_medial', 'trp_gastroc_lateral', 'trp_soleus_distal', 'trp_soleus_upper', 'trp_plantaris'],
@@ -172,6 +175,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_mob_90_90_switch',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: '90/90 Hip Switches',
     summary: 'Rotate both hips through internal and external rotation with control.',
     endRangeFocus: 'Hip internal and external rotation under control — the base for pancake and straddle',
@@ -192,6 +196,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_mob_adductor_rockback',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Adductor Rock-Backs',
     summary: 'Half-frog position rocking back into the adductors, with contract-relax.',
     endRangeFocus: 'Adductor length with the pelvis neutral — the middle-split and pancake range',
@@ -211,6 +216,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_mob_pancake_active',
     category: 'active_mobility',
+    trains: ['mobility', 'strength'],
     name: 'Active Pancake Compressions',
     summary: 'Seated straddle: fold forward actively and lift the legs at end range.',
     endRangeFocus: 'Hip flexion in straddle with active hip-flexor compression',
@@ -231,6 +237,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_mob_active_pike_compression',
     category: 'active_mobility',
+    trains: ['mobility', 'strength'],
     name: 'Seated Pike Leg Lifts',
     summary: 'Straight-leg lifts in a seated pike — end-range strength for pike and L-sit.',
     endRangeFocus: 'Active hip flexion with straight knees (hamstring length + hip-flexor strength)',
@@ -250,6 +257,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_mob_knee_to_wall',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Knee-to-Wall Ankle Rocks',
     summary: 'Drive the knee over the toes to the wall, heel down, with calf contract-relax.',
     endRangeFocus: 'Bent-knee dorsiflexion for pistols and deep squats',
@@ -271,6 +279,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_copenhagen_plank',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Copenhagen Side Plank',
     summary: 'Adductor strength in the side plank — the best-studied groin-protection drill.',
     activationFocus: 'Adductor longus & magnus isometric strength',
@@ -290,6 +299,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_side_lying_abduction',
     category: 'stability',
+    trains: ['strength'],
     name: 'Side-Lying Hip Abduction (Wall Slide)',
     summary: 'Glute medius lift with the heel sliding up a wall to stop TFL takeover.',
     activationFocus: 'Glute medius (posterior fibres) without the TFL taking over',
@@ -309,6 +319,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_single_leg_bridge',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Single-Leg Glute Bridge',
     summary: 'Hip extension driven by the glute, not the hamstring or low back.',
     activationFocus: 'Gluteus maximus hip extension with a neutral spine',
@@ -328,6 +339,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_tibialis_raise',
     category: 'stability',
+    trains: ['strength'],
     name: 'Wall Tibialis Raises',
     summary: 'Lean on a wall and lift the toes — shin strength for squats and landings.',
     activationFocus: 'Tibialis anterior strength through full dorsiflexion',

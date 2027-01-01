@@ -1,18 +1,33 @@
-# Calisthenics Anatomy 1.4 — Hybrid: weights, calisthenics and conditioning in four training days
+# Calisthenics Anatomy 1.5 — one exercise that does both: mobility and strength, stability and the back
 
 Trigger points, referred pain, kinetic chains, strengthening and skill prehab for calisthenics athletes, on an
 interactive 3D body covering head to ankle. A guided check now works out **which** of the possible causes is yours —
 movements with demonstrations, pressing the trigger points, a self-test for every driver — and builds a plan from
-what tested positive. **Train** has a hybrid program — four training days of dumbbells, bodyweight strength and
+what tested positive. **Exercises** finds the ones that train several things at once: choose mobility and strength, or
+stability and the back, watch them one after the other in 3D, and make a routine of them. **Train** has a hybrid program — four training days of dumbbells, bodyweight strength and
 conditioning that take turns — and graded flexibility, isometric and strength tracks: a short self-test puts you at
 level 1–3 and the level decides the exercises. Every drill and test is animated — in 3D, by a real human
 body — any plan plays set by set, with cues and a Done button **on your watch** and your heart rate along the way,
 **Progress** graphs what it adds up to, and the 3D body map can be swapped for the Z-Anatomy atlas.
 Expo · TypeScript · Expo Router · NativeWind v4 · three.js on expo-gl · react-native-svg · Zustand (offline-first).
 
-![Train, a Hybrid day, a superset in the player, an exercise, the 3D body and a muscle, on Android 15](docs/preview.webp)
+![Exercises that train mobility and strength at once, the first of them in 3D with the next one a tap away, the Turkish get-up, a superset in the player, the 3D body and a muscle, on Android 16](docs/preview.webp)
 
-## What's new in 1.4 — the Hybrid program
+## What's new in 1.5 — find an exercise by what it combines
+
+| | Deliverable | Where |
+|---|---|---|
+| Finder | **Choose several things at once and get the exercises that do all of them in one movement**: Strength, Mobility, Stability, Power, Cardio, Release, and any part of the body. **Any two kinds give at least ten**: *Mobility + Strength* 37, *Stability + Strength* 57, *Power + Mobility* 10 — and with a part of the body, *Stability + Back* 34. The number on each button is how many would be left, one that would leave none is dimmed, and the best match comes first. Typing “mobility strength” or “stability back” in the search does the same | `src/data/mix.ts`, `src/features/library/LibraryScreen.tsx` |
+| Watch them all | **One demonstration after the other**: *Watch all 37* opens the first, and the bar at the bottom goes on to the next one without waiting — the 3D view stays and changes what it shows. Each one has its dose, its steps, *Start* and *Add to routine* right there. A tap on any exercise in the list begins with that one | `src/features/exercise/ExerciseScreen.tsx`, `context.ts` |
+| In turns | No exercise is a massage and hard work at once, so *Release + Strength* gives **pairs for the same muscle**: first release it, then work it (the lats: foam roll, then chin-ups). 28 pairs, 7 of them for the back | `mixer.turns` in `src/data/mix.ts` |
+| A routine of them | One tap makes a routine of the six best that go together — different parts of the body, the advanced ones only when nothing else is left — and opens it, ready to start. It stays on Train | `mixer.routine`, `makeRoutine` in `src/store/useUserStore.ts` |
+| Exercises | **66 new ones with demos**, made for this: *strength + mobility* — Hindu push-up, Jefferson curl, windmill, overhead squat, bottom-squat press, pullover, deep split squat, curtsy lunge, weighted pancake, deep push-up, pistol squat, windshield wipers, skin the cat, prone swimmers · *stability + mobility* — hip airplane, single-leg star reach, crab reach, side plank reach-through, lunge & reach, beast to plank, dumbbell arm bar, inchworm, circle kick · *stability + strength* — bird-dog row, single-leg deadlift to row, overhead march, handstand shoulder taps, tuck front-lever row, L-sit pull-up, bear crawl, **the Turkish get-up** · *power + mobility* — deep frog jump, jumping Cossack switch, wide-stance squat jump, plank-to-pike jump, straight-leg kick, arch-to-hollow swing · *power + strength* — dumbbell swing, snatch, high pull, push press and squat jump, jumping pull-up · *power + stability* — hop & stick, lunge to hop, single-leg deadlift to hop, half-turn jump, handstand kick-up, one-arm swing, skater jump · *with cardio* — ski swing, cross toe-touch, sprinter switch, Spider-Man climber, pike toe touch, deep-squat burpee, squat jack, frogger, tuck jump, plank jack · and *strength* with it — squat, curl & press, lunge & press, lunge to knee drive, push-up & climbers, walk-out push-up, fast farmer march | `src/data/seed/train/combined.ts`, `quick.ts`, `src/data/seed/demos/combined.ts`, `quick.ts` |
+| What an exercise trains | **Every exercise says all it trains**, in lists and on its page (*Strength + Mobility*), instead of one of three kinds. Advanced ones say what to be able to do first | `trains`, `prerequisite` in `src/domain/schema.ts` |
+| Routines | There can be several now: *Add to routine* asks which, with a tick on those that have the exercise | `src/components/exercise/AddToRoutine.tsx` |
+| Demos | A crawl and a walk-out step hand by hand, a knee held just off the floor is no longer laid on it, and a demo of many moves (a get-up, a burpee) offers its main positions as steps instead of a button for each of up to 22 moves. The check now also looks for hands that go through a wall | `off` in `src/demo/types.ts`, `stepKeys` in `src/demo/solve.ts`, `scripts/check-demos.ts` |
+| Slow phones | **Leaving a page while its demo plays is instant on a slow phone too**: 3D frames it couldn't draw in time piled up, and the app stood still until all were done. Now it gets as many as it can draw; a fast phone draws as before | `src/lib/framePace.ts` |
+
+## Version 1.4 — the Hybrid program
 
 | | Deliverable | Where |
 |---|---|---|
@@ -101,7 +116,7 @@ Milestone 4 added the realistic look, the Strengthen card, 15 strengthening dril
 3 the animated demos and the set-by-set player.
 
 Totals: **89 structures** (84 muscles + spine, hip, ankle, wrist), 110 trigger points, 58 pain zones, 42 kinetic
-links (40 with a self-test), 211 drills with demos, 36 self-tests and 10 movement questions with demos, 4 non-muscle
+links (40 with a self-test), 277 exercises with demos, 36 self-tests and 10 movement questions with demos, 4 non-muscle
 sources, 21 red flags, 5 skills, 26 Train tracks (78 levels), 4 of them the days of the Hybrid program.
 
 Architecture, the 3D pipeline, the demo engine, the guided check and the atlas import:
@@ -178,8 +193,9 @@ npm pkg set main=expo-router/entry
 | `npm run typecheck` | `tsc --noEmit` (strict, `noUncheckedIndexedAccess`) |
 | `npm run validate:data` | content integrity + 3D checks (anchors, every X on its muscle) + stale-scene / stale-atlas check + every muscle has a strengthening drill or note + Mode A rankings |
 | `npm run build:scene` | regenerate the shipped 3D scene after editing models, anchors or zone volumes |
-| `npm run check:3d` | pack round-trip, picking smoke test, zone heat coverage, timings |
+| `npm run check:3d` | pack round-trip, picking smoke test, zone heat coverage, timings, the pace of the 3D views on slow and fast phones |
 | `npm run check:demos` | every drill, self-test and movement question has a demo and up-to-date pictures; on the drawn body, over the whole loop: nothing through the floor or the props, planted hands and feet stay put with the fingers the right way, hands stay out of the trunk, joints stay within their range, nothing jumps, cues fit |
+| `npm run check:mix` | the finder: everything found has all that was chosen, any two kinds give at least ten exercises (or eight pairs in turns), the number on each button is what a tap gives, from any place in a list the next one is right, made routines are varied and not too hard, typed combinations |
 | `npm run check:session` | every drill, skill routine, Strengthen card and Train level expands into a sane set-by-set session and continues from any step; check rules; saved-data migration |
 | `npm run check:progress` | history and graphs: days and ranges across time zones, what counts as a result, pain, levels, limits (a full history fits the phone's storage), axes, saved-data migration |
 | `npm run check:watch` | the watch: every message a heart-rate sensor can send, a session's curve, what the watch is told in every session the app can build, and the sensor connection against a make-believe Bluetooth |
@@ -210,7 +226,11 @@ npm pkg set main=expo-router/entry
   pain area (no “where” step).
 - **Exercises → search “supra” → Supraspinatus:** under the 3D card, *Strengthen* lists its drills; **Start** runs them
   set by set (about 11 minutes). On *Masseter* it explains why the jaw isn't trained for strength.
-- **Exercises → Release → Shoulder → Subscapularis Armpit Release:** its page — the demo, the dose, Start, how to do it
+- **Exercises → Mobility → Strength:** 37 exercises do both at once, Cossack Squat first. **Watch all 37** plays them one
+  after the other: *Next: Dead Hang*. Back, add *Back* and 19 are left; **Routine of 6** opens *Strength + Mobility · Back*
+  with Start. *Clear*, then *Stability* and *Back*: Bird Dog, Bird-Dog Row, Side Plank…
+- **Exercises → Release → Strength:** 28 pairs, each under its muscle: *Glute & Piriformis Ball Release*, then *Glute Bridge*.
+- **Exercises → Release → Shoulders → Subscapularis Armpit Release:** its page — the demo, the dose, Start, how to do it
   and the muscles it works. Search a muscle (“hamstrings”) and the exercises that work it come up too.
 - **Body → Explore:** the realistic body — fibred muscle, white tendons at the wrists and ankles, darker creases
   between muscles. Select a muscle and its referral area glows and pulses on top.
@@ -257,17 +277,18 @@ quick look, `npm run demo:sheets -- <id-fragment>` writes contact sheets of the 
 
 ## Verification status
 
-Type-checks strictly; `validate:data`, `check:3d`, `check:demos`, `check:session`, `check:progress`, `check:watch`,
-`check:native`, `check:checks` and `check:atlas` pass with 0 errors. Screens were rendered from the real components in headless Chrome (the 3D views through a WebGL2
+Type-checks strictly; `validate:data`, `check:3d`, `check:demos`, `check:mix`, `check:session`, `check:progress`,
+`check:watch`, `check:native`, `check:checks` and `check:atlas` pass with 0 errors. Screens were rendered from the real components in headless Chrome (the 3D views through a WebGL2
 stand-in that runs the app's own shaders, picking and packed scene), and a phone-size browser test played demos, ran a
 full guided session, a Strengthen session and a complete “Find your cause” check — Back, every stage, the result, its
 plan as a session, the marks on the Chain tab, and the check from a pain area on the 3D body — the tabs and every page
-(programs, skills, routines, exercises, the library's filters and search), the Train tracks (level test,
+(programs, skills, routines, exercises, the finder — its numbers, its lists, one exercise after the other, the routines it makes — and the search), the Train tracks (level test,
 your level saved, switching levels, a level session and today's session), used the demo player:
 drag to turn, the view buttons, freezing on a step, half speed and full screen, left and continued sessions, and read
 every graph on months of made-up training (that test harness is not part of this kit). For the watch, the release build
 also ran on Android 15 and 16 emulators, with a simulated heart-rate sensor on their Bluetooth and a stand-in for Garmin
-Connect that hears the notifications and presses their buttons; **on a real watch it's still to be tried**: whether
+Connect that hears the notifications and presses their buttons, and once more set to Hebrew (the app, in English, stays
+left to right); **on a real watch it's still to be tried**: whether
 Garmin Connect passes the buttons on, and the Fenix 8's broadcast. The atlas pipeline was run end to end on
 a synthetic atlas, including loading it in the app; **the real Z-Anatomy file could not be downloaded in the build
 environment**, so the Blender exporter has only been syntax-checked — read the import report on your first run.

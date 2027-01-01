@@ -382,6 +382,10 @@ function solvePropShapes(ctx: Ctx, spec: PropSpec, index: number): SolvedProp {
       const b = jointPoint(ctx.body, 'palmL');
       const mid = scale(add(a, b), 0.5);
       const across = normalize(sub(b, a));
+      if (spec.swing) {
+        const back = normalize(sub(scale(add(ctx.body.p.ghR, ctx.body.p.ghL), 0.5), mid));
+        return mk(heavyDumbbell(madd(mid, back, -(HEAVY.grip + HEAVY.head) / 2), back, across), false);
+      }
       if (!spec.upright) return mk(heavyDumbbell(mid, across, col(ctx.body.R.thorax, 1)), false);
       // Hanging from its top head, which lies in the palms.
       const up = normalize(add(col(ctx.body.R.thorax, 1), [0, 1, 0]));
@@ -808,6 +812,7 @@ export function prepareClip(spec: DemoSpec): Clip {
       // In the air: on nothing.
       if ((k.flat.air ?? 0) > 1) return;
       const body = i ? solveFrame({ ...clip, spots: {} }, k.flat, k.extras, { ...NOWHERE, ...pinOf(i) }).body : start.body;
+      const off = expandParts(spec.keys[i]?.off);
       for (const end of ENDS) {
         const side = sideOf(end);
         if (free.has(limbOf(end)) || (isArm(end) && (k.flat.lift ?? 0) > 1)) continue;
@@ -818,8 +823,9 @@ export function prepareClip(spec: DemoSpec): Clip {
           continue;
         }
         const also = end.startsWith('foot') ? `toes${side}` : end.startsWith('shank') ? `knee${side}` : end;
+        if (off.has(end) || off.has(also)) continue;
         const isNamed = named.has(end) || named.has(also) || (locked.has(limbOf(end)) && !end.startsWith('shank'));
-        const c = classify(body, end, clip.surfaces, isNamed);
+        const c = classify(body, end, clip.surfaces, isNamed, !isNamed && (named.has(`foot${side}`) || named.has(`toes${side}`)));
         if (c) k.contacts[end] = c;
       }
       // A forearm beside a wall while its hand stands on the floor isn't leaning on the wall.
@@ -1026,6 +1032,22 @@ export const cueAt = (clip: Clip, time: number): string | undefined => clip.keys
 
 /** Time at the end of each key's move — handy for still frames. */
 export const keyTimes = (clip: Clip): number[] => clip.keys.map((k, i) => (clip.starts[i] as number) + k.dur + k.hold * 0.5);
+
+/** More keys than this are moves, not positions: a get-up, a walk-out hand by hand. */
+const MANY_KEYS = 9;
+/** The keys worth stopping at, in order: all of them — or, where there are many, the end of each thing the demo says,
+ *  without the positions it only comes back through. */
+export function stepKeys(clip: Clip): number[] {
+  const { keys } = clip;
+  if (keys.length <= MANY_KEYS) return keys.map((_, i) => i);
+  const known = new Set<string>();
+  return keys.flatMap((k, i) => {
+    const pose = JSON.stringify(k.flat);
+    const again = known.has(pose);
+    known.add(pose);
+    return !again && keys[i + 1]?.cue !== k.cue ? [i] : [];
+  });
+}
 
 const stills = new WeakMap<Clip, number>();
 /** The moment that shows an exercise best in one picture: the key pose farthest from the first one. */

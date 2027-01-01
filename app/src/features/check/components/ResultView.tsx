@@ -10,6 +10,7 @@ import { check, isCheckSubjectId, type CheckResult, type DriverResult, type Sour
 import type { Condition } from '@/domain/schema';
 import { buildSession, formatMinutes, sessionSeconds } from '@/features/session/buildSession';
 import { cx } from '@/lib/cx';
+import { formatDay } from '@/lib/format';
 import { doneFeedback } from '@/lib/haptics';
 import { openStructure, startSession } from '@/lib/navigation';
 import { useCheckHistory, useUserStore, type SavedCheck } from '@/store/useUserStore';
@@ -136,7 +137,7 @@ export function ResultView({
   const top = shown[0];
   const likelyConditions = sources.filter((s) => s.kind === 'condition' && s.verdict === 'likely' && s.condition && s.condition !== assessFirst);
   const minutes = items.length ? formatMinutes(sessionSeconds(buildSession(items))) : null;
-  const date = completedAt ? new Date(completedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : null;
+  const date = completedAt ? formatDay(completedAt) : null;
 
   const footer = (
     <View className="gap-3">
@@ -306,9 +307,7 @@ function CheckHistory({ subjectId }: { subjectId: string }) {
       <View className="gap-1.5">
         {history.map((h) => (
           <View key={h.completedAt} className="flex-row gap-2">
-            <Text className="w-16 text-xs tabular-nums text-fg-faint">
-              {new Date(h.completedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
-            </Text>
+            <Text className="w-20 text-xs tabular-nums text-fg-faint">{formatDay(h.completedAt)}</Text>
             <Text className="flex-1 text-xs leading-4 text-fg-muted">{summary(h)}</Text>
           </View>
         ))}

@@ -111,6 +111,8 @@ export interface Key {
    *  feet jump back, then the feet. Hands or feet named here that rest on the floor carry the body on that move. Each
    *  move starts from where the one before it left the body. */
   pin?: (BodyPart | PartAlias)[] | PointRef;
+  /** Hands or feet in the air at this key, however close to the floor they are: the ones that step in a crawl. */
+  off?: (BodyPart | PartAlias)[];
 }
 
 /** Joint centres a prop or pin can refer to. */
@@ -153,8 +155,9 @@ export type PropSpec =
   /** Dumbbell held in a hand: a light one, or a `heavy` one with hexagonal heads that can stand on the floor (name its
    *  `id` in `support` or `balance`). `lever` = a light one held at one end, pointing out of the thumb side. */
   | { kind: 'dumbbell'; id?: string; hand: Side; lever?: boolean; heavy?: boolean }
-  /** One heavy dumbbell in both hands: `upright`, the palms under its top head (goblet), or level from palm to palm. */
-  | { kind: 'goblet'; id?: string; upright?: boolean };
+  /** One heavy dumbbell in both hands: `upright`, the palms under its top head (goblet); `swing`, one head between the
+   *  palms and the rest hanging on in line with the arms; or level from palm to palm. */
+  | { kind: 'goblet'; id?: string; upright?: boolean; swing?: boolean };
 
 export type Tone = 'pain' | 'mob' | 'stab';
 

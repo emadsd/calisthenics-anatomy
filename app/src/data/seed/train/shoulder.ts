@@ -14,6 +14,7 @@ export const shoulderMobilityExercises: Exercise[] = [
   {
     id: 'ex_mob_shoulder_cars',
     category: 'active_mobility',
+    trains: ['mobility', 'stability'],
     name: 'Shoulder CARs (Slow Circles)',
     summary: 'The biggest circle the arm can draw, as slowly as you can, the rest of the body still — turning out overhead and in behind the back.',
     endRangeFocus: 'The whole shoulder range: up overhead, turning out, back behind you and turning in',
@@ -35,6 +36,7 @@ export const shoulderMobilityExercises: Exercise[] = [
   {
     id: 'ex_flex_cross_body_stretch',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Cross-Body Shoulder Stretch',
     summary: 'Draw the arm across the chest with the other hand, the shoulder kept down — the classic stretch for the back of the shoulder.',
     endRangeFocus: 'Back of the shoulder: posterior deltoid, infraspinatus, teres minor and the back of the joint capsule',
@@ -54,6 +56,7 @@ export const shoulderMobilityExercises: Exercise[] = [
   {
     id: 'ex_flex_sleeper_stretch',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Sleeper Stretch',
     summary: 'Lying on your side with the upper arm out in front at shoulder height, ease the forearm down toward the floor — internal rotation for the back of the shoulder.',
     endRangeFocus: 'Internal rotation: infraspinatus, teres minor and the back of the joint capsule',
@@ -73,6 +76,7 @@ export const shoulderMobilityExercises: Exercise[] = [
   {
     id: 'ex_flex_towel_ir_stretch',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Towel Behind-Back Stretch',
     summary: 'One hand behind the lower back, the other over the shoulder, a towel between them — the top hand draws the lower one up the spine.',
     endRangeFocus: 'Internal rotation and reach-back of the lower arm; the top arm gets an overhead triceps and lat stretch',
@@ -92,6 +96,7 @@ export const shoulderMobilityExercises: Exercise[] = [
   {
     id: 'ex_mob_90_90_ir_lifts',
     category: 'active_mobility',
+    trains: ['mobility', 'strength'],
     name: 'Lying 90/90 Turn-In',
     summary: 'On your back with the arm in a 90/90 goalpost, let the forearm turn down toward your hip — then own the end by turning further on your own.',
     endRangeFocus: 'Internal rotation at shoulder height: the back of the shoulder lengthening while the subscapularis works',
@@ -111,6 +116,7 @@ export const shoulderMobilityExercises: Exercise[] = [
   {
     id: 'ex_mob_behind_back_liftoff',
     category: 'active_mobility',
+    trains: ['mobility', 'strength'],
     name: 'Behind-Back Lift-Offs',
     summary: 'Back of the hand on the lower back, lift it away and hold — internal-rotation strength right at the end of the range.',
     endRangeFocus: 'The end of internal rotation, with the subscapularis working where the range is shortest',
@@ -132,6 +138,7 @@ export const shoulderMobilityExercises: Exercise[] = [
   {
     id: 'ex_flex_doorway_er_stretch',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Doorway Turn-Out Stretch',
     summary: 'Elbow at your side, palm on a door frame, turn the body away — external rotation for the front of the shoulder and the subscapularis.',
     endRangeFocus: 'External rotation with the arm down: subscapularis, the front of the shoulder and the pec major',
@@ -151,6 +158,7 @@ export const shoulderMobilityExercises: Exercise[] = [
   {
     id: 'ex_flex_supine_90_90_er',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Lying 90/90 Turn-Out Stretch',
     summary: 'On your back with the arm in a 90/90 goalpost, let the forearm fall back toward the floor — external rotation for overhead positions.',
     endRangeFocus: 'External rotation at shoulder height: subscapularis, pec major, lat and the front of the joint capsule',
@@ -170,6 +178,7 @@ export const shoulderMobilityExercises: Exercise[] = [
   {
     id: 'ex_mob_prone_90_90_er_lifts',
     category: 'active_mobility',
+    trains: ['mobility', 'strength'],
     name: 'Prone 90/90 Turn-Out Lifts',
     summary: 'Face down with the arm in a 90/90 on the floor, turn the arm out so the hand and forearm lift off — active external rotation at its end.',
     endRangeFocus: 'External rotation past 90° with the cuff working: the front of the shoulder lengthens while the back shortens',
@@ -189,6 +198,7 @@ export const shoulderMobilityExercises: Exercise[] = [
   {
     id: 'ex_mob_wall_angel',
     category: 'active_mobility',
+    trains: ['mobility', 'stability'],
     name: 'Wall Angels',
     summary: 'Back, head and arms against a wall in a goalpost, slide the arms up and down without anything peeling off — turning out and reaching overhead together.',
     endRangeFocus: 'External rotation as the arms rise overhead: pecs and lats lengthen while the lower trapezius works',
@@ -208,6 +218,7 @@ export const shoulderMobilityExercises: Exercise[] = [
   {
     id: 'ex_mob_band_pass_through',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Band Pass-Throughs',
     summary: 'Hands wide on a band or stick, sweep the straight arms up over your head and down behind you, and back — the classic all-round shoulder opener.',
     endRangeFocus: 'Overhead reach turning into reach-back with the arms turned out: pecs, the front of the shoulder, biceps long head and lats',
@@ -227,6 +238,7 @@ export const shoulderMobilityExercises: Exercise[] = [
   {
     id: 'ex_str_cuban_rotation',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Cuban Rotations',
     summary: 'Upper arms out at shoulder height, forearms hanging down, turn them up to vertical and back — external-rotation strength for overhead lockouts.',
     activationFocus: 'The external rotators (infraspinatus, teres minor) and the lower trapezius through the full turn at shoulder height',
@@ -248,6 +260,7 @@ export const shoulderMobilityExercises: Exercise[] = [
   {
     id: 'ex_flex_behind_back_chest_opener',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Behind-Back Chest Opener',
     summary: 'Holding a strap behind you with straight arms, open the chest and lift the arms away from your back — reach-back for the front of the shoulders.',
     endRangeFocus: 'Shoulder extension: the front of the shoulder (anterior deltoid), pec major and minor, biceps long head',
@@ -267,6 +280,7 @@ export const shoulderMobilityExercises: Exercise[] = [
   {
     id: 'ex_flex_bench_shoulder_extension',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Bench Shoulder-Extension Stretch',
     summary: 'Hands on a bench behind you, arms straight, bend the knees and lower the hips until the fronts of the shoulders stretch — the bottom of a dip without the load.',
     endRangeFocus: 'Shoulder extension: anterior deltoid, pec major, biceps long head and coracobrachialis',
@@ -286,6 +300,7 @@ export const shoulderMobilityExercises: Exercise[] = [
   {
     id: 'ex_mob_reverse_tabletop',
     category: 'active_mobility',
+    trains: ['mobility', 'strength'],
     name: 'Reverse Tabletop Hold',
     summary: 'From sitting with the hands behind you, lift the hips into a flat table, chest open — shoulder extension with your weight on straight arms.',
     endRangeFocus: 'Shoulder extension under body weight: the fronts of the shoulders and the chest open while the glutes and back hold the table',
@@ -305,6 +320,7 @@ export const shoulderMobilityExercises: Exercise[] = [
   {
     id: 'ex_flex_german_hang_feet_down',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Feet-Down German Hang',
     summary: 'Back to a bar at hip height, hands on it behind you, sink the hips below it — a German hang with the feet taking most of the weight.',
     endRangeFocus: 'Deep shoulder extension with the arms high behind you: biceps long head, anterior deltoid, pec major, the front of the capsule',
@@ -324,6 +340,7 @@ export const shoulderMobilityExercises: Exercise[] = [
   {
     id: 'ex_flex_deep_dip_hold',
     category: 'active_mobility',
+    trains: ['mobility', 'strength'],
     name: 'Deep Dip Hold',
     summary: 'On dip bars, lower to the deepest position you control and hold — shoulder extension under load, the bridge to skin-the-cat and back-lever work.',
     endRangeFocus: 'Shoulder extension under load at the bottom of a dip: chest and the fronts of the shoulders lengthening, triceps holding',

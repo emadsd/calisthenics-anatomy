@@ -171,6 +171,7 @@ export const exercises: Exercise[] = [
     name: 'Triceps Roll & Pin',
     summary: 'Roll the back of the arm on a roller, then pin and bend the elbow.',
     technique: 'rolling',
+    pins: true,
     targets: {
       structureIds: ['mus_triceps_brachii'],
       triggerPointIds: ['trp_triceps_long_head', 'trp_triceps_lateral', 'trp_triceps_distal'],
@@ -260,6 +261,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_mob_shoulder_extension_liftoff',
     category: 'active_mobility',
+    trains: ['mobility', 'strength'],
     name: 'Prone Shoulder-Extension Lift-Offs',
     summary: 'Own the shoulder-extension range that dips and the muscle-up transition use.',
     endRangeFocus: 'Shoulder extension with the scapula held back — the bottom of a dip and the muscle-up transition',
@@ -282,6 +284,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_scap_pullup',
     category: 'stability',
+    trains: ['strength', 'stability'],
     name: 'Scapular Pull-Ups',
     summary: 'From a dead hang, pull the shoulder blades down and back without bending the elbows.',
     activationFocus: 'Scapular depression & retraction under body weight (lats, lower & middle trapezius)',
@@ -302,6 +305,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_straight_arm_pulldown',
     category: 'stability',
+    trains: ['strength'],
     name: 'Kneeling Straight-Arm Band Pulldown',
     summary: 'Front-lever pulling pattern: straight arms from overhead to the hips.',
     activationFocus: 'Lats & teres major through straight-arm shoulder extension with the scapula depressed',
@@ -322,6 +326,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_stab_false_grip_hang',
     category: 'stability',
+    trains: ['strength'],
     name: 'False-Grip Hang',
     summary: 'Build the wrist-flexor and elbow-flexor endurance the muscle-up transition needs.',
     activationFocus: 'Wrist flexors holding the false grip under body weight',

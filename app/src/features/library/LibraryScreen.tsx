@@ -1,40 +1,23 @@
 /**
- * Exercises — the second tab: every exercise with its picture, by kind and body part, and the app's one search
- * (exercises, muscles and joints, pain areas, skills and tracks).
+ * Exercises — the second tab: what should one exercise train, and where? Several choices at once find the exercises
+ * that do all of it in one movement (mobility and strength, stability and the back). A tap shows them one after the
+ * other, each with its demonstration, or makes a routine of them. Above it, the app's one search (exercises, muscles
+ * and joints, pain areas, skills and tracks).
  */
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExerciseRow } from '@/components/exercise/ExerciseRow';
 import { TabHeader } from '@/components/ui/PageHeader';
-import { Chip, Icon, SectionLabel, SegmentedControl, type IconName, type SegmentOption } from '@/components/ui/primitives';
-import { anatomy, type SearchHit } from '@/data';
-import type { Exercise, ExerciseCategory, RegionId } from '@/domain/schema';
-import { CATEGORY_ORDER } from '@/features/session/buildSession';
-import { openPainZone, openSkill, openStructure, openTrack } from '@/lib/navigation';
-import { categoryLabel, categoryTone, palette, toneHex, type Tone } from '@/theme/semantic';
-
-type Kind = 'all' | ExerciseCategory;
-/** Strength first here: a session runs the other way round. */
-const ORDER: readonly ExerciseCategory[] = [...CATEGORY_ORDER].reverse();
-const KINDS: readonly SegmentOption<Kind>[] = [{ key: 'all', label: 'All' }, ...ORDER.map((c) => ({ key: c, label: categoryLabel[c] }))];
-
-/** Shorter than the regions' own names, for one line of chips. */
-const PART_LABEL: Record<string, string> = {
-  rg_head: 'Head', rg_neck: 'Neck', rg_shoulder: 'Shoulder', rg_arm: 'Arm', rg_wrist_hand: 'Wrist & hand', rg_chest: 'Chest', rg_upper_back: 'Upper back',
-  rg_abdomen: 'Core', rg_lower_back: 'Lower back', rg_hip: 'Hip', rg_thigh: 'Thigh', rg_knee: 'Knee', rg_leg: 'Calf & shin', rg_ankle_foot: 'Ankle & foot',
-};
-
-/** Every exercise by kind, then name, with the body parts it works. */
-let library: { exercise: Exercise; parts: Set<RegionId> }[] | null = null;
-const allExercises = () =>
-  (library ??= anatomy
-    .exercises()
-    .map((exercise) => ({
-      exercise,
-      parts: new Set(exercise.targets.structureIds.flatMap((id) => anatomy.structure(id)?.regionId ?? [])),
-    }))
-    .sort((a, b) => ORDER.indexOf(a.exercise.category) - ORDER.indexOf(b.exercise.category) || a.exercise.name.localeCompare(b.exercise.name)));
+import { Chip, Icon, SectionLabel, type IconName } from '@/components/ui/primitives';
+import { NO_MIX, PARTS, PART_LABEL, QUALITIES, QUALITY_LABEL, anatomy, mixFromText, mixSize, mixTitle, mixer, type Mix, type PartId, type SearchHit } from '@/data';
+import type { Exercise, Quality } from '@/domain/schema';
+import { mixContext } from '@/features/exercise/context';
+import { cx } from '@/lib/cx';
+import { tapFeedback } from '@/lib/haptics';
+import { openExercise, openPainZone, openRoutine, openSkill, openStructure, openTrack } from '@/lib/navigation';
+import { useUserStore } from '@/store/useUserStore';
+import { categoryTone, palette, qualityTone, toneClass, toneHex, type Tone } from '@/theme/semantic';
 
 const GROUPS: { kind: SearchHit['kind']; title: string }[] = [
   { kind: 'exercise', title: 'Exercises' },
@@ -44,43 +27,48 @@ const GROUPS: { kind: SearchHit['kind']; title: string }[] = [
   { kind: 'skill', title: 'Skills' },
 ];
 
-type Row = { key: string; title: string } | { key: string; hit: SearchHit } | { key: string; exercise: Exercise };
+type Row = { key: string; title: string } | { key: string; hit: SearchHit } | { key: string; exercise: Exercise; from?: string };
+
+/** What fits the choices, each knowing its place: the page of one goes on to the next. */
+const fitting = (mix: Mix): Row[] => {
+  const chosen = mixSize(mix) > 0;
+  let at = 0;
+  return mixer.groups(mix).flatMap((g): Row[] => [
+    ...(g.title ? [{ key: g.key, title: g.title }] : []),
+    ...g.exercises.map((exercise) => ({ key: `${g.key}-${exercise.id}`, exercise, from: chosen ? mixContext(mix, at++) : undefined })),
+  ]);
+};
+
+const toggled = <T,>(list: readonly T[], x: T): T[] => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
+const added = <T,>(list: readonly T[], x: T): readonly T[] => (list.includes(x) ? list : [...list, x]);
+/** What the found ones have in common, said plainly: "do both at once", "do all of it at once". */
+const together = (n: number): string => (n === 2 ? 'do both at once' : 'do all of it at once');
 
 export default function LibraryScreen() {
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
-  const [kind, setKind] = useState<Kind>('all');
-  const [part, setPart] = useState<RegionId | null>(null);
+  const [mix, setMix] = useState<Mix>(NO_MIX);
   const searching = query.trim().length >= 2;
   const hits = useMemo(() => (searching ? anatomy.search(query, 60) : []), [query, searching]);
-  const closeOnly = hits.length > 0 && hits.every((h) => h.fuzzy);
-
-  const parts = useMemo(() => {
-    const used = new Set(allExercises().flatMap((e) => (kind === 'all' || e.exercise.category === kind ? [...e.parts] : [])));
-    return anatomy.regions().filter((r) => used.has(r.id));
-  }, [kind]);
-  const shown = useMemo(
-    () => allExercises().filter((e) => (kind === 'all' || e.exercise.category === kind) && (!part || e.parts.has(part))),
-    [kind, part],
-  );
+  const typed = useMemo(() => (searching ? mixFromText(query) : null), [query, searching]);
+  const closeOnly = !typed && hits.length > 0 && hits.every((h) => h.fuzzy);
 
   const rows = useMemo((): Row[] => {
-    if (searching)
+    if (searching) {
       // The kind with the best match first.
-      return GROUPS.map((g) => ({ ...g, group: hits.filter((h) => h.kind === g.kind) }))
+      const named = GROUPS.map((g) => ({ ...g, group: hits.filter((h) => h.kind === g.kind) }))
         .filter((g) => g.group.length)
         .sort((a, b) => (b.group[0]?.score ?? 0) - (a.group[0]?.score ?? 0))
         .flatMap((g): Row[] => [{ key: g.kind, title: g.title }, ...g.group.map((hit) => ({ key: `${hit.kind}-${hit.item.id}`, hit }))]);
-    return ORDER.flatMap((c): Row[] => {
-      const group = shown.filter((e) => e.exercise.category === c);
-      return group.length ? [{ key: c, title: `${categoryLabel[c]} · ${group.length}` }, ...group.map(({ exercise }) => ({ key: exercise.id, exercise }))] : [];
-    });
-  }, [searching, hits, shown]);
-
-  const pickKind = (k: Kind) => {
-    setKind(k);
-    if (part && !allExercises().some((e) => (k === 'all' || e.exercise.category === k) && e.parts.has(part))) setPart(null);
-  };
+      if (!typed) return named;
+      const fit = fitting(typed);
+      const found = mixer.find(typed).length || mixer.turns(typed).length;
+      const typedRows: Row[] = fit.length ? [{ key: 'mix', title: `${mixTitle(typed)} · ${found}` }, ...fit] : [];
+      // "mobility strength" can only mean this; "mobility" alone is also the name of things.
+      return mixSize(typed) > 1 ? [...typedRows, ...named.filter((r) => !('hit' in r && r.hit.fuzzy))] : [...named, ...typedRows];
+    }
+    return fitting(mix);
+  }, [searching, hits, typed, mix]);
 
   return (
     <View className="flex-1 bg-ink-950">
@@ -93,7 +81,7 @@ export default function LibraryScreen() {
         windowSize={9}
         contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 32, paddingHorizontal: 16 }}
         ListHeaderComponent={
-          <View className="gap-3 pb-1">
+          <View className="gap-3 pb-3">
             <TabHeader title="Exercises" />
             <View className="flex-row items-center gap-2 rounded-xl border border-ink-600 bg-ink-850 px-3">
               <Icon name="search-outline" size={18} color={palette.fg.faint} />
@@ -118,28 +106,145 @@ export default function LibraryScreen() {
             {searching ? (
               closeOnly ? <Text className="text-xs text-fg-muted">Nothing spelled “{query.trim()}” — closest matches:</Text> : null
             ) : (
-              <>
-                <SegmentedControl options={KINDS} value={kind} onChange={pickKind} />
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 pr-2">
-                  <Chip label="Whole body" tone="focus" selected={part === null} onPress={() => setPart(null)} />
-                  {parts.map((r) => (
-                    <Chip key={r.id} label={PART_LABEL[r.id] ?? r.name} tone="focus" selected={part === r.id} onPress={() => setPart(part === r.id ? null : r.id)} />
-                  ))}
-                </ScrollView>
-              </>
+              <Finder mix={mix} onChange={setMix} />
             )}
           </View>
         }
         ListEmptyComponent={<Text className="pt-4 text-sm text-fg-muted">{searching ? `No matches for “${query.trim()}”.` : 'No exercises here.'}</Text>}
-        renderItem={({ item }) =>
+        renderItem={({ item, index }) =>
           'title' in item ? (
-            <SectionLabel className="mt-5">{item.title}</SectionLabel>
+            <SectionLabel className={index ? 'mt-5' : 'mt-1'}>{item.title}</SectionLabel>
           ) : (
-            <View className="pb-2">{'exercise' in item ? <ExerciseRow exercise={item.exercise} /> : <Hit hit={item.hit} />}</View>
+            <View className="pb-2">{'exercise' in item ? <ExerciseRow exercise={item.exercise} from={item.from} kind /> : <Hit hit={item.hit} />}</View>
           )
         }
       />
     </View>
+  );
+}
+
+/** What to train and where, several at a time, and what comes of it. A choice that would leave nothing is dimmed. */
+function Finder({ mix, onChange }: { mix: Mix; onChange: (mix: Mix) => void }) {
+  const makeRoutine = useUserStore((s) => s.makeRoutine);
+  const counts = useMemo(() => mixer.counts(mix), [mix]);
+  // Where no one exercise does all of it: how many pairs do it in turns.
+  const inTurns = useMemo(
+    () =>
+      new Map<Quality | PartId, number>([
+        ...QUALITIES.filter((q) => !counts[q]).map((q) => [q, mixer.turns({ ...mix, trains: added(mix.trains, q) }).length] as const),
+        ...PARTS.filter((p) => !counts[p]).map((p) => [p, mixer.turns({ ...mix, parts: added(mix.parts, p) }).length] as const),
+      ]),
+    [mix, counts],
+  );
+  const size = mixSize(mix);
+  const found = useMemo(() => mixer.find(mix).length, [mix]);
+  const pairs = useMemo(() => (found ? 0 : mixer.turns(mix).length), [mix, found]);
+  const routine = useMemo(() => (size && (found > 1 || pairs) ? mixer.routine(mix) : []), [mix, size, found, pairs]);
+  const first = useMemo(() => mixer.groups(mix)[0]?.exercises[0], [mix]);
+  const all = found || pairs * 2;
+  const title = mixTitle(mix);
+  return (
+    <>
+      <View className="flex-row flex-wrap justify-between gap-y-2">
+        {QUALITIES.map((q) => (
+          <QualityTile
+            key={q}
+            label={QUALITY_LABEL[q]}
+            count={counts[q]}
+            pairs={inTurns.get(q) ?? 0}
+            tone={qualityTone[q]}
+            selected={mix.trains.includes(q)}
+            onPress={() => onChange({ ...mix, trains: toggled(mix.trains, q) })}
+          />
+        ))}
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 pr-2">
+        {PARTS.map((p) => {
+          const selected = mix.parts.includes(p);
+          const none = !counts[p] && !inTurns.get(p) && !selected;
+          return (
+            <View key={p} className={none ? 'opacity-40' : undefined}>
+              <Chip label={PART_LABEL[p]} tone="focus" selected={selected} onPress={none ? undefined : () => onChange({ ...mix, parts: toggled(mix.parts, p) })} />
+            </View>
+          );
+        })}
+      </ScrollView>
+      {size ? (
+        <View className="gap-2.5 rounded-xl border border-ink-700 bg-ink-900 p-3">
+          <View className="flex-row items-start gap-3">
+            <View className="flex-1 gap-0.5">
+              <Text accessibilityRole="header" className="text-base font-bold text-fg">
+                {title}
+              </Text>
+              <Text accessibilityLiveRegion="polite" className="text-[13px] text-fg-muted">
+                {pairs
+                  ? `No one exercise does ${size === 2 ? 'both' : 'all of it'}. ${pairs === 1 ? 'One pair does' : `${pairs} pairs do`} it in turns: release a muscle, then work it.`
+                  : `${found} exercise${found === 1 ? '' : 's'}${size > 1 ? ` ${found === 1 ? together(size).replace('do', 'does') : together(size)}` : ' · choose more to combine'}`}
+              </Text>
+            </View>
+            <Pressable onPress={() => onChange(NO_MIX)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Clear the choices" className="py-0.5 active:opacity-60">
+              <Text className="text-[13px] font-semibold text-fg-muted">Clear</Text>
+            </Pressable>
+          </View>
+          {routine.length && first ? (
+            <View className="flex-row gap-2">
+              <Pressable
+                onPress={() => {
+                  tapFeedback();
+                  openExercise(first.id, mixContext(mix, 0));
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`Watch all ${all} ${title} exercises, one after the other`}
+                className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl bg-stab px-2 py-2.5 active:opacity-80"
+              >
+                <Icon name="play" size={16} color={palette.ink['950']} />
+                <Text className="shrink text-sm font-bold text-ink-950">Watch all {all}</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  tapFeedback();
+                  openRoutine(makeRoutine(title, routine.map((e) => e.id)));
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`Make a routine of ${routine.length} ${title} exercises`}
+                className="flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-ink-600 bg-ink-800 px-2 py-2.5 active:opacity-70"
+              >
+                <Icon name="list-outline" size={17} color={palette.fg.DEFAULT} />
+                <Text className="shrink text-sm font-semibold text-fg">Routine of {routine.length}</Text>
+              </Pressable>
+            </View>
+          ) : null}
+        </View>
+      ) : (
+        <Text className="text-[13px] leading-5 text-fg-muted">Choose two or more, like Mobility and Strength: you get exercises that do both at once.</Text>
+      )}
+    </>
+  );
+}
+
+function QualityTile({ label, count, pairs, tone, selected, onPress }: { label: string; count: number; pairs: number; tone: Tone; selected: boolean; onPress: () => void }) {
+  const t = toneClass[tone];
+  const n = count || pairs;
+  const none = !n && !selected;
+  return (
+    <Pressable
+      onPress={() => {
+        tapFeedback();
+        onPress();
+      }}
+      disabled={none}
+      accessibilityRole="button"
+      accessibilityState={{ selected, disabled: none }}
+      accessibilityLabel={`${label}, ${n} ${count || !pairs ? 'exercise' : 'pair'}${n === 1 ? '' : 's'}`}
+      className={cx(
+        'min-h-[44px] w-[32%] flex-row flex-wrap content-center items-center justify-center gap-x-1.5 rounded-xl border px-1 py-1.5',
+        selected ? cx(t.bg, t.border) : 'border-ink-600 bg-ink-800',
+        none ? 'opacity-40' : 'active:opacity-70',
+      )}
+    >
+      <Text className={cx('text-[13px] font-semibold', selected ? t.text : 'text-fg')}>{label}</Text>
+      <Text className={cx('text-[11px]', selected ? t.text : 'text-fg-faint')}>{n}</Text>
+    </Pressable>
   );
 }
 

@@ -141,6 +141,7 @@ export const exercises: Exercise[] = [
   {
     id: 'ex_mob_side_bend_breathing',
     category: 'active_mobility',
+    trains: ['mobility'],
     name: 'Overhead Side Bend & Rib Breathing',
     summary: 'A long overhead side-bend held while breathing into the stretched ribs, then reaching a little further.',
     endRangeFocus: 'Ribs opening on the long side',

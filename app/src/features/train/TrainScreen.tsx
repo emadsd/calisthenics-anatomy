@@ -47,7 +47,7 @@ export default function TrainScreen() {
             {routines.map((r) => (
               <RoutineRow key={r.id} routine={r} />
             ))}
-            {hydrated && !routines.length ? (
+            {hydrated ? (
               <Pressable
                 onPress={openExercises}
                 accessibilityRole="button"
@@ -55,7 +55,7 @@ export default function TrainScreen() {
                 className="flex-row items-center gap-3 rounded-xl border border-dashed border-ink-600 p-3 active:opacity-70"
               >
                 <Icon name="add-circle-outline" size={20} color={palette.fg.DEFAULT} />
-                <Text className="flex-1 text-sm leading-5 text-fg-muted">Build your own: “Add to routine” on any exercise puts it here.</Text>
+                <Text className="flex-1 text-sm leading-5 text-fg-muted">Build your own: choose what to combine, like mobility and strength.</Text>
                 <Icon name="chevron-forward" size={16} color={palette.fg.faint} />
               </Pressable>
             ) : null}

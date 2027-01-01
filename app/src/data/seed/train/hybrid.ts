@@ -12,14 +12,14 @@ const BREATH_RULE = 'Dizzy, chest pain or a breath that won’t settle in the re
 
 /**
  * Train tab, Hybrid program: explosive work, dumbbells, the muscle-up and conditioning. All `stability`
- * (they run after the warm-up); `style` marks the fast ones, which are never offered as rehab drills.
+ * (they run after the warm-up); those that train power or cardio are never offered as rehab drills.
  */
 export const hybridExercises: Exercise[] = [
   // ═══ POWER ═══════════════════════════════════════════════════════════════════════════
   {
     id: 'ex_pow_explosive_pushup',
     category: 'stability',
-    style: 'power',
+    trains: ['power', 'strength'],
     name: 'Explosive Push-Up',
     summary: 'A push-up pressed so fast that the hands leave the floor — teaches chest and triceps to push hard and quickly before the heavier sets.',
     activationFocus: 'Chest, triceps and front shoulder at full speed, the trunk stiff from heels to head',
@@ -40,7 +40,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_pow_clap_pushup',
     category: 'stability',
-    style: 'power',
+    trains: ['power', 'strength'],
     name: 'Clapping Push-Up',
     summary: 'Enough push to clap before the hands come back — for when 20 clean push-ups are no longer a challenge.',
     activationFocus: 'Chest, triceps and front shoulder: push explosively, then catch the landing',
@@ -61,7 +61,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_pow_high_pullup',
     category: 'stability',
-    style: 'power',
+    trains: ['power', 'strength'],
     name: 'High Pull-Up',
     summary: 'A pull-up done so hard that the bar meets the chest, not the chin — the pulling power a muscle-up is made of.',
     activationFocus: 'Lats, mid-back and biceps pulling fast, elbows driving down and behind you',
@@ -81,7 +81,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_pow_knee_drive_swing',
     category: 'stability',
-    style: 'power',
+    trains: ['power'],
     name: 'Knee-Drive Swing',
     summary: 'The first half of a muscle-up on its own: a small swing, knees to the chest, and straight-ish arms pushing the bar away in front.',
     activationFocus: 'Abs and hip flexors lift the knees while the lats push the bar down and forward',
@@ -102,13 +102,14 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_pow_muscle_up',
     category: 'stability',
-    style: 'power',
+    trains: ['power', 'strength'],
     name: 'Bar Muscle-Up',
     summary: 'From a hang to straight arms over the bar in one move: swing, knees, a fast high pull and a quick turn of the elbows.',
     activationFocus: 'Lats and biceps for the pull, chest and triceps for the press, the abs linking the two',
     targets: { structureIds: ['mus_latissimus_dorsi', 'mus_triceps_brachii', 'mus_pectoralis_major', 'mus_biceps_brachii', 'mus_rectus_abdominis'] },
     equipment: [{ equipmentId: 'eq_pullup_bar' }],
-    setup: 'A fixed bar with free space above and in front of it. Ready for it: about 10 strict pull-ups, 3 high pull-ups and 8 straight-bar dips.',
+    prerequisite: 'About 10 strict pull-ups, 3 high pull-ups and 8 straight-bar dips.',
+    setup: 'A fixed bar with free space above and in front of it.',
     steps: [
       { text: 'Swing into a long arch, then let the body come back under the bar.' },
       { text: 'Drive the knees to the chest and push the bar down toward your hips.', cue: 'Pull round the bar, not straight up at it.' },
@@ -123,7 +124,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_pow_jump_squat',
     category: 'stability',
-    style: 'power',
+    trains: ['power'],
     name: 'Jump Squat',
     summary: 'A half squat straight into a jump — quick strength for the thighs and glutes, and practice in landing well.',
     activationFocus: 'Quads, glutes and calves pushing off hard and catching the landing softly',
@@ -144,7 +145,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_pow_jump_lunge',
     category: 'stability',
-    style: 'power',
+    trains: ['power', 'cardio', 'stability'],
     name: 'Jumping Lunge',
     summary: 'Switch legs in the air between two lunges — single-leg power and balance in one move.',
     activationFocus: 'Quads and glutes of both legs, the hip muscles steadying every landing',
@@ -167,6 +168,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_str_bar_dip',
     category: 'stability',
+    trains: ['strength'],
     name: 'Straight-Bar Dip',
     summary: 'A dip over a single bar, leaning forward over it — the upper half of the muscle-up, and hard work for chest and triceps.',
     activationFocus: 'Chest and triceps, with the trunk leaning over the bar and the shoulders pressed down',
@@ -188,6 +190,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_str_db_floor_press',
     category: 'stability',
+    trains: ['strength'],
     weight: 'each',
     name: 'Dumbbell Floor Press',
     summary: 'A bench press on the floor: the elbows can’t go too deep, so you can press heavier with calm shoulders.',
@@ -208,6 +211,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_str_db_press',
     category: 'stability',
+    trains: ['strength'],
     weight: 'each',
     name: 'Standing Dumbbell Press',
     summary: 'Press two dumbbells overhead without leaning back — shoulders do the work, abs and glutes keep you upright.',
@@ -228,6 +232,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_str_db_row',
     category: 'stability',
+    trains: ['strength'],
     weight: 'one',
     name: 'One-Arm Dumbbell Row',
     summary: 'One hand on a bench or a chair, the other rows the weight to the hip — back strength without tiring the lower back.',
@@ -248,6 +253,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_str_db_curl',
     category: 'stability',
+    trains: ['strength'],
     weight: 'each',
     name: 'Dumbbell Curl',
     summary: 'Curl with a turn of the palm — direct work for the elbow flexors, so the pull-ups don’t end at tired arms.',
@@ -268,6 +274,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_str_goblet_squat',
     category: 'stability',
+    trains: ['strength'],
     weight: 'one',
     name: 'Goblet Squat',
     summary: 'A deep squat with one dumbbell at the chest — its weight balances you, so you can sit deeper with an upright back.',
@@ -288,6 +295,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_str_db_rdl',
     category: 'stability',
+    trains: ['strength'],
     weight: 'each',
     name: 'Dumbbell Romanian Deadlift',
     summary: 'Hips back, weights close to the legs — strong hamstrings and glutes, and the hinge every lift from the floor needs.',
@@ -308,6 +316,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_str_db_lunge',
     category: 'stability',
+    trains: ['strength', 'stability'],
     weight: 'each',
     name: 'Dumbbell Reverse Lunge',
     summary: 'The reverse lunge with a weight in each hand — single-leg strength that stays kind to the knees.',
@@ -328,6 +337,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_str_db_thruster',
     category: 'stability',
+    trains: ['strength', 'cardio'],
     weight: 'each',
     name: 'Dumbbell Thruster',
     summary: 'A squat that ends in an overhead press, in one breath — legs, shoulders and heart rate together.',
@@ -348,7 +358,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_str_db_clean_press',
     category: 'stability',
-    style: 'power',
+    trains: ['power', 'strength'],
     weight: 'each',
     name: 'Dumbbell Clean & Press',
     summary: 'From the thighs to the shoulders with a snap of the hips, then overhead — the whole body learns to move a weight together.',
@@ -370,6 +380,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_str_renegade_row',
     category: 'stability',
+    trains: ['strength', 'stability'],
     weight: 'each',
     name: 'Renegade Row',
     summary: 'A plank on two dumbbells, rowing one at a time — a back exercise that is really a test for the middle of the body.',
@@ -390,6 +401,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_str_db_twist',
     category: 'stability',
+    trains: ['strength'],
     weight: 'one',
     name: 'Seated Dumbbell Twist',
     summary: 'Lean back and turn the ribs from side to side with a weight in front of the chest — trunk strength for turning.',
@@ -410,6 +422,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_str_suitcase_march',
     category: 'stability',
+    trains: ['stability', 'strength'],
     weight: 'one',
     name: 'Suitcase March',
     summary: 'March on the spot with one heavy dumbbell at your side: the trunk learns not to give in to a load that pulls it over.',
@@ -432,7 +445,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_eng_burpee',
     category: 'stability',
-    style: 'conditioning',
+    trains: ['cardio', 'power', 'strength'],
     name: 'Burpee',
     summary: 'Down to a push-up, back up and into a jump. Nothing raises the heart rate faster with less equipment.',
     activationFocus: 'The whole body: legs and chest take turns, the abs hold every plank',
@@ -453,7 +466,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_eng_step_burpee',
     category: 'stability',
-    style: 'conditioning',
+    trains: ['cardio'],
     name: 'Step-Back Burpee',
     summary: 'The burpee without a jump or a push-up: step back, step in, stand up. The way in — and a good day-off version.',
     activationFocus: 'Legs and hips getting you up and down, the abs holding the plank',
@@ -473,7 +486,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_eng_mountain_climber',
     category: 'stability',
-    style: 'conditioning',
+    trains: ['cardio', 'stability'],
     name: 'Mountain Climber',
     summary: 'Running in a plank: knees to the chest in turn, hands planted — conditioning that trains the abs on the way.',
     activationFocus: 'Abs and hip flexors, with shoulders and chest holding the plank',
@@ -493,7 +506,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_eng_high_knees',
     category: 'stability',
-    style: 'conditioning',
+    trains: ['cardio'],
     name: 'High Knees',
     summary: 'Running on the spot with the knees to hip height — simple, quick, and easy to scale down to a march.',
     activationFocus: 'Hip flexors and calves, the trunk tall over quick feet',
@@ -513,7 +526,7 @@ export const hybridExercises: Exercise[] = [
   {
     id: 'ex_eng_shoulder_taps',
     category: 'stability',
-    style: 'conditioning',
+    trains: ['cardio', 'stability'],
     name: 'Plank Shoulder Taps',
     summary: 'A straight-arm plank on one hand at a time. The arms look busy, but the work is in keeping the hips still.',
     activationFocus: 'Abs and obliques against the turn, serratus and shoulder of the supporting arm',
