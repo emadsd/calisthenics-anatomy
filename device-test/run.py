@@ -801,6 +801,43 @@ def mix():
     to_top()
 
 
+def threads(name):
+    """What every thread of the app is doing right now (the emulator lets us look)."""
+    dump = shell(f"su 0 debuggerd -b $(pidof {APP})", timeout=90)
+    (OUT / f"{name}.txt").write_text(dump)
+    return {t.split('"')[1]: t for t in dump.split("\n\n") if t.lstrip().startswith('"')}
+
+
+def leaving():
+    """Leaving a page while its demonstration plays: the app goes on at once, however slow the phone draws."""
+    tap("Exercises")
+    if sees("Clear search", 3):  # the last search is still there
+        tap("Clear search")
+    tap("Search")
+    time.sleep(3)
+    shell("input text taps")
+    check(sees("Handstand Shoulder Taps, ", 20), "an exercise with a demonstration")
+    d.press("back")  # the keyboard
+    time.sleep(1)
+    for seconds in (15, 35):
+        tap("Handstand Shoulder Taps, ")
+        if sees("Play the demonstration", 10):
+            tap("Play the demonstration")
+        check(sees("Pause the demonstration", 60), "it plays")
+        time.sleep(seconds)
+        d.press("back")
+        left = time.time()
+        time.sleep(2)
+        if not d(description="Clear search").exists:
+            threads(f"threads-{seconds}")
+        there = until(lambda: d(description="Clear search").exists, 120, 0.2)
+        took = time.time() - left
+        shot(f"left-after-{seconds}")
+        check(there and took < 6, f"after {seconds} s of it, the list answers {took:.0f} s later")
+    tap("Clear search")
+    tap("Train")
+
+
 def on_the_phone(until_text, most=30):
     """Moves a session along with the buttons on the phone until something is on screen."""
     for _ in range(most):
