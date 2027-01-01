@@ -33,6 +33,7 @@ interface Header {
   meshes: MeshEntry[];
   markers: Record<string, MarkerPose>;
   zones: Record<string, ZoneShape>;
+  views?: Record<string, number>;
 }
 
 const align4 = (n: number) => (n + 3) & ~3;
@@ -76,7 +77,7 @@ export function encodeAtlas(bundle: AnatomyBundle, meta: { sourceHash: string; c
   for (const [id, m] of Object.entries(bundle.markers)) {
     markers[id] = { ...m, p: m.p.map(round2) as unknown as MarkerPose['p'], n: m.n.map((v) => Math.round(v * 1000) / 1000) as unknown as MarkerPose['n'] };
   }
-  const header: Header = { format: 1, sourceHash: meta.sourceHash, credit: meta.credit, meshes: entries.map((x) => x.e), markers, zones: bundle.zones };
+  const header: Header = { format: 1, sourceHash: meta.sourceHash, credit: meta.credit, meshes: entries.map((x) => x.e), markers, zones: bundle.zones, views: bundle.views };
   const json = asciiJson(header);
   const headStart = 8;
   const dataStart = align4(headStart + json.length);
@@ -106,6 +107,19 @@ export function encodeAtlas(bundle: AnatomyBundle, meta: { sourceHash: string; c
 
 export function isAtlas(bytes: Uint8Array): boolean {
   return bytes.length > 8 && MAGIC.every((b, i) => bytes[i] === b);
+}
+
+/** The same file with the best views written into its header. */
+export function withViews(bytes: Uint8Array, views: Record<string, number>): Uint8Array {
+  const json = asciiJson({ ...atlasHeader(bytes), views });
+  const from = align4(8 + new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(4, true));
+  const to = align4(8 + json.length);
+  const out = new Uint8Array(to + bytes.length - from);
+  out.set(MAGIC, 0);
+  new DataView(out.buffer).setUint32(4, json.length, true);
+  for (let i = 0; i < json.length; i++) out[8 + i] = json.charCodeAt(i);
+  out.set(bytes.subarray(from), to);
+  return out;
 }
 
 /** Header only (credits, hash) without unpacking the meshes. */
@@ -163,5 +177,5 @@ export function decodeAtlas(input: Uint8Array): AnatomyBundle & { credit: string
     byStructure,
     bounds: unionBounds([...skin.map((s) => s.bounds), ...parts.map((p) => p.bounds)]),
   };
-  return { scene, markers: header.markers, zones: header.zones, credit: header.credit, sourceHash: header.sourceHash };
+  return { scene, markers: header.markers, zones: header.zones, views: header.views, credit: header.credit, sourceHash: header.sourceHash };
 }

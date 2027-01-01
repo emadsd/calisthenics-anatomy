@@ -838,6 +838,48 @@ def mix():
     to_top()
 
 
+def muscle():
+    """The muscle page's 3D view: a muscle of the forearm on its own, its tendon, ligaments, and turning it."""
+    tap("Exercises")
+    sees("Strength, ", 15)
+    d(className="android.widget.EditText").click()
+    shell("input text wrist")
+    check(sees("Wrist & finger flexors", 15), "the search finds the wrist flexors")
+    d.press("back")
+    time.sleep(1)
+    tap("Wrist & finger flexors")
+    check(sees("Strengthen", 20), "they have their page")
+    time.sleep(14)
+    shot("flexors")
+    stage = lambda: d.screenshot().convert("L").crop((int(w * 0.1), int(h * 0.3), int(w * 0.9), int(h * 0.5))).resize((40, 40))
+    change = lambda a, b: sum(abs(x - y) for x, y in zip(a.getdata(), b.getdata())) / 1600
+    a, y = stage(), named("Best view").info["bounds"]["top"]
+    d.swipe(int(w * 0.3), int(h * 0.4), int(w * 0.7), int(h * 0.4), 0.6)
+    time.sleep(4)
+    b = stage()
+    check(change(a, b) > 4 and named("Best view").info["bounds"]["top"] == y, f"a finger sideways turns it and the page stays ({change(a, b):.1f})")
+    shot("flexors-turned")
+    d.swipe_points([(int(w * 0.35), int(h * 0.36)), (int(w * 0.45), int(h * 0.36)), (int(w * 0.5), int(h * 0.36)), (int(w * 0.5), int(h * 0.46))], 0.3)
+    time.sleep(4)
+    check(change(b, stage()) > 2 and named("Best view").info["bounds"]["top"] == y, "then up and down too, and the page doesn't take it away")
+    shot("flexors-tilted")
+    tap("Best view")
+    time.sleep(4)
+    check(change(a, stage()) < 5, "and back to the best view")
+    tap("Show the ligaments")
+    time.sleep(5)
+    shot("flexors-ligaments")
+    check(sees("Ligaments", 5), "the ligaments are named")
+    tap("TrP1 ")
+    time.sleep(4)
+    shot("flexors-point")
+    d.swipe(w // 2, int(h * 0.48), w // 2, int(h * 0.3), 0.3)
+    time.sleep(1)
+    check(not named("Best view") or named("Best view").info["bounds"]["top"] < y, "a finger that starts upward scrolls the page")
+    d.press("back")
+    time.sleep(1)
+
+
 def leaving():
     """Leaving a page while its demonstration plays: the app goes on at once, however slow the phone draws."""
     tap("Exercises")
@@ -1051,6 +1093,7 @@ try:
             run(one_exercise)
         run(mix)
         run(leaving)
+        run(muscle)
         run(hybrid)
         run(buzz)
         if run(sensor):

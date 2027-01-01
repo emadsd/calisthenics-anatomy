@@ -39,7 +39,7 @@ export interface SkinPart {
   bounds: Bounds;
   /** Context from an imported atlas (bones, unmatched muscles): how to draw it and which x-ray
    *  depth peels it away. Absent on the parametric body's skin and bony landmarks. */
-  look?: 'bone' | 'joint' | 'muscle';
+  look?: 'bone' | 'joint' | 'muscle' | 'ligament';
   layer?: Layer;
 }
 

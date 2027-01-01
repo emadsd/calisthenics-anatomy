@@ -95,6 +95,7 @@ function turnTowardZones(yaw: number, bundle: AnatomyBundle, zoneIds: readonly s
   return Math.hypot(vx, vz) < 2 * Math.cos((50 * Math.PI) / 180) ? yaw : Math.atan2(vx, vz);
 }
 
+/** The camera for a target. A structure is seen from its best side when the atlas knows it (bundle.views). */
 export function focusOrbit(ds: Dataset, bundle: AnatomyBundle, target: FocusTarget, aspect: number): Orbit {
   if (target.kind === 'body') {
     return { ...BODY_FOCUS, yaw: target.yaw ?? 0, distance: fitDistance(96, aspect, 1.08) };
@@ -153,7 +154,7 @@ export function focusOrbit(ds: Dataset, bundle: AnatomyBundle, target: FocusTarg
   // its referral zones when they share the view.
   const facing = markerFacing(bundle, target.id, target.trp ?? null);
   const base = facing?.yaw ?? outwardYaw(homeSegment(ds, target.id), rightCenter);
-  let yaw = turnTowardZones(base, bundle, target.include ?? []);
+  let yaw = bundle.views?.[target.trp ?? target.id] ?? turnTowardZones(base, bundle, target.include ?? []);
   if (flip) yaw = -yaw;
   const pitch = facing ? pitchFacing(facing.ny) : 0.06;
   return { yaw, pitch, distance: fitDistance(Math.max(16, radiusOf(box)), aspect), target: center };

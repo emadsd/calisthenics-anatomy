@@ -828,6 +828,12 @@ Nothing is installed on the watch. A Connect IQ app could do more, but needs its
 ## 9. UI system
 
 - **Tokens:** `src/theme/palette.json` feeds Tailwind, SVG and the 3D accents (`shaders.ts` mirrors the same hexes).
+- **A structure on its own page:** `limbs.ts` hides everything but its limb (`DrawRequest.limb`); `ligaments.ts` and
+  `DrawRequest.ligaments` show the joints' ligaments around it. `scripts/build-views.ts` turns the body round each
+  structure and trigger point and writes the best yaw into the atlas header (`bundle.views`), with `ID:covered` for the
+  few that bone hides from every side: those are drawn through it. `tools/atlas/tissues.py` makes the tendon areas and the
+  ligaments from Z-Anatomy's FBX files; run it, then `build:views`, after importing another atlas. In the card the turn
+  takes the touch only once it goes sideways, and then blocks the native scroll view (`AnatomyView`).
 - **3D look:** realistic muscle, tendon and bone (§5); pain is an emissive glow, never a surface colour; the
   selection keeps its colour with an indigo rim.
 - **Pages:** a tab starts with its name, a page with a back bar and a title (`PageHeader.tsx`); lists are rows — picture,
@@ -896,7 +902,7 @@ yet). What was checked:
    `threeScene.ts` is a thin layer (meshes, materials, camera) but test it first on device.
 5. **Icons:** all Ionicons names checked against the real glyph set.
 6. **Demos & sessions:** `check:demos` (277 exercises + 46 tests, the drawn body over every loop) and `check:session`
-   (722 sessions) pass; every demo's key poses were reviewed as contact sheets, and the moments the measurements pointed
+   (720 sessions) pass; every demo's key poses were reviewed as contact sheets, and the moments the measurements pointed
    at, frame by frame. `check:demos` was itself tested by putting the old sideways palms back: it fails. The finder has a
    browser test of its own: the numbers on its buttons and its lists against `mix.ts`, any two kinds, one exercise after
    the other to the last (every figure moves, in the same 3D view), pairs in turns, the routines it makes (the same one

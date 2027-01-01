@@ -1,4 +1,4 @@
-# Calisthenics Anatomy 1.5 — one exercise that does both: mobility and strength, stability and the back
+# Calisthenics Anatomy 1.6 — see the muscle, its tendon and the ligaments
 
 Trigger points, referred pain, kinetic chains, strengthening and skill prehab for calisthenics athletes, on an
 interactive 3D body covering head to ankle. A guided check now works out **which** of the possible causes is yours —
@@ -13,7 +13,18 @@ Expo · TypeScript · Expo Router · NativeWind v4 · three.js on expo-gl · rea
 
 ![Exercises that train mobility and strength at once, the first of them in 3D with the next one a tap away, the Turkish get-up, a superset in the player, the 3D body and a muscle, on Android 16](docs/preview.webp)
 
-## What's new in 1.5 — find an exercise by what it combines
+## What's new in 1.6 — a muscle's 3D view you can read
+
+- **Its best side first.** Every muscle and trigger point opens from where its ✕, its belly and the pain are seen best.
+  A muscle of the arm is shown with the arm alone, one of the leg without the arms and the other leg, so nothing stands
+  in front of it while it turns. The ✕ shows through whatever covers it.
+- **Turning that holds.** A sideways drag turns it, and then follows the finger up and down too; the page no longer takes
+  the touch away in the middle. A drag that starts up or down still scrolls.
+- **Tendons are white**, taken from Z-Anatomy's own models. **Ligaments** turns the other muscles to glass and shows the
+  ligaments around it in blue: the flexor retinaculum, the cruciates, the ankle's and more, 66 on each side and the spine's.
+- **In words:** what TrP means, where to press, and what each colour is.
+
+## What was new in 1.5 — find an exercise by what it combines
 
 | | Deliverable | Where |
 |---|---|---|
