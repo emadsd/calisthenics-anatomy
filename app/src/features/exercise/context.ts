@@ -2,9 +2,9 @@
  * Where an exercise was opened from. As part of a plan — a track level, skill prehab or routine — it has the dose and
  * the note it has there. The context travels in the route — "tr_flex_pike~2" (level 2 of a track), "sk_…",
  * "rt_…" — and in the ID of a session of that one exercise ("ex_flex_seated_pike~tr_flex_pike~2"). Found with the
- * Exercises tab's choices ("mx_strength.mobility~back~4") it is one of a series: its page goes on to the next one.
+ * Exercises tab's choices ("mx_strength.mobility~back~bands~4") it is one of a series: its page goes on to the next one.
  */
-import { PARTS, QUALITIES, anatomy, mixSize, mixTitle, mixer, train, type Mix } from '../../data'; // relative: the check scripts run this in Node, without the @ alias
+import { GEAR, PARTS, QUALITIES, anatomy, mixSize, mixTitle, mixer, train, type Mix } from '../../data'; // relative: the check scripts run this in Node, without the @ alias
 import type { Dosage, Exercise, ExerciseId, SkillId, TrackLevelNo } from '../../domain/schema';
 import type { Routine } from '@/store/useUserStore';
 
@@ -38,7 +38,7 @@ export function entryIn(context: string | undefined, exerciseId: ExerciseId, rou
 }
 
 /** The one at `at` of what the Exercises tab lists for these choices. */
-export const mixContext = (mix: Mix, at: number): string => `mx_${mix.trains.join('.')}~${mix.parts.join('.')}~${at}`;
+export const mixContext = (mix: Mix, at: number): string => `mx_${mix.trains.join('.')}~${mix.parts.join('.')}~${mix.gear.join('.')}~${at}`;
 
 export interface Series {
   /** "Strength + Mobility · Back" */
@@ -50,8 +50,9 @@ export interface Series {
 /** All that was found with it, in the order of the list; null when it was opened from somewhere else or is the only one. */
 export function seriesIn(context: string | undefined, id: ExerciseId): Series | null {
   if (!context?.startsWith('mx_')) return null;
-  const [trains = '', parts = '', place = ''] = context.slice(3).split('~');
-  const mix: Mix = { trains: QUALITIES.filter((q) => trains.split('.').includes(q)), parts: PARTS.filter((p) => parts.split('.').includes(p)) };
+  const [trains, parts, gear, place] = context.slice(3).split('~');
+  const chosen = <T extends string>(of: readonly T[], list = ''): T[] => of.filter((x) => list.split('.').includes(x));
+  const mix: Mix = { trains: chosen(QUALITIES, trains), parts: chosen(PARTS, parts), gear: chosen(GEAR, gear) };
   const exercises = mixSize(mix) ? mixer.groups(mix).flatMap((g) => g.exercises) : [];
   // The same exercise can be in two pairs, so its place counts; the list may have changed since.
   const at = exercises[Number(place)]?.id === id ? Number(place) : exercises.findIndex((e) => e.id === id);

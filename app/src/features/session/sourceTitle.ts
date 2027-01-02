@@ -2,12 +2,14 @@
  * What a session source (a session route's ID) is called today — for sessions logged before their name was
  * stored with them, and to name a source across its sessions ("Pike & Hamstrings", whatever the level was).
  */
-import { TRACK_KINDS, anatomy } from '../../data'; // relative: the check scripts run this in Node, without the @ alias
+import { GEAR, TRACK_KINDS, anatomy, gearTitle } from '../../data'; // relative: the check scripts run this in Node, without the @ alias
 import { readOneExercise } from '../exercise/context';
 import type { Routine } from '@/store/useUserStore';
 
 export function sourceTitle(id: string, routines: readonly Routine[]): string {
-  const rest = id.slice(3);
+  // "st_mus_deltoid~bands.barbell": with the equipment that was at hand.
+  const [rest = '', chosen = ''] = id.slice(3).split('~');
+  const gear = gearTitle(GEAR.filter((g) => chosen.split('.').includes(g)));
   const subject = () => anatomy.structure(rest as never)?.name ?? anatomy.painZone(rest as never)?.name ?? 'pain';
   switch (id.slice(0, 3)) {
     case 'sk_': {
@@ -17,7 +19,7 @@ export function sourceTitle(id: string, routines: readonly Routine[]): string {
     case 'ex_':
       return anatomy.exercise(readOneExercise(id).id)?.name ?? 'Exercise';
     case 'st_':
-      return `Strengthen · ${subject()}`;
+      return `Strengthen · ${subject()}${gear ? ` · ${gear}` : ''}`;
     case 'ck_':
       return `Your plan · ${subject()}`;
     case 'tr_':

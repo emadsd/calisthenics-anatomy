@@ -89,6 +89,7 @@ export const COLORS3D = {
   iron: hex('#566176'),
   towel: hex(DEMO_COLORS.towel),
   band: hex(DEMO_COLORS.band),
+  belt: hex(DEMO_COLORS.belt),
   scapula: hex(DEMO_COLORS.scapula),
   scapulaEdge: hex('#6F7B8E'),
   spine: hex('#56627A'),
@@ -133,6 +134,56 @@ function polyline(out: Shape3D[], pts: Vec3[], r: number, look: Look, closed = f
   for (let i = 0; i < n; i++) out.push({ k: 'cap', a: pts[i] as Vec3, b: pts[(i + 1) % pts.length] as Vec3, ra: r, rb: r, ...look });
 }
 
+/** A weight plate. */
+function disc(s: Extract<PropShape, { k: 'disc' }>, color: RGB): Shape3D {
+  const u = normalize(cross(s.n, Math.abs(s.n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
+  const v = cross(s.n, u);
+  const SIDES = 24;
+  const way = Array.from({ length: SIDES }, (_, i): Vec3 => add(scale(u, Math.cos((i / SIDES) * Math.PI * 2)), scale(v, Math.sin((i / SIDES) * Math.PI * 2))));
+  const pts: Vec3[] = [];
+  const n: Vec3[] = [];
+  const faces = [-1, 1].map((side) => ({ c: madd(s.c, s.n, side * s.h), n: scale(s.n, side) }));
+  for (let i = 0; i < SIDES; i++) {
+    const a = way[i] as Vec3;
+    const b = way[(i + 1) % SIDES] as Vec3;
+    const [near, far] = faces.map((f) => [madd(f.c, a, s.r), madd(f.c, b, s.r)]) as [[Vec3, Vec3], [Vec3, Vec3]];
+    for (const [f, edge] of [[faces[0]!, near], [faces[1]!, far]] as const) {
+      pts.push(f.c, ...edge);
+      n.push(f.n, f.n, f.n);
+    }
+    pts.push(near[0], near[1], far[1], near[0], far[1], far[0]);
+    n.push(a, b, b, a, b, a);
+  }
+  return { k: 'tri', pts, n, color };
+}
+
+/** How thick a flat band is (cm): enough to be seen edge-on. */
+const THICK = 0.9;
+/** A flat band: its outer and inner side and both edges. */
+function strip(s: Extract<PropShape, { k: 'strip' }>, color: RGB): Shape3D {
+  const pts: Vec3[] = [];
+  const n: Vec3[] = [];
+  const at = s.pts.map((p, i) => {
+    const w = s.across[i] as Vec3;
+    const out = s.out[i] as Vec3;
+    const far = madd(p, out, THICK);
+    return { in: [sub(p, w), add(p, w)], far: [sub(far, w), add(far, w)], out, way: normalize(w) } as const;
+  });
+  const quad = (a: Vec3, b: Vec3, c: Vec3, d: Vec3, na: Vec3, nb: Vec3) => {
+    pts.push(a, b, c, a, c, d);
+    n.push(na, na, nb, na, nb, nb);
+  };
+  for (let i = 0; i < (s.closed ? at.length : at.length - 1); i++) {
+    const a = at[i]!;
+    const b = at[(i + 1) % at.length]!;
+    quad(a.far[0], a.far[1], b.far[1], b.far[0], a.out, b.out);
+    quad(a.in[0], a.in[1], b.in[1], b.in[0], scale(a.out, -1), scale(b.out, -1));
+    quad(a.in[1], a.far[1], b.far[1], b.in[1], a.way, b.way);
+    quad(a.in[0], a.far[0], b.far[0], b.in[0], scale(a.way, -1), scale(b.way, -1));
+  }
+  return { k: 'tri', pts, n, color };
+}
+
 /** A wall between the viewer and the body is drawn as glass, with an outline: 1 = solid … GLASS. */
 const GLASS = 0.14;
 function wallAlpha(s: PropShape, cam: Cam): number {
@@ -142,7 +193,7 @@ function wallAlpha(s: PropShape, cam: Cam): number {
 }
 
 function propShapes(out: Shape3D[], s: PropShape, cam: Cam): void {
-  const color = s.tone === 'metal' ? COLORS3D.metal : s.tone === 'iron' ? COLORS3D.iron : s.tone === 'towel' ? COLORS3D.towel : s.tone === 'band' ? COLORS3D.band : s.tone === 'bench' ? COLORS3D.bench : s.tone === 'wall' ? COLORS3D.wall : COLORS3D.prop;
+  const color = s.tone === 'metal' ? COLORS3D.metal : s.tone === 'iron' ? COLORS3D.iron : s.tone === 'towel' ? COLORS3D.towel : s.tone === 'band' ? COLORS3D.band : s.tone === 'belt' ? COLORS3D.belt : s.tone === 'bench' ? COLORS3D.bench : s.tone === 'wall' ? COLORS3D.wall : COLORS3D.prop;
   switch (s.k) {
     case 'sph':
       out.push({ k: 'ell', c: s.c, ax: [[s.r, 0, 0], [0, s.r, 0], [0, 0, s.r]], color });
@@ -164,9 +215,15 @@ function propShapes(out: Shape3D[], s: PropShape, cam: Cam): void {
       }
       break;
     }
+    case 'disc':
+      out.push(disc(s, color));
+      break;
     case 'line':
       // Bands and straps: a tube about as thick as the SVG stroke.
       polyline(out, s.pts, Math.max(0.35, s.w * 0.28), { color }, !!s.closed);
+      break;
+    case 'strip':
+      out.push(strip(s, color));
       break;
   }
 }
@@ -177,6 +234,10 @@ function propShadow(s: PropShape): Shadow | null {
       return { a: s.c, b: s.c, r: s.r, h: Math.max(0, s.c[1] - s.r) };
     case 'cap':
       return { a: s.a, b: s.b, r: s.r, h: Math.max(0, Math.min(s.a[1], s.b[1]) - s.r) };
+    case 'disc': {
+      const flat = scale(normalize(cross(s.n, [0, 1, 0])), s.r * 0.7);
+      return { a: sub(s.c, flat), b: add(s.c, flat), r: 3, h: Math.max(0, s.c[1] - s.r) };
+    }
     case 'box': {
       const ax = [0, 1, 2].map((i) => scale([s.R[i] as number, s.R[3 + i] as number, s.R[6 + i] as number], s.half[i] as number));
       const bottom = s.c[1] - ax.reduce((m, v) => m + Math.abs(v[1]), 0);

@@ -358,6 +358,8 @@ export interface EquipmentUse {
 interface ExerciseBase {
   id: ExerciseId;
   name: string;
+  /** Other names people look for it by; only the search knows them. */
+  aliases?: string[];
   summary: string;
   targets: { structureIds: StructureId[]; triggerPointIds?: TriggerPointId[] };
   equipment: EquipmentUse[];
@@ -404,12 +406,14 @@ export interface StabilityExercise extends ExerciseBase {
   category: 'stability';
   /** With power or cardio it is never offered as a drill to rebuild a weak or sore muscle (strengthPlanFor). */
   trains: Trains;
-  /** False: not offered as such a drill either — many joints, or a skill, at once. It is still listed under its muscles. */
-  drill?: false;
+  /** False: not offered as such a drill either — many joints, or a skill, at once. It is still listed under its muscles.
+   *  'gear': offered to those who choose its equipment on the muscle's page, not unasked. */
+  drill?: false | 'gear';
   activationFocus: string;
   dosage: RepsDosage | HoldDosage;
-  /** Done with dumbbells: a session asks how heavy — each one of the pair, or the only one. */
-  weight?: 'each' | 'one';
+  /** Done with dumbbells or a barbell: a session asks how heavy — each one of the pair, the only one, or the bar with its
+   *  plates. */
+  weight?: 'each' | 'one' | 'bar';
 }
 export type Exercise = ReleaseExercise | ActiveMobilityExercise | StabilityExercise;
 

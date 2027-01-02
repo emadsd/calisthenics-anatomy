@@ -46,6 +46,7 @@ export const DEMO_COLORS = {
   ironTop: '#5F6C82',
   towel: '#B9C3A2',
   band: '#E9B965',
+  belt: '#7C5A44',
   benchTop: '#344157',
   benchSide: '#232D3C',
   wall: '#141B26',
@@ -255,6 +256,7 @@ const PROP_FILL: Record<string, string> = {
   iron: DEMO_COLORS.iron,
   towel: DEMO_COLORS.towel,
   band: DEMO_COLORS.band,
+  belt: DEMO_COLORS.belt,
   bench: DEMO_COLORS.benchSide,
   wall: DEMO_COLORS.wall,
 };
@@ -317,9 +319,34 @@ function propItems(cam: Cam, prop: SolvedProp, sw: number, partZ?: Map<string, n
       case 'box':
         for (const item of boxFaces(cam, s, sw)) out.push({ z: depth(cam, s.c), item });
         break;
+      case 'disc': {
+        // Its edge, and the face that is seen.
+        const u = normalize(cross(s.n, Math.abs(s.n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
+        const v = cross(s.n, u);
+        const face = (side: number) =>
+          Array.from({ length: 24 }, (_, i) => {
+            const t = (i / 24) * Math.PI * 2;
+            return proj(cam, madd(madd(madd(s.c, s.n, side * s.h), u, Math.cos(t) * s.r), v, Math.sin(t) * s.r));
+          });
+        const z = depth(cam, s.c);
+        out.push({ z, item: { d: polyPath(hull([...face(-1), ...face(1)])), fill, stroke: DEMO_COLORS.line, sw } });
+        out.push({ z: z + 0.01, item: { d: polyPath(face(dot(s.n, cam.d) < 0 ? -1 : 1)), fill: s.tone === 'iron' ? DEMO_COLORS.ironTop : fill, stroke: DEMO_COLORS.line, sw: sw * 0.6 } });
+        break;
+      }
       case 'line': {
         const mid = s.pts[Math.floor(s.pts.length / 2)] as Vec3;
         out.push({ z: depth(cam, mid) + 1, item: { d: polyPath(s.pts.map((p) => proj(cam, p)), !!s.closed), fill: 'none', stroke: fill, sw: s.w } });
+        break;
+      }
+      case 'strip': {
+        // The side toward the viewer alone: the far one is behind what it is wrapped round.
+        const n = s.pts.length;
+        for (let i = 0; i < (s.closed ? n : n - 1); i++) {
+          const j = (i + 1) % n;
+          if (dot(add(s.out[i] as Vec3, s.out[j] as Vec3), cam.d) <= 0) continue;
+          const edge = (k: number, side: number) => proj(cam, madd(s.pts[k] as Vec3, s.across[k] as Vec3, side));
+          out.push({ z: depth(cam, s.pts[i] as Vec3) + 8, item: { d: polyPath([edge(i, 1), edge(j, 1), edge(j, -1), edge(i, -1)]), fill, stroke: fill, sw: sw * 0.5 } });
+        }
         break;
       }
     }
@@ -759,8 +786,11 @@ export function frameView(clip: Clip, aspect: number, cv?: CamView, only?: numbe
       for (const p of smp.props[i] ?? [])
         for (const s of p.shapes) {
           if (s.k === 'sph') primBounds(cam, { k: 'sph', part: 'chest', c: s.c, r: s.r }, acc);
-          if (s.k === 'cap' && p.spec.kind !== 'bar') primBounds(cam, { k: 'cap', part: 'chest', a: s.a, ra: s.r, b: s.b, rb: s.r }, acc);
-          if (s.k === 'box' && s.tone === 'iron') primBounds(cam, { k: 'sph', part: 'chest', c: s.c, r: s.half[1] }, acc);
+          if (s.k === 'cap' && p.spec.kind !== 'bar' && p.spec.kind !== 'post') primBounds(cam, { k: 'cap', part: 'chest', a: s.a, ra: s.r, b: s.b, rb: s.r }, acc);
+          if (s.k === 'box' && s.tone === 'iron' && p.spec.kind !== 'post') primBounds(cam, { k: 'sph', part: 'chest', c: s.c, r: s.half[1] }, acc);
+          if (s.k === 'disc') primBounds(cam, { k: 'sph', part: 'chest', c: s.c, r: s.r }, acc);
+          // Where a long band is hooked on; a thumbnail stays close to the body.
+          if (s.k === 'line' && only === undefined && p.spec.kind === 'band' && (p.spec.via || p.spec.wide)) for (const c of s.pts) primBounds(cam, { k: 'sph', part: 'chest', c, r: 4 }, acc);
         }
   });
   for (const a of smp.arrows) primBounds(cam, { k: 'sph', part: 'chest', c: a, r: 2 }, acc);

@@ -1,6 +1,24 @@
 /** Shared demo building blocks. */
 import { PALM_DOWN, arms, flatDorsi, legs, pose, sideLyingR, sitChair, sp, stand, standBent } from '../../../demo/poses';
-import type { DemoSpec, PointRef, Pose, PropSpec } from '../../../demo/types';
+import type { DemoSpec, PointRef, Pose, PropSpec, SurfacePoint } from '../../../demo/types';
+
+/** A demo done with more gear: `props` on top of its own, and other words under some of its keys. */
+export const plus = (demo: DemoSpec, props: PropSpec[], cues: Readonly<Record<number, string>> = {}, over: Partial<DemoSpec> = {}): DemoSpec => ({
+  ...demo,
+  ...over,
+  props: [...(demo.props ?? []), ...props],
+  keys: demo.keys.map((k, i) => (cues[i] ? { ...k, cue: cues[i] } : k)),
+});
+
+/** The same movement with something else in the hands. */
+export const instead = (demo: DemoSpec, props: PropSpec[], cues: Readonly<Record<number, string>> = {}, over: Partial<DemoSpec> = {}): DemoSpec => plus({ ...demo, props: [] }, props, cues, over);
+/** The same demo with other arms (or anything else of the pose) in every key. */
+export const posed = (demo: DemoSpec, ...over: Pose[]): DemoSpec => ({ ...demo, keys: demo.keys.map((k) => ({ ...k, pose: pose(k.pose, ...over) })) });
+/** Points round a part of the body for a band to run over, `from`° to `to`°. */
+export const round = (part: SurfacePoint['part'], s: number, from: number, to: number, out = 0.8): SurfacePoint[] => {
+  const n = Math.max(1, Math.round(Math.abs(to - from) / 22));
+  return Array.from({ length: n + 1 }, (_, i) => sp(part, s, from + ((to - from) * i) / n, out));
+};
 
 export const ball = (at: PointRef, id = 'ball'): PropSpec => ({ kind: 'ball', id, at });
 export const WALL_BEHIND_BALL: PropSpec = { kind: 'wall', touch: { prop: 'ball' } };

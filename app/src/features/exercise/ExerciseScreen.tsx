@@ -1,7 +1,8 @@
 /**
- * One exercise — route /exercise/[id]?from=<plan>: the demonstration, the dose (the plan's own when it was
- * opened from one), Start, how to do it, and what it works. Opened from what the Exercises tab found, a bar at the
- * bottom goes on to the next one: the demonstration changes in place, like the next clip of a list.
+ * One exercise — route /exercise/[id]?from=<plan>: the demonstration, the same movement with other equipment ("Do it
+ * with": a band, dumbbells, a barbell), the dose (the plan's own when it was opened from one), Start, how to do it, and
+ * what it works. Opened from what the Exercises tab found, a bar at the bottom goes on to the next one. Either way the
+ * demonstration changes in place, like the next clip of a list.
  */
 import { useLocalSearchParams } from 'expo-router';
 import { Fragment, useMemo, useRef, useState, type ComponentRef } from 'react';
@@ -12,7 +13,7 @@ import { ExerciseDemo } from '@/components/exercise/ExerciseDemo';
 import { ExerciseGuide } from '@/components/exercise/ExerciseGuide';
 import { BackBar, PageTitle } from '@/components/ui/PageHeader';
 import { Badge, Chip, EmptyState, Icon, SectionLabel } from '@/components/ui/primitives';
-import { QUALITY_LABEL, anatomy, qualitiesOf } from '@/data';
+import { QUALITY_LABEL, anatomy, qualitiesOf, versionsOf, type Family } from '@/data';
 import type { Exercise, ExerciseId } from '@/domain/schema';
 import { buildSession, formatMinutes, sessionSeconds } from '@/features/session/buildSession';
 import { TrackLinks } from '@/features/train/trainUi';
@@ -30,13 +31,16 @@ export default function ExerciseScreen() {
   const id = String(params.id ?? '') as ExerciseId;
   const series = useMemo(() => seriesIn(params.from, id), [params.from, id]);
   const [at, setAt] = useState(series?.at ?? 0);
-  const exercise = series ? series.exercises[at] : anatomy.exercise(id);
+  const opened = series ? series.exercises[at] : anatomy.exercise(id);
+  /** The same movement with other equipment, once it was chosen. */
+  const [version, setVersion] = useState<ExerciseId | null>(null);
+  const exercise = (version && anatomy.exercise(version)) ?? opened;
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   return (
     <View className="flex-1 bg-ink-950">
       <ScrollView ref={scroll} contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: (series ? 0 : insets.bottom) + 40, paddingHorizontal: 16, gap: 16 }}>
         {exercise ? (
-          <Body exercise={exercise} from={params.from} label={series?.title} />
+          <Body exercise={exercise} from={params.from} label={series?.title} onVersion={setVersion} />
         ) : (
           <>
             <BackBar />
@@ -51,6 +55,7 @@ export default function ExerciseScreen() {
           onGo={(to) => {
             tapFeedback();
             setAt(to);
+            setVersion(null);
             scroll.current?.scrollTo({ y: 0, animated: false });
           }}
         />
@@ -96,7 +101,21 @@ function SeriesBar({ series, at, onGo }: { series: Series; at: number; onGo: (to
   );
 }
 
-function Body({ exercise, from, label }: { exercise: Exercise; from: string | undefined; label: string | undefined }) {
+/** The other ways to do it: without anything, against a band, with dumbbells, a barbell, a band on the barbell. */
+function DoItWith({ family, id, onPick }: { family: Family; id: ExerciseId; onPick: (id: ExerciseId) => void }) {
+  return (
+    <View className="gap-2">
+      <SectionLabel className="mb-0">Do it with</SectionLabel>
+      <View className="flex-row flex-wrap gap-2">
+        {family.map((v) => (
+          <Chip key={v.id} label={v.label} tone="focus" selected={v.id === id} onPress={() => onPick(v.id)} accessibilityLabel={`Do it with: ${v.label}`} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function Body({ exercise, from, label, onVersion }: { exercise: Exercise; from: string | undefined; label: string | undefined; onVersion: (id: ExerciseId) => void }) {
   const routines = useUserStore((s) => s.routines);
   const plan = entryIn(from, exercise.id, routines);
   const dosage = plan?.dosage ?? exercise.dosage;
@@ -104,10 +123,12 @@ function Body({ exercise, from, label }: { exercise: Exercise; from: string | un
   const technique = exercise.category === 'release' ? exercise.technique : undefined;
   const minutes = formatMinutes(sessionSeconds(buildSession([{ exercise, dosage }])));
   const tracks = anatomy.tracksUsing(exercise.id);
+  const family = versionsOf(exercise.id);
   return (
     <>
       <BackBar label={plan?.label ?? label} />
       <ExerciseDemo exerciseId={exercise.id} tone={tone === 'pain' || tone === 'mob' ? tone : 'stab'} aspect={1.3} controls="full" title={exercise.name} />
+      {family ? <DoItWith family={family} id={exercise.id} onPick={onVersion} /> : null}
 
       {/* The demonstration stays and changes what it shows; everything else starts afresh with the exercise. */}
       <Fragment key={exercise.id}>

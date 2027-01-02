@@ -157,6 +157,7 @@ export const lowerExercises: Exercise[] = [
     category: 'stability',
     trains: ['strength', 'stability'],
     name: 'Single-Leg Romanian Deadlift',
+    aliases: ['Single-Leg RDL'],
     summary: 'On one leg, hinge forward while the other leg reaches back in line with the body — hamstrings, glutes and balance.',
     activationFocus: 'Standing-leg hamstrings and glutes, the hip muscles steadying the pelvis',
     targets: { structureIds: ['mus_biceps_femoris', 'mus_medial_hamstrings', 'mus_gluteus_maximus', 'mus_gluteus_medius'] },

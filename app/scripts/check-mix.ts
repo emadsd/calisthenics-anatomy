@@ -3,11 +3,12 @@
  * in one. Every two things have a real choice of exercises, the counts on the buttons are what a tap gives, the best
  * match comes first, a routine made of them is varied and not too hard, and typed combinations work. What no single
  * exercise can do, a massage and hard work, comes as pairs in turns for the same muscle. From any of them the exercise
- * page goes on to the next (src/features/exercise/context.ts).
+ * page goes on to the next (src/features/exercise/context.ts). With equipment — bands, a barbell, a band on the
+ * barbell — everything found is done with it, here, on a muscle's page and under "Do it with".
  * Run: npm run check:mix
  */
-import { NO_MIX, PARTS, QUALITIES, anatomy, mixFromText, mixSize, mixTitle, mixer, qualitiesOf, type Mix, type PartId } from '../src/data';
-import type { ExerciseId, Quality } from '../src/domain/schema';
+import { GEAR, GEAR_LABEL, NO_MIX, PARTS, QUALITIES, anatomy, dataset, gearOf, gearPlan, mixFromText, mixSize, mixTitle, mixer, qualitiesOf, strengthGear, strengthPlan, versionsOf, type GearId, type Mix, type PartId } from '../src/data';
+import type { ExerciseId, Quality, StructureId } from '../src/domain/schema';
 import { mixContext, seriesIn } from '../src/features/exercise/context';
 
 let failures = 0;
@@ -15,7 +16,7 @@ const check = (ok: boolean, what: string) => {
   if (!ok) failures++;
   console.log(`${ok ? '✔' : '✖'} ${what}`);
 };
-const of = (trains: Quality[], parts: PartId[] = []): Mix => ({ trains, parts });
+const of = (trains: Quality[], parts: PartId[] = [], gear: GearId[] = []): Mix => ({ trains, parts, gear });
 const names = (m: Mix): string[] => mixer.find(m).map((f) => f.exercise.name);
 const all = anatomy.exercises();
 
@@ -72,6 +73,59 @@ for (const [i, q] of QUALITIES.entries())
 const empty = QUALITIES.flatMap((q) => PARTS.filter((p) => !mixer.find(of([q], [p])).length).map((p) => mixTitle(of([q], [p]))));
 check(empty.join() === 'Power · Neck & jaw,Cardio · Neck & jaw', `any kind for any part of the body, but for ${empty.join(' and ')}`);
 
+// ── With equipment ──
+const withGear: Mix[] = [];
+for (const g of GEAR) for (const h of [undefined, ...GEAR]) for (const q of [undefined, ...QUALITIES]) for (const p of [undefined, ...PARTS]) withGear.push(of(q ? [q] : [], p ? [p] : [], h && h !== g ? [g, h] : [g]));
+check(withGear.every((m) => mixer.find(m).every((f) => m.gear.every((g) => gearOf(f.exercise).includes(g)))), 'with equipment chosen, everything found is done with it');
+check(all.every((e) => gearOf(e).length > 0 && (gearOf(e).length === 1 || !gearOf(e).includes('none'))), 'every exercise needs something, or nothing');
+const GEAR_WANTED: [Mix, number][] = [
+  [of([], [], ['none']), 100],
+  [of([], [], ['bands']), 50],
+  [of([], [], ['dumbbells']), 50],
+  [of([], [], ['barbell']), 15],
+  [of([], [], ['bands', 'barbell']), 8],
+  [of([], [], ['bands', 'dumbbells']), 5],
+  [of(['strength'], [], ['bands']), 40],
+  [of(['stability'], [], ['bands']), 15],
+  [of(['mobility'], [], ['bands']), 5],
+  [of(['power'], [], ['bands']), 3],
+  [of(['cardio'], [], ['bands']), 3],
+];
+for (const [m, least] of GEAR_WANTED) check(mixer.find(m).length >= least, `${mixTitle(m)}: ${mixer.find(m).length} (at least ${least})`);
+for (const g of ['bands', 'dumbbells'] as const) {
+  const thin = PARTS.filter((p) => mixer.find(of([], [p], [g])).length < 4);
+  check(thin.join() === 'neck', `${GEAR_LABEL[g]}: a choice for every part of the body but the neck${thin.length > 1 ? ` — few for ${thin.join(', ')}` : ''}`);
+}
+const landmine = mixer.find(of([], ['shoulders'], ['bands', 'barbell'])).map((f) => f.exercise.name);
+check(landmine.includes('Banded Landmine Press') && landmine.includes('Banded Military Press'), `a band on the barbell, for the shoulders: ${landmine.join(', ')}`);
+const bandsFirst = mixer.find(of([], [], ['bands']));
+check(
+  bandsFirst.every((f, i) => i === 0 || f.gear.length >= bandsFirst[i - 1]!.gear.length),
+  `Bands: what needs only a band first (${bandsFirst.filter((f) => f.gear.length === 1).length}), then a band with something else`,
+);
+
+// ── The same on a muscle's page ──
+const muscles = dataset.structures.filter((s) => s.kind === 'muscle');
+const choices = muscles.flatMap((s) => strengthGear(s.id).map((c) => ({ id: s.id, gear: c.gear, adds: c.adds })));
+check(
+  choices.every(({ id, gear, adds }) => {
+    const plan = gearPlan(id, [gear]);
+    return adds === plan.length > 0 && plan.every((e) => gearOf(e).join() === gear && e.targets.structureIds.includes(id) && e.category === 'stability' && !e.trains.some((q) => q === 'power' || q === 'cardio'));
+  }),
+  `a muscle with what is at hand: done with that alone, or dimmed (${choices.length} choices for ${muscles.length} muscles)`,
+);
+const onTheBar = (['mus_deltoid', 'mus_latissimus_dorsi', 'mus_biceps_brachii', 'mus_vastus_lateralis', 'mus_gluteus_maximus'] as StructureId[]).map((id) => gearPlan(id, ['bands', 'barbell'])[0]!);
+check(onTheBar.every((e) => gearOf(e).join() === 'bands,barbell'), `bands and a barbell at hand: the band on the bar comes first (${onTheBar.map((e) => e.name).join(', ')})`);
+const shoulders = gearPlan('mus_deltoid', ['bands', 'barbell']);
+check(shoulders.length === 3 && new Set(shoulders.map((e) => versionsOf(e.id) ?? e)).size === 3, `then other movements, not the same one again: ${shoulders.map((e) => e.name).join(', ')}`);
+check(muscles.every((s) => strengthPlan(s.id).drills.every((e) => e.category === 'stability' && e.drill === undefined)), 'unasked, a muscle’s page suggests none of these');
+
+// ── Do it with ──
+const families = [...new Set(all.flatMap((e) => versionsOf(e.id) ?? []).map((v) => versionsOf(v.id)!))];
+check(families.every((f) => f.every((v) => versionsOf(v.id) === f)), `${families.length} movements with a choice of equipment, ${families.flat().length} versions: each leads to all the others`);
+const landminePress = versionsOf('ex_bar_landmine_press' as ExerciseId)!.map((v) => v.label);
+check(landminePress.includes('Landmine + band') && landminePress.includes('Dumbbells + band'), `like a press overhead: ${landminePress.join(', ')}`);
+
 // ── In turns ──
 const withTurns = mixes.filter((m) => mixer.turns(m).length);
 check(withTurns.every((m) => m.trains.includes('release') && m.trains.length > 1 && !mixer.find(m).length), `in turns only where no one exercise does it all (${withTurns.length} selections)`);
@@ -79,7 +133,7 @@ check(
   withTurns.every((m) => {
     const turns = mixer.turns(m);
     const rest = m.trains.filter((q) => q !== 'release');
-    const fits = (e: (typeof all)[number], trains: readonly Quality[]) => mixer.find({ trains, parts: m.parts }).some((f) => f.exercise === e);
+    const fits = (e: (typeof all)[number], trains: readonly Quality[]) => mixer.find({ trains, parts: m.parts, gear: [] }).some((f) => f.exercise === e);
     return (
       new Set(turns.map((t) => t.muscle)).size === turns.length &&
       turns.every((t) => t.first.targets.structureIds[0] === t.muscle && t.then.targets.structureIds.slice(0, 3).includes(t.muscle) && fits(t.first, ['release']) && fits(t.then, rest))
@@ -104,17 +158,18 @@ const order = QUALITIES.every((q) => {
 check(order, 'what an exercise is mainly for counts more than what it does besides');
 
 // ── The numbers on the buttons ──
-const wrong = mixes.flatMap((m) => {
+const wrong = [...mixes, ...withGear].flatMap((m) => {
   const counts = mixer.counts(m);
   return [
+    ...GEAR.filter((g) => counts[g] !== mixer.find({ ...m, gear: [...new Set([...m.gear, g])] }).length),
     ...QUALITIES.filter((q) => counts[q] !== mixer.find({ ...m, trains: [...new Set([...m.trains, q])] }).length),
     ...PARTS.filter((p) => counts[p] !== mixer.find({ ...m, parts: [...new Set([...m.parts, p])] }).length),
   ];
 });
-check(!wrong.length, `the number on each button is what a tap gives (${mixes.length} selections)`);
+check(!wrong.length, `the number on each button is what a tap gives (${mixes.length + withGear.length} selections)`);
 
 // ── One after the other ──
-const lists = [...mixes, ...PARTS.map((p) => of([], [p]))].map((m) => ({ m, list: mixer.groups(m).flatMap((g) => g.exercises) }));
+const lists = [...mixes, ...PARTS.map((p) => of([], [p])), ...withGear].map((m) => ({ m, list: mixer.groups(m).flatMap((g) => g.exercises) }));
 check(
   lists.every(({ m, list }) => {
     const found = mixer.find(m).map((f) => f.exercise);
@@ -135,14 +190,14 @@ check(
 const squat = 'ex_mix_pistol_squat' as ExerciseId;
 check(
   seriesIn(mixContext(of(['strength', 'mobility']), 999), squat)?.exercises[seriesIn(mixContext(of(['strength', 'mobility']), 999), squat)!.at]?.id === squat &&
-    [undefined, '', 'tr_flex_pike~2', 'rt_1', 'mx_', 'mx_~~0', 'mx_flying~~0', mixContext(of(['release']), 0)].every((c) => seriesIn(c, squat) === null),
+    [undefined, '', 'tr_flex_pike~2', 'rt_1', 'mx_', 'mx_~~~0', 'mx_flying~~~0', mixContext(of(['release']), 0)].every((c) => seriesIn(c, squat) === null),
   'it finds its place when the list has changed, and there is none when it was opened from somewhere else',
 );
 
 // ── A routine of them ──
 let thin = 0;
 let hard = 0;
-for (const m of mixes) {
+for (const m of [...mixes, ...withGear]) {
   const found = mixer.find(m);
   const routine = mixer.routine(m);
   const turns = mixer.turns(m);
@@ -174,6 +229,12 @@ const typed: [string, string | null][] = [
   ['cardio', 'Cardio'],
   ['mob str', 'Strength + Mobility'],
   ['massage and strength', 'Strength + Release'],
+  ['strength with bands', 'Strength · Bands'],
+  ['shoulders dumbbells', 'Shoulders · Dumbbells'],
+  ['band barbell', 'Bands + Barbell'],
+  ['core no equipment', 'Core · No equipment'],
+  ['landmine', 'Barbell'],
+  ['stability back band', 'Stability · Back · Bands'],
   ['back', null],
   ['pistol squat', null],
   ['mobility wheel', null],

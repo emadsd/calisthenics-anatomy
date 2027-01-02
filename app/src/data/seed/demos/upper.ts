@@ -174,7 +174,7 @@ export const upperDemos: Partial<Record<ExerciseId, DemoSpec>> = {
 
   ex_stab_straight_arm_pulldown: {
     view: { yaw: -90, elev: 6 },
-    props: [{ kind: 'band', from: { joint: 'palms' }, to: { rel: [0, 118, 95] } }],
+    props: [{ kind: 'post', at: [0, 188, 97] }, { kind: 'band', from: { joint: 'palmR' }, via: [{ spot: [0, 177, 95] }], to: { joint: 'palmL' } }],
     focus: [{ at: sp('chest', 0.5, 125), len: 12, wid: 7 }],
     keys: [
       key(kneel(arms({ ...PALM_DOWN, flex: 150, abd: 8, el: 0, grip: 0.8 })), 1, 0.3, 'Kneel tall, ribs down'),

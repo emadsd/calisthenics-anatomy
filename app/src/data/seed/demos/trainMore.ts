@@ -87,7 +87,7 @@ const SHRIMP_TALL = stand({ pitch: 8 }, { legR: { flex: 14, kn: 10, dorsi: 6, ab
 
 /** Hip thrust: the upper back on a bench 40 cm high, hips down. */
 const THRUST_ARMS = arms({ flex: 0, abd: 62, el: 12, pron: 90 });
-const THRUST_LOW = supine({ pitch: -47.8, neck: { flex: 26 } }, legs({ flex: 86.9, kn: 117.5, dorsi: -15.5, abd: 5 }), THRUST_ARMS);
+export const THRUST_LOW = supine({ pitch: -47.8, neck: { flex: 26 } }, legs({ flex: 86.9, kn: 117.5, dorsi: -15.5, abd: 5 }), THRUST_ARMS);
 /** Sliding leg curl: hips up, the heels on their towels under the knees; half way out; and long. */
 const LEG_CURL_IN = hipsUp({ pitch: -110.1, neck: { flex: 34.2 } }, arms({ flex: -33.3 }), legs({ flex: 5.6, kn: 96, dorsi: 2 }));
 const LEG_CURL_HALF = hipsUp({ pitch: -104.8, neck: { flex: 26.5 } }, arms({ flex: -28.2 }), legs({ flex: 0.8, kn: 58, dorsi: 2 }));

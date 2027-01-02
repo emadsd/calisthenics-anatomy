@@ -31,7 +31,7 @@ export const ARMS_UP = arms({ flex: 160, abd: 12, el: 14, pron: 80 });
 
 // ─── Dumbbells ──────────────────────────────────────────────────────────────────────────
 
-const PAIR: PropSpec[] = [
+export const PAIR: PropSpec[] = [
   { kind: 'dumbbell', id: 'dbR', hand: 'R', heavy: true },
   { kind: 'dumbbell', id: 'dbL', hand: 'L', heavy: true },
 ];
@@ -53,7 +53,7 @@ const FLOOR_PRESS = {
 export const OVERHEAD = arms({ flex: 174, abd: 8, rot: 0, el: 4, pron: 90, grip: 0.95 });
 const PRESS_TOP = arms({ flex: 176, abd: 0, rot: -2, el: 5, pron: 176, grip: 0.95, elev: 3 });
 /** Both palms under the top head of one dumbbell, elbows down. */
-const GOBLET = arms({ flex: 16, abd: -1, rot: -38, el: 150, pron: 2, ext: 75, grip: 0.3 });
+export const GOBLET = arms({ flex: 16, abd: -1, rot: -38, el: 150, pron: 2, ext: 75, grip: 0.3 });
 
 /** Sitting on the floor, leaning back, one dumbbell held level by its ends, the ribs turned `rot`° to the right. */
 const leanBack = (rot: number): Pose =>

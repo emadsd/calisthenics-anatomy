@@ -5,6 +5,8 @@
  */
 import type { DemoSpec } from '../../../demo/types';
 import type { ExerciseId } from '../../../domain/schema';
+import { bandedBarbellDemos, barbellDemos } from './barbell';
+import { bandDemos } from './bands';
 import { checkDemos } from './checks';
 import { combinedDemos } from './combined';
 import { completeDemos } from './complete';
@@ -19,6 +21,7 @@ import { trainMoreDemos } from './trainMore';
 import { trainShoulderDemos } from './trainShoulder';
 import { trunkDemos } from './trunk';
 import { upperDemos } from './upper';
+import { weightDemos } from './weights';
 
 export const DEMOS: Partial<Record<ExerciseId, DemoSpec>> = {
   ...shoulderDemos,
@@ -34,6 +37,10 @@ export const DEMOS: Partial<Record<ExerciseId, DemoSpec>> = {
   ...hybridDemos,
   ...combinedDemos,
   ...quickDemos,
+  ...barbellDemos,
+  ...bandedBarbellDemos,
+  ...bandDemos,
+  ...weightDemos,
 };
 
 /** Demos of the guided check's movement questions and self-tests. */

@@ -18,7 +18,7 @@ import { endDistance, type End } from '../src/demo/contact';
 import { newBoneArray, humanBones } from '../src/demo/human';
 import { SKIN_PARTS, skinOf } from '../src/demo/human/skin';
 import { bodyPrims, type Body, type Prim } from '../src/demo/rig';
-import type { PropShape } from '../src/demo/solve';
+import { jointPoint, type PropShape } from '../src/demo/solve';
 import { pictureKey } from '../tools/pictures/key';
 
 type V3 = readonly [number, number, number];
@@ -32,6 +32,9 @@ const LIMIT = {
   float: [2.5, 5],
   prop: [5, 9],
   iron: [1.5, 3.5],
+  band: [3.5, 5],
+  askew: [12, 20],
+  circle: [2.5, 5],
   contact: [2.6, 5],
   trunk: [5, 8.5],
   fingers: [50, 75],
@@ -90,6 +93,11 @@ function capsule(a: V3, b: V3, ra: number, rb: number, p: V3): number {
 function depthInProp(s: PropShape, p: V3): number {
   if (s.k === 'sph') return s.r - Math.hypot(p[0] - s.c[0], p[1] - s.c[1], p[2] - s.c[2]);
   if (s.k === 'cap') return capsule(s.a, s.b, s.r, s.r, p);
+  if (s.k === 'disc') {
+    const q: V3 = [p[0] - s.c[0], p[1] - s.c[1], p[2] - s.c[2]];
+    const along = dot(q, s.n);
+    return Math.min(s.h - Math.abs(along), s.r - Math.sqrt(Math.max(0, dot(q, q) - along * along)));
+  }
   if (s.k !== 'box') return -Infinity;
   let d = Infinity;
   for (const i of [0, 1, 2] as const) d = Math.min(d, (s.half[i] as number) - Math.abs(dot([p[0] - s.c[0], p[1] - s.c[1], p[2] - s.c[2]], axis(s.R, i))));
@@ -210,10 +218,32 @@ for (const [id, spec] of [...Object.entries(DEMOS), ...Object.entries(TEST_DEMOS
       }
       if (!spec.supportY && !fr.props.some((p) => p.minY < 1)) note('float', lowest - (b.pose.air ?? 0), t, 'the body floats % cm above the floor');
     }
+    const all = bodyPrims(b);
     for (const pr of fr.props) {
       const { kind } = pr.spec;
-      if (kind === 'band' || (kind === 'dumbbell' && !pr.spec.heavy)) continue;
-      const held = kind === 'bar' || kind === 'dumbbell' || kind === 'goblet';
+      // A band runs over the body, never through it. (Hands and feet hold its ends.)
+      if (kind === 'band')
+        for (const s of pr.shapes) {
+          if (s.k !== 'line') continue;
+          const pts = s.closed ? [...s.pts, s.pts[0]!] : s.pts;
+          for (let k = 0; k + 1 < pts.length; k++) {
+            const [from, to] = [pts[k]!, pts[k + 1]!];
+            const n = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) / 3);
+            for (let j = 0; j <= n; j++) {
+              const at = from.map((x, i) => x + ((to[i]! - x) * j) / Math.max(1, n)) as unknown as V3;
+              // An arm that holds it may press on it a little.
+              for (const p of all) if (!/^(hand|foot|toes)/.test(p.part)) note('band', depthIn(p, at) - (ARM_PART.test(p.part) ? 1.2 : 0), t, `the band goes % cm into the ${p.part}`);
+            }
+          }
+        }
+      // One straight bar in both hands: each has to hold it square. And the end of a landmine goes round its holder.
+      if (kind === 'barbell') for (const side of ['R', 'L'] as const) note('askew', Math.acos(Math.min(1, Math.abs(dot(axis(b.R[`hand${side}`], 0), pr.axis!.dir)))) * D, t, `hand${side} holds the bar % ° askew`);
+      if (pr.spec.kind === 'landmine') {
+        const hand = jointPoint(b, pr.spec.hold);
+        note('circle', Math.hypot(hand[0] - pr.axis!.c[0], hand[1] - pr.axis!.c[1], hand[2] - pr.axis!.c[2]), t, 'the hands are % cm off the end of the bar');
+      }
+      if (kind === 'band' || kind === 'cuff' || (kind === 'dumbbell' && !pr.spec.heavy)) continue;
+      const held = kind === 'bar' || kind === 'dumbbell' || kind === 'goblet' || kind === 'barbell' || kind === 'landmine' || kind === 'hung';
       for (const part of SKIN_PARTS) {
         if (held && ARM_PART.test(part)) continue;
         const pts = skin.points(part);
@@ -223,7 +253,7 @@ for (const [id, spec] of [...Object.entries(DEMOS), ...Object.entries(TEST_DEMOS
         }
       }
     }
-    const prims = bodyPrims(b).filter((p) => p.part === 'chest' || p.part === 'abdomen' || p.part === 'pelvis' || p.part === 'head' || p.part === 'neck');
+    const prims = all.filter((p) => p.part === 'chest' || p.part === 'abdomen' || p.part === 'pelvis' || p.part === 'head' || p.part === 'neck');
     for (const side of ['R', 'L'] as const) {
       const pts = skin.points(`hand${side}`);
       for (let k = 0; k < pts.length; k += 3) for (const pr of prims) note('trunk', depthIn(pr, [pts[k] as number, pts[k + 1] as number, pts[k + 2] as number]), t, `hand${side} goes % cm into the ${pr.part}`);

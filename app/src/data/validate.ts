@@ -226,6 +226,7 @@ export function validateDataset(ds: Dataset): ValidationReport {
       if (e.category === 'active_mobility' && e.trains[0] !== 'mobility') error(`${path}.trains`, 'an active-mobility exercise trains mobility first');
       if (e.category === 'stability' && e.trains[0] === 'mobility') error(`${path}.trains`, 'mobility first: that is an active-mobility exercise');
     }
+    for (const a of e.aliases ?? []) if (!a.trim() || ds.exercises.some((x) => x.name === a)) error(`${path}.aliases`, `"${a}" is the name of an exercise, or empty`);
     if (e.prerequisite !== undefined && !/^[A-Z0-9].{10,}\.$/.test(e.prerequisite)) error(`${path}.prerequisite`, 'say what to be able to do first, as a sentence');
   }
 
@@ -326,8 +327,10 @@ export function validateDataset(ds: Dataset): ValidationReport {
   // ── Doses and loads ────────────────────────────────────────────────────────────────────
   for (const e of ds.exercises) {
     const path = `exercises.${e.id}`;
-    const dumbbells = e.equipment.some((u) => u.equipmentId === 'eq_dumbbells' && !u.optional);
-    if (dumbbells !== (e.category === 'stability' && !!e.weight)) error(path, 'done with dumbbells: needs both the equipment and `weight` (sessions ask how heavy)');
+    const needs = (id: string) => e.equipment.some((u) => u.equipmentId === id && !u.optional);
+    const weight = e.category === 'stability' ? e.weight : undefined;
+    if (needs('eq_dumbbells') !== (weight === 'each' || weight === 'one') || needs('eq_barbell') !== (weight === 'bar'))
+      error(path, 'done with dumbbells or a barbell: needs both the equipment and `weight` (sessions ask how heavy)');
     if (e.dosage.kind === 'hold' && e.dosage.moving && e.dosage.reps !== undefined) error(path, 'moving work is timed, it has no reps');
   }
 

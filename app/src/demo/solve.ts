@@ -51,12 +51,16 @@ export function expandParts(names: readonly string[] | undefined): Set<string> {
 }
 
 // ─── Props in 3D ────────────────────────────────────────────────────────────────────────
-export type PropTone = 'prop' | 'metal' | 'iron' | 'towel' | 'band' | 'bench' | 'wall';
+export type PropTone = 'prop' | 'metal' | 'iron' | 'towel' | 'band' | 'belt' | 'bench' | 'wall';
 export type PropShape =
   | { k: 'sph'; c: Vec3; r: number; tone: PropTone }
   | { k: 'cap'; a: Vec3; b: Vec3; r: number; tone: PropTone }
   | { k: 'box'; c: Vec3; R: M3; half: Vec3; tone: PropTone }
-  | { k: 'line'; pts: Vec3[]; w: number; tone: PropTone; closed?: boolean };
+  /** A flat cylinder: a weight plate. `n` = the way it faces, `h` = half its thickness. */
+  | { k: 'disc'; c: Vec3; n: Vec3; r: number; h: number; tone: PropTone }
+  | { k: 'line'; pts: Vec3[]; w: number; tone: PropTone; closed?: boolean }
+  /** A flat band through its points, `across` at each (from its middle to its edge), with the way out of the body. */
+  | { k: 'strip'; pts: Vec3[]; across: Vec3[]; out: Vec3[]; tone: PropTone; closed?: boolean };
 
 export interface SolvedProp {
   id: string;
@@ -71,6 +75,8 @@ export interface SolvedProp {
   /** Body-attached props: the part pressed and the outward normal there (drawn behind or in
    *  front of that part depending on which side faces the camera). */
   attach?: { part: BodyPart; n: Vec3 };
+  /** A barbell: where its `at` 0 is, and the way `at` grows. */
+  axis?: { c: Vec3; dir: Vec3 };
 }
 
 export interface Frame {
@@ -119,7 +125,7 @@ export interface Clip {
   held: Map<number, Frame>;
 }
 
-const FIXED_KINDS = new Set<PropSpec['kind']>(['wall', 'bar', 'box']);
+const FIXED_KINDS = new Set<PropSpec['kind']>(['wall', 'bar', 'box', 'post', 'anchor']);
 
 // ─── Points ─────────────────────────────────────────────────────────────────────────────
 /** World position of a named joint (palms and the top of the head included). */
@@ -188,6 +194,16 @@ function resolvePoint(ctx: Ctx, pr: PointRef): { pos: Vec3; n: Vec3 } {
       return { pos: [c[0], prop.minY, c[2]], n: [0, -1, 0] };
     }
     return { pos: lowestUnder(ctx.body, pr.below), n: [0, -1, 0] };
+  }
+  if ('on' in pr) {
+    const axis = ctx.props?.get(pr.on)?.axis;
+    if (!axis) throw new Error(`demo: no barbell "${pr.on}" before this prop`);
+    return { pos: madd(axis.c, axis.dir, pr.at), n: [0, 1, 0] };
+  }
+  if ('spot' in pr) {
+    const [left, height, front] = pr.spot;
+    const at = add(ctx.ref?.root ?? ctx.body.p.root, apply(ctx.ref?.yawR ?? yawFrame(ctx.body), [left, 0, front]));
+    return { pos: [at[0], height, at[2]], n: [0, 1, 0] };
   }
   const ref = ctx.ref;
   if (!ref) return { pos: pr.rel, n: [0, 1, 0] };
@@ -304,7 +320,7 @@ function solvePropShapes(ctx: Ctx, spec: PropSpec, index: number): SolvedProp {
       } else if ('prop' in spec.touch) {
         const other = ctx.props?.get(spec.touch.prop);
         const ball = other?.shapes[0];
-        if (!other || !ball || ball.k === 'box' || ball.k === 'line') throw new Error(`demo: wall needs prop "${spec.touch.prop}" first`);
+        if (!other || !ball || (ball.k !== 'sph' && ball.k !== 'cap')) throw new Error(`demo: wall needs prop "${spec.touch.prop}" first`);
         const c = ball.k === 'sph' ? ball.c : scale(add(ball.a, ball.b), 0.5);
         n = snapToBody(ctx.body, sub(c, ctx.body.p.thor));
         pos = madd(c, n, ball.r);
@@ -353,6 +369,7 @@ function solvePropShapes(ctx: Ctx, spec: PropSpec, index: number): SolvedProp {
     case 'band': {
       const a = resolvePoint(ctx, spec.from).pos;
       const b = resolvePoint(ctx, spec.to).pos;
+      if (spec.via || spec.wide) return mk([longBand([a, ...(spec.via ?? []).map((p) => resolvePoint(ctx, p).pos), b], spec.wide, ctx.ref?.yawR ?? yawFrame(ctx.body))], false, false);
       const mid = madd(scale(add(a, b), 0.5), [0, -1, 0], 0.03 * length(sub(b, a)));
       const pts: Vec3[] = [];
       for (let i = 0; i <= 8; i++) {
@@ -360,7 +377,25 @@ function solvePropShapes(ctx: Ctx, spec: PropSpec, index: number): SolvedProp {
         // Quadratic Bézier a → mid → b.
         pts.push(add(add(scale(a, (1 - t) * (1 - t)), scale(mid, 2 * t * (1 - t))), scale(b, t * t)));
       }
-      return mk([{ k: 'line', pts, w: 1.1, tone: 'band' }], false, false);
+      return mk([{ k: 'line', pts, w: BAND, tone: 'band' }], false, false);
+    }
+    case 'cuff':
+      return mk([cuff(ctx.body, spec.round, spec.s, spec.width ?? 4.4)], false, false);
+    case 'anchor': {
+      const at = resolvePoint(ctx, { spot: [spec.at[0], HEAVY.flats / 2, spec.at[1]] }).pos;
+      return mk(heavyDumbbell(at, col(ctx.ref?.yawR ?? yawFrame(ctx.body), 2), [0, 1, 0]), false);
+    }
+    case 'post': {
+      const top = resolvePoint(ctx, { spot: spec.at }).pos;
+      const foot: Vec3 = [top[0], 1.2, top[2]];
+      return mk(
+        [
+          { k: 'cap', a: foot, b: top, r: 2.3, tone: 'metal' },
+          { k: 'box', c: foot, R: ctx.ref?.yawR ?? yawFrame(ctx.body), half: [13, 1.2, 13], tone: 'iron' },
+        ],
+        false,
+        false,
+      );
     }
     case 'loop': {
       const s = spec.hand;
@@ -376,6 +411,42 @@ function solvePropShapes(ctx: Ctx, spec: PropSpec, index: number): SolvedProp {
         pts.push(add(add(c, scale(ax, Math.cos(t))), scale(az, Math.sin(t))));
       }
       return mk([{ k: 'line', pts, w: 0.9, tone: 'band', closed: true }], false, false);
+    }
+    case 'hung': {
+      const { pos } = resolvePoint(ctx, spec.at);
+      const c = madd(pos, [0, -1, 0], spec.down);
+      return mk([{ k: 'line', pts: [pos, c], w: BAND, tone: 'belt' }, ...heavyDumbbell(c, horizontal(col(ctx.body.R.pelvis, 0)), [0, 1, 0])], false, false);
+    }
+    case 'barbell': {
+      const a = jointPoint(ctx.body, 'palmR');
+      const b = jointPoint(ctx.body, 'palmL');
+      const c = scale(add(a, b), 0.5);
+      const dir = normalize(sub(b, a));
+      const half = (spec.len ?? 164) / 2;
+      const end = (to: number) => madd(c, dir, to);
+      const shapes: PropShape[] = [{ k: 'cap', a: end(-half), b: end(half), r: 1.4, tone: 'metal' }];
+      if (spec.plate !== 0)
+        for (const side of [-1, 1]) {
+          shapes.push({ k: 'cap', a: end(side * (half - BARBELL.sleeve)), b: end(side * half), r: BARBELL.thick, tone: 'metal' });
+          shapes.push({ k: 'disc', c: end(side * (half - BARBELL.sleeve + 3.4)), n: dir, r: spec.plate ?? BARBELL.plate, h: 1.7, tone: 'iron' });
+          shapes.push({ k: 'disc', c: end(side * (half - BARBELL.sleeve + 6.6)), n: dir, r: 4, h: 1.3, tone: 'metal' });
+        }
+      return { ...mk(shapes, false), axis: { c, dir } };
+    }
+    case 'landmine': {
+      const base = resolvePoint(ctx, { spot: [spec.base[0], 0, spec.base[1]] }).pos;
+      const foot: Vec3 = [base[0], 4, base[2]];
+      const dir = normalize(sub(jointPoint(ctx.body, spec.hold), foot));
+      const at = (from: number) => madd(foot, dir, from);
+      const shapes: PropShape[] = [
+        { k: 'box', c: [base[0], 1.5, base[2]], R: ctx.ref?.yawR ?? yawFrame(ctx.body), half: [9, 1.5, 9], tone: 'iron' },
+        { k: 'cap', a: at(0), b: at(16), r: BARBELL.thick, tone: 'metal' },
+        { k: 'cap', a: at(16), b: at(spec.len - 30), r: 1.4, tone: 'metal' },
+        { k: 'cap', a: at(spec.len - 30), b: at(spec.len + 5), r: BARBELL.thick, tone: 'metal' },
+        { k: 'disc', c: at(spec.len - 27), n: dir, r: spec.plate ?? BARBELL.plate, h: 1.7, tone: 'iron' },
+        { k: 'disc', c: at(spec.len - 23.8), n: dir, r: 4, h: 1.3, tone: 'metal' },
+      ];
+      return { ...mk(shapes, false, false), axis: { c: at(spec.len), dir } };
     }
     case 'goblet': {
       const a = jointPoint(ctx.body, 'palmR');
@@ -419,6 +490,66 @@ function solvePropShapes(ctx: Ctx, spec: PropSpec, index: number): SolvedProp {
   }
 }
 
+/** A barbell's loaded ends (cm): how long, how thick, and the radius of a small plate. */
+const BARBELL = { sleeve: 21, thick: 2.3, plate: 13 };
+/** How thick a band is drawn. */
+const BAND = 3.5;
+
+/** A band held taut over some points; a long loop has two strands, joined round what either end is hooked on. */
+function longBand(at: readonly Vec3[], wide: readonly [Vec3, Vec3] | undefined, yaw: M3): PropShape {
+  if (!wide) return { k: 'line', pts: [...at], w: BAND, tone: 'band' };
+  const last = at.length - 1;
+  const apart = at.map((_, i) => apply(yaw, lerp3(wide[0], wide[1], last ? i / last : 0)));
+  const strand = (side: number) => at.map((p, i) => madd(p, apart[i] as Vec3, side / 2));
+  /** Over the far side of the hook. */
+  const round = (i: number, next: number): Vec3 => madd(at[i] as Vec3, normalize(sub(at[i] as Vec3, at[next] as Vec3)), 2.4);
+  return { k: 'line', pts: [round(0, 1), ...strand(1), round(last, last - 1), ...strand(-1).reverse()], w: BAND, tone: 'band', closed: true };
+}
+const lerp3 = (a: Vec3, b: Vec3, t: number): Vec3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+
+/** A short loop round both legs: it lies on the skin of each and runs straight across between them. Round one part: a belt. */
+function cuff(b: Body, parts: readonly BodyPart[], s: number, width: number): PropShape {
+  const RING = 20;
+  // Between legs that point different ways it crosses each at a slant, and stands off a little more.
+  const ways = parts.map((part) => partAxis(b, part));
+  const out = 0.9 + 2.6 * (1 - dot(ways[0]!, ways[ways.length - 1]!));
+  const rings = parts.map((part, i) => {
+    const leg = ways[i]!;
+    const points = Array.from({ length: RING }, (_, k) => ({ at: surfacePoint(b, { part, s, deg: (k / RING) * 360, out }).pos, leg }));
+    return { leg, points, middle: scale(points.reduce<Vec3>((q, x) => add(q, x.at), [0, 0, 0]), 1 / RING) };
+  });
+  const ring = rings.flatMap((r) => r.points);
+  const c = scale(rings.reduce<Vec3>((q, r) => add(q, r.middle), [0, 0, 0]), 1 / rings.length);
+  const axis = normalize(rings.reduce<Vec3>((q, r) => add(q, r.leg), [0, 0, 0]));
+  const v = normalize(cross(sub(ring[0]!.at, c), axis));
+  const u = cross(axis, v);
+  // Its path: the outline of the rings, seen along the legs.
+  const flat = ring.map((r) => ({ ...r, x: dot(sub(r.at, c), u), y: dot(sub(r.at, c), v) })).sort((a, q) => a.x - q.x || a.y - q.y);
+  type P = (typeof flat)[number];
+  const half = (list: readonly P[]): P[] => {
+    const out: P[] = [];
+    const turnsIn = (a: P | undefined, q: P | undefined, p: P) => !!a && !!q && (q.x - a.x) * (p.y - a.y) - (q.y - a.y) * (p.x - a.x) <= 0;
+    for (const p of list) {
+      while (turnsIn(out[out.length - 2], out[out.length - 1], p)) out.pop();
+      out.push(p);
+    }
+    return out.slice(0, -1);
+  };
+  const path = [...half(flat), ...half([...flat].reverse())];
+  return {
+    k: 'strip',
+    pts: path.map((p) => p.at),
+    across: path.map((p) => scale(p.leg, width / 2)),
+    out: path.map((_, i) => {
+      const a = path[(i + path.length - 1) % path.length] as P;
+      const q = path[(i + 1) % path.length] as P;
+      return normalize(add(scale(u, q.y - a.y), scale(v, a.x - q.x)));
+    }),
+    tone: parts.length > 1 ? 'band' : 'belt',
+    closed: true,
+  };
+}
+
 /** A training dumbbell of 10–15 kg (cm): between the heads, a head's thickness, and across its flats. */
 const HEAVY = { grip: 12.6, head: 6.8, flats: 12.4 };
 /** Its middle, the way its handle runs, and a direction square to a pair of flats. */
@@ -453,7 +584,10 @@ function shapeMinY(s: PropShape): number {
       const ext = Math.abs(s.R[3] * s.half[0]) + Math.abs(s.R[4] * s.half[1]) + Math.abs(s.R[5] * s.half[2]);
       return s.c[1] - ext;
     }
+    case 'disc':
+      return s.c[1] - s.r * Math.sqrt(Math.max(0, 1 - s.n[1] * s.n[1])) - s.h * Math.abs(s.n[1]);
     case 'line':
+    case 'strip':
       return Math.min(...s.pts.map((p) => p[1]));
   }
 }

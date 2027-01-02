@@ -5,7 +5,7 @@ import { AssessmentCard } from '@/components/exercise/AssessmentCard';
 import { ExerciseRow } from '@/components/exercise/ExerciseRow';
 import { SafetyCard } from '@/components/safety/SafetyCard';
 import { BulletList, Card, Chip, EmptyState, FactRow, Icon, SectionLabel } from '@/components/ui/primitives';
-import { anatomy, check, strengthPlan } from '@/data';
+import { GEAR_LABEL, anatomy, check, gearOf, gearPlan, strengthGear, strengthPlan, type GearId } from '@/data';
 import type { SkillRole } from '@/data/repository';
 import type { Exercise, KineticLinkId, Muscle, TriggerPointId } from '@/domain/schema';
 import { cx } from '@/lib/cx';
@@ -77,23 +77,56 @@ export function TriggerPointsPanel({
 
 // ─── Strengthen (muscles): the drills that load it ──────────────────────────────────────
 
-/** Its strengthening drills with Start — or, for a muscle that isn't a strength target, why, and what to train
- *  instead — then its other drills and the Train tracks that work it. */
+/** The equipment at hand, as chosen last: the next muscle's page starts with it too, until the app is closed. */
+let atHand: readonly GearId[] = [];
+
+/** Its strengthening drills with Start — the suggested ones, or those for the equipment at hand; for a muscle that isn't
+ *  a strength target, why, and what to train instead — then its other drills and the Train tracks that work it. */
 export function StrengthenPanel({ muscle, exercises }: { muscle: Muscle; exercises: readonly Exercise[] }) {
-  const plan = strengthPlan(muscle.id);
+  const [chosen, setChosen] = useState(atHand);
+  const { gear, drills: mine } = useMemo(() => {
+    const all = strengthGear(muscle.id).map((c) => c.gear);
+    const has = chosen.filter((g) => all.includes(g));
+    const some = gearPlan(muscle.id, has);
+    // What was chosen on another muscle's page may have nothing for this one.
+    return { gear: some.length ? has : [], drills: some };
+  }, [muscle.id, chosen]);
+  const choices = useMemo(() => strengthGear(muscle.id, gear), [muscle.id, gear]);
+  const plan = gear.length ? { drills: mine, note: null, instead: [] } : strengthPlan(muscle.id);
+  const choose = (next: readonly GearId[]) => {
+    atHand = next;
+    setChosen(next);
+  };
   const drills = plan.drills.length ? plan.drills : plan.instead;
   const shown = new Set(drills.map((e) => e.id));
-  const more = exercises.filter((e) => e.category !== 'release' && !shown.has(e.id));
+  const more = exercises.filter((e) => e.category !== 'release' && !shown.has(e.id) && (!gear.length || gearOf(e).every((g) => gear.includes(g))));
   const tracks = anatomy.tracks().filter((t) => t.structureIds.includes(muscle.id));
   const minutes = drills.length ? formatMinutes(sessionSeconds(buildSession(drills.map((exercise) => ({ exercise, dosage: exercise.dosage }))))) : null;
   const name = muscle.name.toLowerCase();
   return (
     <View className="gap-5">
       <View className="gap-2">
+        {choices.length > 1 ? (
+          <View className="mb-1 flex-row flex-wrap gap-2">
+            <Chip label="Suggested" tone="focus" selected={!gear.length} onPress={() => choose([])} accessibilityLabel="Suggested drills" />
+            {/* Dimmed while there is nothing with just this: a band for the forearms needs the barbell too. */}
+            {choices.map(({ gear: g, adds }) => (
+              <View key={g} className={adds ? undefined : 'opacity-40'}>
+                <Chip
+                  label={GEAR_LABEL[g]}
+                  tone="focus"
+                  selected={gear.includes(g)}
+                  onPress={adds ? () => choose(gear.includes(g) ? gear.filter((x) => x !== g) : [...gear, g]) : undefined}
+                  accessibilityLabel={`Drills with: ${GEAR_LABEL[g]}`}
+                />
+              </View>
+            ))}
+          </View>
+        ) : null}
         {plan.note ? <Text className="mb-1 text-[15px] leading-6 text-fg-muted">{plan.note}</Text> : null}
         {minutes ? (
           <Pressable
-            onPress={() => startSession(`st_${muscle.id}`)}
+            onPress={() => startSession(gear.length ? `st_${muscle.id}~${gear.join('.')}` : `st_${muscle.id}`)}
             accessibilityRole="button"
             accessibilityLabel={`Start the ${plan.drills.length ? 'strengthening' : 'suggested'} drills for the ${name}, about ${minutes}`}
             className="mb-1 flex-row items-center justify-center gap-2 rounded-xl bg-stab py-3 active:opacity-80"

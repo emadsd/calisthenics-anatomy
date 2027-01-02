@@ -39,7 +39,7 @@ const rollDown = (neck: number, ribs: number, low: number, hips: number, off = 0
 const upright = (lean: number, o: ArmPose = {}): Pose => arms({ flex: 176 + lean, abd: 8, el: 3, pron: 90, grip: 0.95, elev: 4, ...o });
 
 /** One leg, the other long in front: `deep` 0 standing … 1 hamstring on the calf. */
-const pistol = (deep: number): Pose => {
+export const pistol = (deep: number): Pose => {
   const pitch = 22 * deep;
   const round = 32 * deep;
   const flex = 6 + 124 * deep;
@@ -60,7 +60,7 @@ const ROW_TALL = stand({ legR: { flex: 8, kn: 12, dorsi: flatDorsi(12, 8), abd: 
 const ROW_HINGE = stand({ pitch: 76 }, { legR: { flex: 83, kn: 18, dorsi: flatDorsi(18, 83, 76), abd: 3 }, legL: { flex: 0, kn: 4, dorsi: 0, abd: 3 } }, { neck: { flex: -16 } });
 
 // ─── One leg ────────────────────────────────────────────────────────────────────────────
-const ON_HIPS: Pose = { reachR: reach('pelvis', 0.2, 62, { tool: 'palm', elbow: 'out' }), reachL: reach('pelvis', 0.2, 298, { tool: 'palm', elbow: 'out' }) };
+export const ON_HIPS: Pose = { reachR: reach('pelvis', 0.2, 62, { tool: 'palm', elbow: 'out' }), reachL: reach('pelvis', 0.2, 298, { tool: 'palm', elbow: 'out' }) };
 const ONE_LEG = stand({ legR: { flex: 12, kn: 14, dorsi: 2, abd: -3, inv: -3 }, legL: { flex: 36, kn: 64, dorsi: -8, abd: 4 } }, ON_HIPS);
 
 /** Hinged over the right leg, the other long behind; the pelvis turned `t`° (− opens it, + closes it). */
