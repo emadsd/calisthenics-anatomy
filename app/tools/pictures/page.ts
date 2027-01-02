@@ -23,7 +23,7 @@ declare global {
 }
 
 const canvas = document.createElement('canvas');
-const gl = canvas.getContext('webgl', { antialias: true, preserveDrawingBuffer: true }) as WebGLRenderingContext;
+const gl = canvas.getContext('webgl', { alpha: false, antialias: true, preserveDrawingBuffer: true }) as WebGLRenderingContext;
 const renderer = new DemoGLRenderer(gl);
 const out = document.createElement('canvas');
 const categories = new Map<string, Tone>(dataset.exercises.map((e) => [e.id, (categoryTone[e.category] === 'pain' ? 'pain' : categoryTone[e.category] === 'mob' ? 'mob' : 'stab') as Tone]));

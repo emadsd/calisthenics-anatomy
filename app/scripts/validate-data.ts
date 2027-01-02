@@ -9,11 +9,13 @@ import { ATLAS } from '../src/anatomy3d/generated/atlas';
 import { PACKED_SCENE } from '../src/anatomy3d/generated/scene';
 import { sceneSourceHash } from '../src/anatomy3d/pack';
 import { validateBundle } from '../src/anatomy3d/validateScene';
-import { anatomy, dataset, validateDataset, validateStrength } from '../src/data';
+import { anatomy, dataset, validateDataset, validateStrength, validateVersions } from '../src/data';
 
 const report = validateDataset(dataset);
 // Every muscle shows how to strengthen it (a drill, or why it isn't a strength target).
 for (const message of validateStrength(dataset)) report.errors.push({ level: 'error', path: 'src/data/seed/strength', message });
+// "Do it with": what each version is called is what it needs.
+for (const message of validateVersions(dataset)) report.errors.push({ level: 'error', path: 'src/data/seed/versions.ts', message });
 // 3D checks: every structure meshes, every trigger-point marker lands on its own muscle, and the
 // shipped (pre-generated) scene matches the current content.
 for (const issue of validateBundle(dataset, buildAnatomy(dataset, { occlusion: false }))) {

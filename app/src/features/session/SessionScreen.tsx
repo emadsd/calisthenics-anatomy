@@ -14,7 +14,7 @@ import { AccessibilityInfo, Alert, AppState, Pressable, ScrollView, Text, View }
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExerciseDemo } from '@/components/exercise/ExerciseDemo';
 import { Badge, EmptyState, Icon, IconButton } from '@/components/ui/primitives';
-import { TRACK_KINDS, anatomy, check, isCheckSubjectId, isTrackKind, strengthPlan, train, type TrackItem } from '@/data';
+import { GEAR, TRACK_KINDS, anatomy, check, gearPlan, isCheckSubjectId, isTrackKind, strengthPlan, train, type TrackItem } from '@/data';
 import type { Exercise, ExerciseCategory } from '@/domain/schema';
 import { entryIn, readOneExercise } from '@/features/exercise/context';
 import { describeSets } from '@/features/progress/progress';
@@ -50,7 +50,8 @@ import {
 } from './buildSession';
 import { REST_TITLE, turnLabel, workAt, workLabel } from './labels';
 import { fromSaved, placeIn, toSaved, type SavedSession, type SessionProgress } from './savedSession';
-import { formatWeight, heavier, lastSets, lighter, readyFor } from './weights';
+import { sourceTitle } from './sourceTitle';
+import { formatWeight, heavier, lastSets, lighter, readyFor, type Load } from './weights';
 
 interface Source {
   title: string;
@@ -119,13 +120,16 @@ function useSource(id: string): Source | null {
       return withRules(`${skill.name} prehab`, orderItems(items));
     }
     if (id.startsWith('st_')) {
-      // A muscle's Strengthen card: its strengthening drills (or the ones to train instead).
-      const structure = anatomy.structure(id.slice(3) as never);
+      // A muscle's Strengthen card: its strengthening drills (or the ones to train instead), or those with the equipment
+      // at hand ("st_mus_deltoid~bands.barbell").
+      const [muscle, chosen = ''] = id.slice(3).split('~');
+      const structure = anatomy.structure(muscle as never);
       if (!structure) return null;
+      const gear = GEAR.filter((g) => chosen.split('.').includes(g));
       const plan = strengthPlan(structure.id);
-      const drills = plan.drills.length ? plan.drills : plan.instead;
+      const drills = gear.length ? gearPlan(structure.id, gear) : plan.drills.length ? plan.drills : plan.instead;
       if (!drills.length) return null;
-      return withRules(`Strengthen · ${structure.name}`, orderItems(drills.map((exercise) => ({ exercise, dosage: exercise.dosage }))));
+      return withRules(sourceTitle(id, []), orderItems(drills.map((exercise) => ({ exercise, dosage: exercise.dosage }))));
     }
     if (id.startsWith('tr_')) {
       // One Train track at the trainee's level (level 1 until they've tested or picked one).
@@ -156,7 +160,7 @@ function useSource(id: string): Source | null {
   }, [id]);
 }
 
-/** How far a − or + held down goes at most: past the heaviest dumbbell. */
+/** How far a − or + held down goes at most: past the heaviest dumbbell, or 110 kg more on a bar. */
 const HOLD_STEPS = 45;
 /** A hold let go before this (s) wasn't one. */
 const MIN_HOLD = 3;
@@ -167,8 +171,9 @@ const FULL_REST = 45;
 const timedLength = (s: SessionStep): number | null => (s.kind === 'work' && s.mode === 'reps' ? null : stepSeconds(s));
 
 const toneOf = (c: ExerciseCategory) => categoryTone[c] as 'pain' | 'mob' | 'stab';
-/** Done with dumbbells: each one of a pair, or the only one. */
-const loadOf = (e: Exercise): 'each' | 'one' | undefined => (e.category === 'stability' ? e.weight : undefined);
+/** Done with dumbbells or a barbell. */
+const loadOf = (e: Exercise): Load | undefined => (e.category === 'stability' ? e.weight : undefined);
+const LOAD_LABEL: Record<Load, string> = { each: 'Each dumbbell', one: 'Dumbbell', bar: 'Bar + plates' };
 const nameOf = (w: WorkStep): string => anatomy.exercise(w.exerciseId)?.name ?? 'Next exercise';
 
 export default function SessionScreen() {
@@ -700,7 +705,7 @@ function Player({ id, source, steps, from, replaces }: PlayerProps) {
   const kg = load ? weights[exercise.id] : undefined;
   // What to beat: the same exercise the last time it was trained.
   const before = step.kind === 'work' && step.mode === 'reps' && exercise.category === 'stability' ? lastSets(history, exercise.id) : [];
-  const ready = step.kind === 'work' && step.mode === 'reps' && load ? readyFor(before, step.reps, step.of) : undefined;
+  const ready = step.kind === 'work' && step.mode === 'reps' && load ? readyFor(before, step.reps, step.of, load) : undefined;
   // A hold let go early: "Done at 14 s" logs the time really held (skipping it would leave it out of the graphs).
   const heldReps = step.kind === 'work' && step.mode === 'cycle' ? Math.min(step.reps, Math.floor(elapsed / (step.hold + step.relax))) : 0;
   const early =
@@ -957,11 +962,11 @@ function StepPanel({
   waitingFor: number | null;
   count: Count;
   onCount: (count: Count) => void;
-  /** Done with dumbbells: each one of a pair, or the only one — and how heavy, once the trainee has said so. */
-  load: 'each' | 'one' | undefined;
+  /** Done with dumbbells or a barbell — and how heavy, once the trainee has said so. */
+  load: Load | undefined;
   kg: number | undefined;
   onWeight: (kg: number | undefined) => void;
-  /** What was done the last time, and the heavier dumbbell it earned. */
+  /** What was done the last time, and the heavier weight it earned. */
   lastTime: string | null;
   goUp: number | null;
 }) {
@@ -1006,12 +1011,12 @@ function StepPanel({
           />
           {load ? (
             <Stepper
-              label={load === 'each' ? 'Each dumbbell' : 'Dumbbell'}
+              label={LOAD_LABEL[load]}
               above
               value={kg === undefined ? '– kg' : formatWeight(kg)}
               says={kg === undefined ? 'No weight logged' : `Weight: ${formatWeight(kg, load)}`}
-              fewer={{ says: 'Lighter', onPress: () => onWeight(lighter(kg)) }}
-              more={{ says: 'Heavier', onPress: () => onWeight(heavier(kg)) }}
+              fewer={{ says: 'Lighter', onPress: () => onWeight(lighter(kg, load)) }}
+              more={{ says: 'Heavier', onPress: () => onWeight(heavier(kg, load)) }}
             />
           ) : null}
         </View>

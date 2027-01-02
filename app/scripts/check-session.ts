@@ -5,7 +5,7 @@
  * and a plausible total time. Each of those sessions is also left at every step and continued.
  * Run: npm run check:session
  */
-import { TRACK_KINDS, dataset, retestDueAt, strengthPlan, train } from '../src/data';
+import { TRACK_KINDS, dataset, gearPlan, retestDueAt, strengthGear, strengthPlan, train } from '../src/data';
 import {
   applyCheckRules,
   blocksOf,
@@ -22,7 +22,7 @@ import {
 } from '../src/features/session/buildSession';
 import { turnLabel, workLabel } from '../src/features/session/labels';
 import { entryIn, levelContext, oneExerciseSession, readOneExercise } from '../src/features/exercise/context';
-import { WEIGHTS, formatWeight, heavier, lastSets, lighter, readyFor } from '../src/features/session/weights';
+import { BAR_WEIGHTS, WEIGHTS, formatWeight, heavier, lastSets, lighter, readyFor } from '../src/features/session/weights';
 import { SAVED_MAX_AGE_DAYS, expiredSaves, fromSaved, placeIn, toSaved, usableSaves, type SavedSession } from '../src/features/session/savedSession';
 import { migrateUserState } from '../src/store/migrate';
 import type { Exercise, ExerciseId } from '../src/domain/schema';
@@ -138,6 +138,27 @@ for (const s of dataset.structures) {
 }
 console.log(`  Strengthen: ${strengthSessions} muscles can start a session · longest ${longest.id} ~${Math.round(longest.minutes)} min`);
 
+// The same with the equipment at hand: one kind, or any two.
+let gearSessions = 0;
+for (const s of dataset.structures) {
+  if (s.kind !== 'muscle') continue;
+  const kinds = strengthGear(s.id).map((c) => c.gear);
+  for (const a of kinds)
+    for (const b of kinds.slice(kinds.indexOf(a))) {
+      const drills = gearPlan(s.id, [a, b]);
+      if (!drills.length) continue;
+      const label = `st_${s.id}~${a === b ? a : `${a}.${b}`}`;
+      const items = orderItems(drills.map((exercise) => ({ exercise, dosage: exercise.dosage })));
+      const steps = buildSession(items);
+      verify(label, items, steps);
+      const minutes = sessionSeconds(steps) / 60;
+      check(minutes > 0.5 && minutes < 45, `${label}: session lasts ${minutes.toFixed(0)} min`);
+      gearSessions++;
+      sessions++;
+    }
+}
+console.log(`  With the equipment at hand: ${gearSessions} more`);
+
 // ── Train tab: every level of every track, and each kind's combined session ─────────────
 {
   let levels = 0;
@@ -226,7 +247,9 @@ console.log(`  Strengthen: ${strengthSessions} muscles can start a session · lo
   // Dumbbells.
   check(WEIGHTS.every((kg, i) => i === 0 || kg > (WEIGHTS[i - 1] as number)), 'weights go up');
   check(heavier(undefined) === 5 && heavier(10) === 11 && heavier(50) === 50 && heavier(12.2) === 12.5 && lighter(1) === undefined && lighter(12.5) === 12 && lighter(undefined) === undefined, 'one dumbbell up or down');
-  check(formatWeight(12.5) === '12.5 kg' && formatWeight(12, 'each') === '12 kg each' && formatWeight(12, 'one') === '12 kg', 'weights in words');
+  check(BAR_WEIGHTS.every((kg, i) => i === 0 || kg > (BAR_WEIGHTS[i - 1] as number)) && BAR_WEIGHTS[BAR_WEIGHTS.length - 1] === 300, 'so do loaded bars, to 300 kg');
+  check(heavier(undefined, 'bar') === 20 && heavier(20, 'bar') === 22.5 && heavier(200, 'bar') === 205 && heavier(300, 'bar') === 300 && lighter(20, 'bar') === 17.5 && lighter(5, 'bar') === undefined, 'a bar starts empty and goes up by a small plate a side');
+  check(formatWeight(12.5) === '12.5 kg' && formatWeight(60, 'bar') === '60 kg' && formatWeight(12, 'each') === '12 kg each' && formatWeight(12, 'one') === '12 kg', 'weights in words');
   const set = (n: number, reps: number, kg?: number, more: Partial<LoggedSet> = {}): LoggedSet => ({ exerciseId: press.id, n, reps, ...(kg ? { kg } : {}), ...more });
   const log = [{ sets: [set(1, 12, 10, { skipped: true })] }, {}, { sets: [set(1, 12, 10), set(2, 12, 10), { ...set(3, 9), exerciseId: push.id }] }, { sets: [set(1, 5, 9)] }];
   check(lastSets(log, press.id).length === 2 && lastSets(log, push.id)[0]?.reps === 9 && lastSets(log, row.id).length === 0, 'last time is the newest session with a set of it');

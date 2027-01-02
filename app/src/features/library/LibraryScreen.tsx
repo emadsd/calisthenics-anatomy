@@ -1,8 +1,8 @@
 /**
- * Exercises — the second tab: what should one exercise train, and where? Several choices at once find the exercises
- * that do all of it in one movement (mobility and strength, stability and the back). A tap shows them one after the
- * other, each with its demonstration, or makes a routine of them. Above it, the app's one search (exercises, muscles
- * and joints, pain areas, skills and tracks).
+ * Exercises — the second tab: what should one exercise train, where, and with what? Several choices at once find the
+ * exercises that do all of it in one movement (mobility and strength, stability and the back, shoulders with a band on
+ * a barbell). A tap shows them one after the other, each with its demonstration, or makes a routine of them. Above it,
+ * the app's one search (exercises, muscles and joints, pain areas, skills and tracks).
  */
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExerciseRow } from '@/components/exercise/ExerciseRow';
 import { TabHeader } from '@/components/ui/PageHeader';
 import { Chip, Icon, SectionLabel, type IconName } from '@/components/ui/primitives';
-import { NO_MIX, PARTS, PART_LABEL, QUALITIES, QUALITY_LABEL, anatomy, mixFromText, mixSize, mixTitle, mixer, type Mix, type PartId, type SearchHit } from '@/data';
+import { GEAR, GEAR_LABEL, NO_MIX, PARTS, PART_LABEL, QUALITIES, QUALITY_LABEL, anatomy, mixFromText, mixSize, mixTitle, mixer, type GearId, type Mix, type PartId, type SearchHit } from '@/data';
 import type { Exercise, Quality } from '@/domain/schema';
 import { mixContext } from '@/features/exercise/context';
 import { cx } from '@/lib/cx';
@@ -41,8 +41,12 @@ const fitting = (mix: Mix): Row[] => {
 
 const toggled = <T,>(list: readonly T[], x: T): T[] => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
 const added = <T,>(list: readonly T[], x: T): readonly T[] => (list.includes(x) ? list : [...list, x]);
-/** What the found ones have in common, said plainly: "do both at once", "do all of it at once". */
-const together = (n: number): string => (n === 2 ? 'do both at once' : 'do all of it at once');
+/** What the found ones have in common, said plainly: "do both at once", "do all of it at once", "use both at once". */
+function together(mix: Mix, found: number): string {
+  const aims = mix.trains.length + mix.parts.length;
+  const [verb, n] = aims > 1 ? ['do', mixSize(mix)] : mix.gear.length > 1 ? ['use', mix.gear.length] : ['', 0];
+  return n ? ` ${verb}${found !== 1 ? '' : verb === 'do' ? 'es' : 's'} ${n === 2 ? 'both' : 'all of it'} at once` : ' · choose more to combine';
+}
 
 export default function LibraryScreen() {
   const insets = useSafeAreaInsets();
@@ -123,16 +127,17 @@ export default function LibraryScreen() {
   );
 }
 
-/** What to train and where, several at a time, and what comes of it. A choice that would leave nothing is dimmed. */
+/** What to train, where and with what, several at a time, and what comes of it. A choice that would leave nothing is dimmed. */
 function Finder({ mix, onChange }: { mix: Mix; onChange: (mix: Mix) => void }) {
   const makeRoutine = useUserStore((s) => s.makeRoutine);
   const counts = useMemo(() => mixer.counts(mix), [mix]);
   // Where no one exercise does all of it: how many pairs do it in turns.
   const inTurns = useMemo(
     () =>
-      new Map<Quality | PartId, number>([
+      new Map<Quality | PartId | GearId, number>([
         ...QUALITIES.filter((q) => !counts[q]).map((q) => [q, mixer.turns({ ...mix, trains: added(mix.trains, q) }).length] as const),
         ...PARTS.filter((p) => !counts[p]).map((p) => [p, mixer.turns({ ...mix, parts: added(mix.parts, p) }).length] as const),
+        ...GEAR.filter((g) => !counts[g]).map((g) => [g, mixer.turns({ ...mix, gear: added(mix.gear, g) }).length] as const),
       ]),
     [mix, counts],
   );
@@ -143,6 +148,16 @@ function Finder({ mix, onChange }: { mix: Mix; onChange: (mix: Mix) => void }) {
   const first = useMemo(() => mixer.groups(mix)[0]?.exercises[0], [mix]);
   const all = found || pairs * 2;
   const title = mixTitle(mix);
+  const row = <T extends PartId | GearId>(ids: readonly T[], label: Record<T, string>, chosen: readonly T[], choose: (next: T[]) => void) =>
+    ids.map((id) => {
+      const selected = chosen.includes(id);
+      const none = !counts[id] && !inTurns.get(id) && !selected;
+      return (
+        <View key={id} className={none ? 'opacity-40' : undefined}>
+          <Chip label={label[id]} tone="focus" selected={selected} onPress={none ? undefined : () => choose(toggled(chosen, id))} />
+        </View>
+      );
+    });
   return (
     <>
       <View className="flex-row flex-wrap justify-between gap-y-2">
@@ -158,16 +173,12 @@ function Finder({ mix, onChange }: { mix: Mix; onChange: (mix: Mix) => void }) {
           />
         ))}
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 pr-2">
-        {PARTS.map((p) => {
-          const selected = mix.parts.includes(p);
-          const none = !counts[p] && !inTurns.get(p) && !selected;
-          return (
-            <View key={p} className={none ? 'opacity-40' : undefined}>
-              <Chip label={PART_LABEL[p]} tone="focus" selected={selected} onPress={none ? undefined : () => onChange({ ...mix, parts: toggled(mix.parts, p) })} />
-            </View>
-          );
-        })}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="items-center gap-2 pr-2">
+        {row(PARTS, PART_LABEL, mix.parts, (parts) => onChange({ ...mix, parts }))}
+      </ScrollView>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="items-center gap-2 pr-2">
+        <Text className="text-xs font-semibold text-fg-faint">With</Text>
+        {row(GEAR, GEAR_LABEL, mix.gear, (gear) => onChange({ ...mix, gear }))}
       </ScrollView>
       {size ? (
         <View className="gap-2.5 rounded-xl border border-ink-700 bg-ink-900 p-3">
@@ -179,7 +190,7 @@ function Finder({ mix, onChange }: { mix: Mix; onChange: (mix: Mix) => void }) {
               <Text accessibilityLiveRegion="polite" className="text-[13px] text-fg-muted">
                 {pairs
                   ? `No one exercise does ${size === 2 ? 'both' : 'all of it'}. ${pairs === 1 ? 'One pair does' : `${pairs} pairs do`} it in turns: release a muscle, then work it.`
-                  : `${found} exercise${found === 1 ? '' : 's'}${size > 1 ? ` ${found === 1 ? together(size).replace('do', 'does') : together(size)}` : ' · choose more to combine'}`}
+                  : `${found} exercise${found === 1 ? '' : 's'}${together(mix, found)}`}
               </Text>
             </View>
             <Pressable onPress={() => onChange(NO_MIX)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Clear the choices" className="py-0.5 active:opacity-60">
@@ -216,7 +227,7 @@ function Finder({ mix, onChange }: { mix: Mix; onChange: (mix: Mix) => void }) {
           ) : null}
         </View>
       ) : (
-        <Text className="text-[13px] leading-5 text-fg-muted">Choose two or more, like Mobility and Strength: you get exercises that do both at once.</Text>
+        <Text className="text-[13px] leading-5 text-fg-muted">Choose two or more, like Mobility and Strength, or Bands and Barbell: you get exercises that do both at once.</Text>
       )}
     </>
   );

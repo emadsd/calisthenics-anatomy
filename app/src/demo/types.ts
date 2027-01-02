@@ -122,15 +122,19 @@ export type JointName =
 
 /**
  * A point in space: on the body surface, a named animated surface point, a joint, the lowest point
- * under some parts (or a prop, by its id), or a spot fixed relative to where the body starts (`rel`: cm from the pelvis in
- * the body's own frame — x left, y up, z front).
+ * under some parts (or a prop, by its id), a spot fixed relative to where the body starts (`rel`: cm from the pelvis in
+ * the body's own frame — x left, y up, z front) or, by its height over the floor, to where the body starts (`spot`), or a
+ * place on a barbell listed before (`on` its id): `at` cm from its middle to the body's left — of a landmine, from the hand
+ * to its free end.
  */
 export type PointRef =
   | SurfacePoint
   | { anchor: string }
   | { joint: JointName }
   | { below: (BodyPart | PartAlias | string)[] }
-  | { rel: Vec3 };
+  | { rel: Vec3 }
+  | { spot: readonly [left: number, height: number, front: number] }
+  | { on: string; at: number };
 
 export type PropSpec =
   /** Lacrosse ball (or a peanut: two balls `pair` cm apart across the body). */
@@ -148,16 +152,30 @@ export type PropSpec =
    *  is set (then a slab on legs); `size` = [across the body, front-to-back]; `shift` moves it to the body's
    *  left and front (cm); fixed. */
   | { kind: 'box'; top: PointRef; size: [width: number, depth: number]; height?: number; turn?: number; shift?: [left: number, front: number] }
-  /** Elastic band between two points. */
-  | { kind: 'band'; from: PointRef; to: PointRef }
+  /** Elastic band between two points, over the ones between (`via`): round the back, under the feet. `wide` makes it a
+   *  long loop: two strands, this far apart at either end (cm to the body's left, up, and front) and joined there, round
+   *  whatever it is hooked on. */
+  | { kind: 'band'; from: PointRef; to: PointRef; via?: PointRef[]; wide?: readonly [from: Vec3, to: Vec3] }
   /** Band looped round the fingers of a hand. */
   | { kind: 'loop'; hand: Side }
+  /** Short loop band round both legs, `s` along each part; or, round one part, a belt. */
+  | { kind: 'cuff'; round: [BodyPart] | [BodyPart, BodyPart]; s: number; width?: number }
+  /** What a band can be hooked on, `at` a `spot`: a post this high, or a heavy dumbbell lying on the floor; fixed. */
+  | { kind: 'post'; at: readonly [left: number, height: number, front: number] }
+  | { kind: 'anchor'; at: readonly [left: number, front: number] }
   /** Dumbbell held in a hand: a light one, or a `heavy` one with hexagonal heads that can stand on the floor (name its
    *  `id` in `support` or `balance`). `lever` = a light one held at one end, pointing out of the thumb side. */
   | { kind: 'dumbbell'; id?: string; hand: Side; lever?: boolean; heavy?: boolean }
   /** One heavy dumbbell in both hands: `upright`, the palms under its top head (goblet); `swing`, one head between the
    *  palms and the rest hanging on in line with the arms; or level from palm to palm. */
-  | { kind: 'goblet'; id?: string; upright?: boolean; swing?: boolean };
+  | { kind: 'goblet'; id?: string; upright?: boolean; swing?: boolean }
+  /** A heavy dumbbell on a strap, straight down from a belt. */
+  | { kind: 'hung'; at: PointRef; down: number }
+  /** Barbell from palm to palm and on to both sides, with a plate at each end (`plate` = its radius, 0 = a bare bar). */
+  | { kind: 'barbell'; id?: string; len?: number; plate?: number }
+  /** Barbell with one end in a holder on the floor (`base`: to the body's left and front of where it starts) and the other
+   *  in the hands, its plate just below them. `len` = from the holder to the hands; they have to travel on that circle. */
+  | { kind: 'landmine'; id?: string; base: readonly [left: number, front: number]; hold: 'palmR' | 'palmL' | 'palms'; len: number; plate?: number };
 
 export type Tone = 'pain' | 'mob' | 'stab';
 
@@ -261,5 +279,7 @@ export interface DemoSpec {
   still?: number;
   /** Draw this key's pose as a faint outline behind the moving figure — shows the range travelled. */
   ghost?: number;
+  /** How the shoulder blades move is the point of it: the human shows them, as if seen through the skin. */
+  blades?: true;
   keys: Key[];
 }

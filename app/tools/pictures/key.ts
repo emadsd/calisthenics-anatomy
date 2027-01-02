@@ -13,7 +13,7 @@ export function pictureKey(clip: Clip): string {
   const joints = Object.entries(body.p)
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([, p]) => round(p));
-  const text = JSON.stringify([LOOK, HUMAN_DATA.length, joints, props.map((p) => round(p.shapes)), clip.spec.view ?? null, clip.spec.focus, clip.spec.ghost ?? null, clip.spec.arrows ?? null]);
+  const text = JSON.stringify([LOOK, HUMAN_DATA.length, joints, props.map((p) => round(p.shapes)), clip.spec.view ?? null, clip.spec.focus, clip.spec.ghost ?? null, clip.spec.arrows ?? null, ...(clip.spec.blades ? ['blades'] : [])]);
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
   return h.toString(36);

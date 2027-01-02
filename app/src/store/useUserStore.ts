@@ -45,7 +45,7 @@ export interface LoggedSet {
   holdSec?: number;
   /** Reps in reserve, 0–5 (stability sets, optional). */
   rir?: number;
-  /** Kilos of each dumbbell (exercises done with them, optional). */
+  /** Kilos of each dumbbell, or of the bar with its plates (exercises done with them, optional). */
   kg?: number;
   /** `holdSec` was spent moving, against the clock (a circuit): no hold, so it has no place in the graph of holds. */
   moving?: boolean;
@@ -110,7 +110,7 @@ interface UserState {
   trackLevels: Record<string, TrackProgress>;
   /** Every level set on those tracks over time, oldest first. */
   levelHistory: Record<string, LevelEntry[]>;
-  /** The dumbbell last used for each exercise, in kilos: a session starts from it. */
+  /** The dumbbell or loaded bar last used for each exercise, in kilos: a session starts from it. */
   weights: Record<string, number>;
 
   setHasHydrated: () => void;
@@ -134,7 +134,7 @@ interface UserState {
   deleteCheck: (subjectId: string) => void;
   /** Sets a track level — `fromTest` when the self-test placed it (starts the retest clock). */
   setTrackLevel: (trackId: string, level: TrackLevelNo, fromTest: boolean) => void;
-  /** Remembers the dumbbell for an exercise; undefined forgets it. */
+  /** Remembers the weight for an exercise; undefined forgets it. */
   setWeight: (exerciseId: ExerciseId, kg: number | undefined) => void;
 }
 

@@ -1,8 +1,10 @@
 /**
  * "Find me one exercise that does both": the exercises that train everything chosen — mobility and strength, stability
- * and the back — in one movement. Used by the Exercises tab; pure, checked by scripts/check-mix.ts.
+ * and the back — in one movement, done with the equipment chosen: a band, or a band on a barbell. Used by the
+ * Exercises tab; pure, checked by scripts/check-mix.ts.
  */
 import type { Exercise, Quality, RegionId, ReleaseExercise, StructureId } from '../domain/schema';
+import { GEAR, gearOf, gearTitle, type GearId } from './gear';
 import type { AnatomyRepository } from './repository';
 
 export const QUALITIES: readonly Quality[] = ['strength', 'mobility', 'stability', 'power', 'cardio', 'release'];
@@ -72,13 +74,14 @@ export const partsOf = (repo: AnatomyRepository, e: Exercise): PartId[] => [
 export interface Mix {
   trains: readonly Quality[];
   parts: readonly PartId[];
+  gear: readonly GearId[];
 }
-export const NO_MIX: Mix = { trains: [], parts: [] };
-export const mixSize = (m: Mix): number => m.trains.length + m.parts.length;
+export const NO_MIX: Mix = { trains: [], parts: [], gear: [] };
+export const mixSize = (m: Mix): number => m.trains.length + m.parts.length + m.gear.length;
 
-/** "Mobility + Strength", "Stability · Back" — in the order of the chips. */
+/** "Mobility + Strength", "Stability · Back", "Strength · Shoulders · Bands + Barbell" — in the order of the chips. */
 export const mixTitle = (m: Mix): string =>
-  [QUALITIES.filter((q) => m.trains.includes(q)).map((q) => QUALITY_LABEL[q]).join(' + '), PARTS.filter((p) => m.parts.includes(p)).map((p) => PART_LABEL[p]).join(' + ')]
+  [QUALITIES.filter((q) => m.trains.includes(q)).map((q) => QUALITY_LABEL[q]).join(' + '), PARTS.filter((p) => m.parts.includes(p)).map((p) => PART_LABEL[p]).join(' + '), gearTitle(m.gear)]
     .filter(Boolean)
     .join(' · ');
 
@@ -86,6 +89,8 @@ export interface Found {
   exercise: Exercise;
   trains: readonly Quality[];
   parts: readonly PartId[];
+  /** What it is done with: ['none'], or all it needs. */
+  gear: readonly GearId[];
 }
 /** Two exercises in a row for one muscle: a release, then the work. */
 export interface Turn {
@@ -106,10 +111,10 @@ export interface Mixer {
   /** Everything that fits, best first: what is looked for is the main thing it does, and it does little else. */
   find: (mix: Mix) => Found[];
   /** What the Exercises tab lists, in its order: what does all of it; or pairs in turns, each under its muscle's name;
-   *  or, with nothing chosen but parts of the body, everything for them by the main thing it trains. */
+   *  or, with nothing chosen but parts of the body and equipment, everything for them by the main thing it trains. */
   groups: (mix: Mix) => Group[];
   /** How many there would be with one more choice (or with this one alone, for what is chosen already). */
-  counts: (mix: Mix) => Record<Quality | PartId, number>;
+  counts: (mix: Mix) => Record<Quality | PartId | GearId, number>;
   /** What no single exercise can do, pressure on a sore spot and hard work: in turns then, a release of a muscle and the
    *  best exercise for the same one. Nothing while one exercise does it all. */
   turns: (mix: Mix) => Turn[];
@@ -121,19 +126,23 @@ export interface Mixer {
 export function createMixer(repo: AnatomyRepository): Mixer {
   const all: Found[] = repo
     .exercises()
-    .map((exercise) => ({ exercise, trains: qualitiesOf(exercise), parts: partsOf(repo, exercise) }))
+    .map((exercise) => ({ exercise, trains: qualitiesOf(exercise), parts: partsOf(repo, exercise), gear: gearOf(exercise) }))
     .sort((a, b) => QUALITIES.indexOf(a.trains[0]!) - QUALITIES.indexOf(b.trains[0]!) || a.exercise.name.localeCompare(b.exercise.name));
-  const fits = (f: Found, m: Mix) => m.trains.every((q) => f.trains.includes(q)) && m.parts.every((p) => f.parts.includes(p));
-  /** 0 = exactly this. */
+  const fits = (f: Found, m: Mix) => m.trains.every((q) => f.trains.includes(q)) && m.parts.every((p) => f.parts.includes(p)) && m.gear.every((g) => f.gear.includes(g));
+  /** 0 = exactly this. What needs more than the equipment chosen comes after what doesn't. */
   const distance = (f: Found, m: Mix) =>
     m.trains.reduce((n, q) => n + f.trains.indexOf(q), 0) +
     m.parts.reduce((n, p) => n + f.parts.indexOf(p), 0) +
-    (m.trains.length ? f.trains.length - m.trains.length : 0);
+    (m.trains.length ? f.trains.length - m.trains.length : 0) +
+    (m.gear.length ? 2 * (f.gear.length - m.gear.length) : 0);
+  /** Things to fetch for it that weren't asked for. */
+  const fetch = (f: Found, m: Mix): number => f.gear.filter((g) => g !== 'none' && !m.gear.includes(g)).length;
   const ranked = (mix: Mix) =>
     all
       .filter((f) => fits(f, mix))
-      .map((f, i) => ({ f, i, d: distance(f, mix) }))
-      .sort((a, b) => a.d - b.d || a.i - b.i);
+      .map((f, i) => ({ f, i, d: distance(f, mix), fetch: fetch(f, mix) }))
+      // Of equals the one that needs less.
+      .sort((a, b) => a.d - b.d || a.fetch - b.fetch || a.i - b.i);
 
   // The first level of a track that has it: the third is for those who have been through the other two.
   const firstLevel = new Map<string, number>();
@@ -145,17 +154,19 @@ export function createMixer(repo: AnatomyRepository): Mixer {
   const turns = (mix: Mix): Turn[] => {
     const work = mix.trains.filter((q) => q !== 'release');
     if (!work.length || work.length === mix.trains.length || all.some((f) => fits(f, mix))) return [];
-    const then = ranked({ trains: work, parts: mix.parts });
+    // A ball is for the release, all other equipment for the work.
+    const forRelease = mix.gear.filter((g) => g === 'ball');
+    const then = ranked({ trains: work, parts: mix.parts, gear: mix.gear.filter((g) => g !== 'ball') });
     const used = new Map<Exercise, number>();
     const seen = new Set<StructureId>();
-    return ranked({ trains: ['release'], parts: mix.parts })
+    return ranked({ trains: ['release'], parts: mix.parts, gear: forRelease })
       .flatMap(({ f }): (Turn & { cost: number; choice: number })[] => {
         const muscle = f.exercise.targets.structureIds[0]!;
         if (seen.has(muscle)) return [];
         // The muscle is what it works, or close to that; and not the same one again and again.
         const of = then.flatMap((x) => {
           const rank = x.f.exercise.targets.structureIds.indexOf(muscle);
-          return rank < 0 || rank > 2 ? [] : [{ e: x.f.exercise, cost: rank + x.d + harder(x.f.exercise) + (used.get(x.f.exercise) ?? 0) * 3 }];
+          return rank < 0 || rank > 2 ? [] : [{ e: x.f.exercise, cost: rank + x.d + harder(x.f.exercise) + x.fetch + (used.get(x.f.exercise) ?? 0) * 3 }];
         });
         if (!of.length) return [];
         const best = of.reduce((a, b) => (b.cost < a.cost ? b : a));
@@ -184,7 +195,8 @@ export function createMixer(repo: AnatomyRepository): Mixer {
       return Object.fromEntries([
         ...QUALITIES.map((q) => [q, count({ ...mix, trains: plus(mix.trains, q) })]),
         ...PARTS.map((p) => [p, count({ ...mix, parts: plus(mix.parts, p) })]),
-      ]) as Record<Quality | PartId, number>;
+        ...GEAR.map((g) => [g, count({ ...mix, gear: plus(mix.gear, g) })]),
+      ]) as Record<Quality | PartId | GearId, number>;
     },
     routine: (mix, max = 6) => {
       const pairs = turns(mix);
@@ -197,7 +209,7 @@ export function createMixer(repo: AnatomyRepository): Mixer {
         for (const t of spread) if (chosen.length + 2 <= max && !chosen.includes(t.first) && !chosen.includes(t.then)) chosen.push(t.first, t.then);
         return chosen;
       }
-      const left = ranked(mix).map((x) => ({ ...x, also: x.f.parts.find((p) => !mix.parts.includes(p)), cost: x.d + harder(x.f.exercise) }));
+      const left = ranked(mix).map((x) => ({ ...x, also: x.f.parts.find((p) => !mix.parts.includes(p)), cost: x.d + harder(x.f.exercise) + x.fetch }));
       const picked: Exercise[] = [];
       const taken = new Map<PartId | undefined, number>();
       while (picked.length < max && left.length) {
@@ -214,7 +226,7 @@ export function createMixer(repo: AnatomyRepository): Mixer {
 
 // ─── Typed instead of chosen ─────────────────────────────────────────────────────────────
 
-const WORDS: Record<Quality | PartId, readonly string[]> = {
+const WORDS: Record<Quality | PartId | GearId, readonly string[]> = {
   strength: ['strength', 'strong', 'strengthening'],
   mobility: ['mobility', 'flexibility', 'stretch', 'stretches', 'stretching'],
   stability: ['stability', 'balance', 'control'],
@@ -231,14 +243,24 @@ const WORDS: Record<Quality | PartId, readonly string[]> = {
   calves: ['calf', 'calves', 'ankles', 'foot', 'feet'],
   forearms: ['forearms', 'wrists', 'hands', 'grip'],
   neck: ['neck', 'jaw', 'head'],
+  none: ['bodyweight', 'equipment'],
+  bands: ['bands', 'banded', 'resistance', 'elastic'],
+  dumbbells: ['dumbbells', 'weights'],
+  barbell: ['barbell', 'landmine'],
+  bar: ['bar', 'pullup'],
+  dips: ['dips', 'parallettes'],
+  bench: ['bench', 'chair'],
+  ball: ['ball', 'roller'],
 };
-const JOINING = ['and', 'with', 'plus', 'for', 'the', 'exercise', 'exercises'];
+const JOINING = ['and', 'with', 'plus', 'for', 'the', 'on', 'no', 'without', 'exercise', 'exercises'];
 
-/** "stability back", "mobility and strength": a search made only of what an exercise can train and where. */
+/** "stability back", "strength with bands": a search made only of what an exercise can train, where, and with what. */
 export function mixFromText(text: string): Mix | null {
   const words = text.toLowerCase().split(/[^a-z]+/).filter((w) => w && !JOINING.includes(w));
-  const named = words.map((w) => [...QUALITIES, ...PARTS].find((k) => w.length >= 3 && WORDS[k].some((x) => x.startsWith(w))));
+  const all = [...QUALITIES, ...PARTS, ...GEAR];
+  const named = words.map((w) => all.find((k) => WORDS[k].includes(w)) ?? all.find((k) => w.length >= 3 && WORDS[k].some((x) => x.startsWith(w))));
   if (!words.length || named.includes(undefined)) return null;
-  const trains = QUALITIES.filter((q) => named.includes(q));
-  return trains.length ? { trains, parts: PARTS.filter((p) => named.includes(p)) } : null;
+  const mix: Mix = { trains: QUALITIES.filter((q) => named.includes(q)), parts: PARTS.filter((p) => named.includes(p)), gear: GEAR.filter((g) => named.includes(g)) };
+  // "Back" alone is the name of other things.
+  return mix.trains.length || mix.gear.length ? mix : null;
 }

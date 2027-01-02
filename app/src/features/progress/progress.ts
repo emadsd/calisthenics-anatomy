@@ -44,7 +44,7 @@ export function formatMoment(ms: number, now: number): string {
 
 // ─── Values ─────────────────────────────────────────────────────────────────────────────
 
-/** hold = seconds held · reps = repetitions · weight = kilos of a dumbbell, with the reps done with it */
+/** hold = seconds held · reps = repetitions · weight = kilos of a dumbbell or a loaded bar, with the reps done with it */
 export type Measure = 'hold' | 'reps' | 'weight';
 
 /** What a set achieved: a weight, seconds held (short repeated holds add up), or reps. Null when skipped or empty,

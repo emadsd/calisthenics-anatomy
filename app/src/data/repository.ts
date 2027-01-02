@@ -418,7 +418,7 @@ export function createRepository(ds: Dataset): AnatomyRepository {
         }
         for (const item of ds.exercises) {
           // By its own name, else by the muscles and the part of the body it works.
-          const s = score(q, [item.name]) || Math.round(score(q, workedBy(item)) / 4);
+          const s = score(q, [item.name, ...(item.aliases ?? [])]) || Math.round(score(q, workedBy(item)) / 4);
           if (s) hits.push({ kind: 'exercise', item, score: s, ...tag });
         }
         for (const item of ds.skills) {

@@ -1,19 +1,38 @@
-# Calisthenics Anatomy 1.6 — see the muscle, its tendon and the ligaments
+# Calisthenics Anatomy 1.7 — the same exercise with a band, dumbbells or a barbell
 
 Trigger points, referred pain, kinetic chains, strengthening and skill prehab for calisthenics athletes, on an
 interactive 3D body covering head to ankle. A guided check now works out **which** of the possible causes is yours —
 movements with demonstrations, pressing the trigger points, a self-test for every driver — and builds a plan from
 what tested positive. **Exercises** finds the ones that train several things at once: choose mobility and strength, or
-stability and the back, watch them one after the other in 3D, and make a routine of them. **Train** has a hybrid program — four training days of dumbbells, bodyweight strength and
+stability and the back, and what to do it with — nothing, bands, dumbbells, a barbell, a band on the barbell — watch them
+one after the other in 3D, and make a routine of them. **Train** has a hybrid program — four training days of dumbbells, bodyweight strength and
 conditioning that take turns — and graded flexibility, isometric and strength tracks: a short self-test puts you at
 level 1–3 and the level decides the exercises. Every drill and test is animated — in 3D, by a real human
 body — any plan plays set by set, with cues and a Done button **on your watch** and your heart rate along the way,
 **Progress** graphs what it adds up to, and the 3D body map can be swapped for the Z-Anatomy atlas.
 Expo · TypeScript · Expo Router · NativeWind v4 · three.js on expo-gl · react-native-svg · Zustand (offline-first).
 
-![Exercises that train mobility and strength at once, the first of them in 3D with the next one a tap away, the Turkish get-up, a superset in the player, the 3D body and a muscle, on Android 16](docs/preview.webp)
+![Exercises with bands and a barbell at once, the back squat, the landmine press and the dumbbell press each with a band, a session with the bar's weight, and a muscle's drills for the equipment at hand, on Android 16](docs/preview.webp)
 
-## What's new in 1.6 — a muscle's 3D view you can read
+## What's new in 1.7 — with a band, dumbbells, a barbell
+
+- **Do it with.** The page of an exercise offers the same movement with other equipment: *Bodyweight · Band · Dumbbells ·
+  Dumbbells + band · Barbell · Barbell + band · Landmine · Landmine + band* for the press overhead. One tap changes it in
+  place: the demonstration shows where the band is held, hooked or stood on, and its steps and dose are its own. 38
+  movements in 116 versions.
+- **A band that pulls against the bar:** military press, landmine press and push press, back squat, deadlift, row, bench
+  press, hip thrust and curl. Bands pull against a pull-up, a dip, a push-up or a jump as well, or help with one: front
+  lever, planche lean, pull-up, dip, Nordic curl, pistol.
+- **78 new exercises with demos:** 19 with a barbell, 47 with bands (five of them together with dumbbells), 12 with
+  dumbbells, weighted pull-ups and dips among them.
+- ***With* in Exercises:** a third row next to what to train and where. *Bands + Barbell* finds the nine that use both;
+  *Strength · Back · Bands* 19. Typing “strength with bands” does the same, and the search knows other names of an
+  exercise (“shoulder press”, “RDL”).
+- **A muscle's drills with what is at hand:** under *Strengthen*, choose the equipment you have and get its best three
+  drills for that, ready to start. *Suggested* stays what it was.
+- **The bar's weight** in a session: from the empty bar, 20 kg, in steps of 2.5, remembered per exercise like the dumbbells.
+
+## What was new in 1.6 — a muscle's 3D view you can read
 
 - **Its best side first.** Every muscle and trigger point opens from where its ✕, its belly and the pain are seen best.
   A muscle of the arm is shown with the arm alone, one of the leg without the arms and the other leg, so nothing stands
@@ -127,7 +146,7 @@ Milestone 4 added the realistic look, the Strengthen card, 15 strengthening dril
 3 the animated demos and the set-by-set player.
 
 Totals: **89 structures** (84 muscles + spine, hip, ankle, wrist), 110 trigger points, 58 pain zones, 42 kinetic
-links (40 with a self-test), 277 exercises with demos, 36 self-tests and 10 movement questions with demos, 4 non-muscle
+links (40 with a self-test), 355 exercises with demos, 36 self-tests and 10 movement questions with demos, 4 non-muscle
 sources, 21 red flags, 5 skills, 26 Train tracks (78 levels), 4 of them the days of the Hybrid program.
 
 Architecture, the 3D pipeline, the demo engine, the guided check and the atlas import:

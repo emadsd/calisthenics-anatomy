@@ -266,7 +266,7 @@ function setsOf(s: SessionLog): number {
     ...dataset.skills.map((s) => s.id),
     ...dataset.tracks.map((t) => t.id),
     ...TRACK_KINDS.map((k) => `tk_${k.kind}`),
-    ...dataset.structures.flatMap((s) => [`st_${s.id}`, `ck_${s.id}`]),
+    ...dataset.structures.flatMap((s) => [`st_${s.id}`, `st_${s.id}~bands.barbell`, `ck_${s.id}`]),
     ...dataset.painZones.map((z) => `ck_${z.id}`),
     ...dataset.exercises.map((e) => e.id),
     ...dataset.tracks.flatMap((t) => t.levels.flatMap((l) => l.exercises.map((e) => oneExerciseSession(e.exerciseId, levelContext(t.id, l.level))))),
@@ -275,6 +275,7 @@ function setsOf(s: SessionLog): number {
     const title = sourceTitle(id, []);
     check(title.length > 3 && !/undefined|Deleted|· pain$|^Skill prehab$|^Train track$/.test(title), `${id} is called "${title}"`);
   }
+  same([sourceTitle('st_mus_deltoid', []), sourceTitle('st_mus_deltoid~bands.barbell', [])], ['Strengthen · Deltoid', 'Strengthen · Deltoid · Bands + Barbell'], 'with the equipment it was done with');
   same([sourceTitle('rt_a', [{ id: 'rt_a', name: 'Mine', items: [], createdAt: 1, updatedAt: 1 }]), sourceTitle('rt_b', []), sourceTitle('tr_gone', []), sourceTitle('', [])], ['Mine', 'Deleted routine', 'Train track', 'Deleted routine'], 'routines by name, and names for what is gone');
   console.log(`  Names: ${ids.length} session sources`);
 }

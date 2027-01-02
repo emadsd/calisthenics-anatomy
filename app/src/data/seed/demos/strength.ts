@@ -8,10 +8,10 @@ import { BENCH_SEAT, HAND_ON_WALL, PUSH_BOTTOM, PUSH_TOP, SPLIT_LOW, SPLIT_TALL,
 const forearmOnThigh = (pron: number, ...o: Pose[]) => sitChair({ armR: { flex: 18, abd: 10, el: 86, pron } }, ...o);
 
 /** Elbow pinned at the side, bent 90°, hand gripping a band (`rot` + turns the forearm out). */
-const elbowAtSide = (rot: number): Pose => ({ armR: { abd: 11, flex: 4, el: 90, rot, pron: 90, grip: 0.9 } });
+export const elbowAtSide = (rot: number): Pose => ({ armR: { abd: 11, flex: 4, el: 90, rot, pron: 90, grip: 0.9 } });
 
 /** Tall kneeling leaning `lean` degrees (+ forward, − back) about the knees; shins stay flat. */
-const kneelLean = (lean: number, ...o: Pose[]) => kneel({ pitch: lean }, legs({ kn: 90 - lean }), ...o);
+export const kneelLean = (lean: number, ...o: Pose[]) => kneel({ pitch: lean }, legs({ kn: 90 - lean }), ...o);
 
 /** Reach/hold positions for the 4-direction neck isometrics. */
 const PALM_FOREHEAD: Pose = { reachR: reach('head', 0.34, 0, { tool: 'palm', elbow: 'down' }) };
@@ -78,7 +78,8 @@ export const strengthDemos: Partial<Record<ExerciseId, DemoSpec>> = {
   ex_stab_band_internal_rotation: {
     view: { yaw: -18, elev: 34, crop: [...UPPER] },
     props: [
-      { kind: 'band', from: { joint: 'palmR' }, to: { rel: [-78, 12, 24] } },
+      { kind: 'post', at: [-80, 120, 24] },
+      { kind: 'band', from: { joint: 'palmR' }, via: [], to: { spot: [-78, 107, 24] } },
       { kind: 'towel', at: sp('chest', 0.86, 92), along: 'across', len: 20, r: 2.8 },
     ],
     focus: [{ at: sp('chest', 0.25, 120), len: 9, wid: 6 }],
@@ -185,7 +186,7 @@ export const strengthDemos: Partial<Record<ExerciseId, DemoSpec>> = {
   ex_stab_seated_hip_er: {
     view: { yaw: -20, elev: 24 },
     ...BENCH_SEAT,
-    props: [benchUnder(), { kind: 'band', from: sp('shankR', 0.9, 90, 0.5), to: { rel: [-72, -44, 44] } }],
+    props: [benchUnder(), { kind: 'anchor', at: [-74, 44] }, { kind: 'band', from: sp('shankR', 0.9, 90, 0.5), to: { spot: [-74, 6, 44] }, wide: [[0, 0, 6], [0, 0, 3]] }],
     free: ['legR'],
     focus: [{ at: sp('glutes', 0.55, 150), len: 9, wid: 7 }],
     keys: [
