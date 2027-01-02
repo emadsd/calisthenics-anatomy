@@ -609,8 +609,8 @@ made-up phones, fast, slow, and changing.
   exercise's picture (§6.2), which has the same framing. Any GL failure turns 3D off for the session, reports it
   (`reportError`) and falls back to SVG; full screen and *Reduce motion* stay SVG. The web preview and its browser test draw the same renderer on a canvas.
 - **Same solver, new surface:** `scene3d()` takes the solved frame and builds the human's 44 bone matrices
-  (`humanBones`), the props (walls, bars, boxes, bands), the shoulder blades (only in demos that move them, drawn as
-  if seen through the skin), gauges, arrows and the ghost, the glowing target areas (ellipsoids on the skin) and the
+  (`humanBones`), the props (walls, bars, boxes, bands), the shoulder blades (only in demos that are about them — `BLADES`
+  in `seed/demos/index.ts` — drawn as if seen through the skin), gauges, arrows and the ghost, the glowing target areas (ellipsoids on the skin) and the
   floor's contact shadows (from the mannequin's primitives). `renderer.ts` is plain WebGL 1 / GLSL ES 1.00: linear-
   blend skinning in the vertex shader (4 bones a vertex, three `vec4` rows per bone: 132 of the 256 a phone's GPU must offer in OpenGL ES 3), lighting with a warm key, cool
   fill, blue rim and a little warm light past the terminator on skin; shorts, hairline, brows and lips are

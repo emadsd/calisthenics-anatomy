@@ -263,20 +263,6 @@ export interface Scene3DOptions {
   mannequin?: boolean;
 }
 
-/** Does the demo move the shoulder blades (elevate, protract or wing them)? On the human body the blades
- *  are drawn only then — elsewhere the skin says enough. */
-const scapularClips = new WeakMap<Clip, boolean>();
-function movesBlades(clip: Clip): boolean {
-  let v = scapularClips.get(clip);
-  if (v === undefined) {
-    v = clip.keys.some((k) =>
-      (['R', 'L'] as const).some((s) => Math.abs(k.flat[`arm${s}.pro`] ?? 0) >= 2 || Math.abs(k.flat[`arm${s}.elev`] ?? 0) >= 3 || (k.flat[`arm${s}.wing`] ?? 0) > 0),
-    );
-    scapularClips.set(clip, v);
-  }
-  return v;
-}
-
 /** The ghost key's pose, solved once per clip. */
 const ghostBodies = new WeakMap<Clip, Body>();
 function ghostBody(clip: Clip, key: number): Body {
@@ -320,8 +306,8 @@ export function scene3d(clip: Clip, frame: Frame, time: number, tone: Tone, opts
     }
 
   // Shoulder blades and the spine on the back: a fill that follows the back, an edge, the ridge. On the
-  // human, only the blades and only in demos that move them, faint, as if seen through the skin.
-  const blades = !human || movesBlades(clip);
+  // human, only the blades and only in demos that are about them, faint, as if seen through the skin.
+  const blades = !human || !!clip.spec.blades;
   for (const side of blades ? (['R', 'L'] as const) : []) {
     const blade = bladeShape(body, side, 2);
     const rings = [blade.rings[0], blade.rings[1], blade.outline].filter((r): r is NonNullable<typeof r> => !!r);

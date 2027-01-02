@@ -279,5 +279,7 @@ export interface DemoSpec {
   still?: number;
   /** Draw this key's pose as a faint outline behind the moving figure — shows the range travelled. */
   ghost?: number;
+  /** How the shoulder blades move is the point of it: the human shows them, as if seen through the skin. */
+  blades?: true;
   keys: Key[];
 }

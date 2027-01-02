@@ -12,7 +12,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { dataset } from '../src/data';
-import { DEMOS, TEST_DEMOS } from '../src/data/seed/demos';
+import { BLADES, DEMOS, TEST_DEMOS } from '../src/data/seed/demos';
 import { frameAt, keyAt, keyTimes, prepareClip, stepKeys, type Clip } from '../src/demo';
 import { endDistance, type End } from '../src/demo/contact';
 import { newBoneArray, humanBones } from '../src/demo/human';
@@ -64,6 +64,15 @@ for (const id of Object.keys(DEMOS)) if (!ids.has(id as never)) errors.push(`${i
 const testIds = new Set<string>([...dataset.provocations.map((t) => t.id), ...dataset.assessments.map((a) => a.id)]);
 for (const id of testIds) if (!TEST_DEMOS[id]) errors.push(`${id}: no demo for the guided check`);
 for (const id of Object.keys(TEST_DEMOS)) if (!testIds.has(id)) errors.push(`${id}: check demo for an unknown test`);
+
+// The shoulder blades show through the skin where an exercise trains what moves them, and nowhere else.
+const BLADE_MUSCLES = new Set(['mus_serratus_anterior', 'mus_upper_trapezius', 'mus_middle_trapezius', 'mus_lower_trapezius', 'mus_rhomboids', 'mus_levator_scapulae', 'mus_pectoralis_minor']);
+const movesBlades = (clip: Clip): boolean => clip.keys.some((k) => ['armR', 'armL'].some((a) => Math.abs(k.flat[`${a}.pro`] ?? 0) >= 2 || Math.abs(k.flat[`${a}.elev`] ?? 0) >= 3));
+for (const e of dataset.exercises) {
+  const demo = DEMOS[e.id];
+  const about = !!demo && movesBlades(prepareClip(demo)) && e.targets.structureIds.slice(0, 2).some((id) => BLADE_MUSCLES.has(id));
+  if (about !== BLADES.includes(e.id)) errors.push(`${e.id}: ${about ? 'is' : 'isn’t'} about the shoulder blades — BLADES in src/data/seed/demos/index.ts`);
+}
 
 const D = 180 / Math.PI;
 const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

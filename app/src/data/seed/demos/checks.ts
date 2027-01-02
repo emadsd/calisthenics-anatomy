@@ -182,6 +182,7 @@ const provocationDemos: Record<ProvocationId, DemoSpec> = {
 
 const assessmentDemos: Record<AssessmentId, DemoSpec> = {
   as_serratus_raise: {
+    blades: true,
     // From behind on the tested side: the blade, the raised arm and the partner's push all in view.
     view: { yaw: -145, elev: 14, crop: [...UPPER] },
     props: [dumbbell()],
@@ -196,6 +197,7 @@ const assessmentDemos: Record<AssessmentId, DemoSpec> = {
   },
 
   as_lower_trap_lift: {
+    blades: true,
     view: { yaw: -62, elev: 24 },
     arrows: [{ at: { joint: 'wristR' }, dir: [0, 1, 0], len: 16, style: 'pull', tone: 'stab', keys: [2] }],
     focus: [{ at: sp('chest', 0.66, 168), len: 10, wid: 6 }],
@@ -340,6 +342,7 @@ const assessmentDemos: Record<AssessmentId, DemoSpec> = {
   },
 
   as_scap_dyskinesis: {
+    blades: true,
     view: { yaw: 180, elev: 10, crop: [...UPPER] },
     props: [dumbbell('R'), dumbbell('L')],
     focus: [
