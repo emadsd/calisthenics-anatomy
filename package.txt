@@ -1,0 +1,314 @@
+Activity Resolver Table:
+  Schemes:
+      calisthenics-anatomy:
+        2677653 com.calisthenicsanatomy.app/.MainActivity filter 3ff8c89
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "calisthenics-anatomy"
+
+  Non-Data Actions:
+      android.intent.action.MAIN:
+        2677653 com.calisthenicsanatomy.app/.MainActivity filter 34cdb90
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+
+Receiver Resolver Table:
+  Non-Data Actions:
+      android.intent.action.BATTERY_OKAY:
+        8988ca8 com.calisthenicsanatomy.app/androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy filter 5bf43c1
+          Action: "android.intent.action.BATTERY_OKAY"
+          Action: "android.intent.action.BATTERY_LOW"
+      android.intent.action.ACTION_POWER_DISCONNECTED:
+        63e9b9a com.calisthenicsanatomy.app/androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy filter f2d5ccb
+          Action: "android.intent.action.ACTION_POWER_DISCONNECTED"
+          Action: "android.intent.action.ACTION_POWER_CONNECTED"
+      android.intent.action.QUICKBOOT_POWERON:
+        b96c48e com.calisthenicsanatomy.app/expo.modules.notifications.service.NotificationsService filter 2e924af
+          Action: "android.intent.action.QUICKBOOT_POWERON"
+          Action: "com.htc.intent.action.QUICKBOOT_POWERON"
+          Action: "expo.modules.notifications.NOTIFICATION_EVENT"
+          Action: "android.intent.action.BOOT_COMPLETED"
+          Action: "android.intent.action.MY_PACKAGE_REPLACED"
+          Action: "android.intent.action.REBOOT"
+          mPriority=-1, mOrder=0, mHasStaticPartialTypes=false, mHasDynamicPartialTypes=false
+      com.htc.intent.action.QUICKBOOT_POWERON:
+        b96c48e com.calisthenicsanatomy.app/expo.modules.notifications.service.NotificationsService filter 2e924af
+          Action: "android.intent.action.QUICKBOOT_POWERON"
+          Action: "com.htc.intent.action.QUICKBOOT_POWERON"
+          Action: "expo.modules.notifications.NOTIFICATION_EVENT"
+          Action: "android.intent.action.BOOT_COMPLETED"
+          Action: "android.intent.action.MY_PACKAGE_REPLACED"
+          Action: "android.intent.action.REBOOT"
+          mPriority=-1, mOrder=0, mHasStaticPartialTypes=false, mHasDynamicPartialTypes=false
+      androidx.profileinstaller.action.SAVE_PROFILE:
+        eb730ec com.calisthenicsanatomy.app/androidx.profileinstaller.ProfileInstallReceiver filter 9b30ebb
+          Action: "androidx.profileinstaller.action.SAVE_PROFILE"
+      android.intent.action.DEVICE_STORAGE_LOW:
+        15ad766 com.calisthenicsanatomy.app/androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy filter 32faa7
+          Action: "android.intent.action.DEVICE_STORAGE_LOW"
+          Action: "android.intent.action.DEVICE_STORAGE_OK"
+      android.net.conn.CONNECTIVITY_CHANGE:
+        23dcb54 com.calisthenicsanatomy.app/androidx.work.impl.background.systemalarm.ConstraintProxy$NetworkStateProxy filter f3b5afd
+          Action: "android.net.conn.CONNECTIVITY_CHANGE"
+      expo.modules.notifications.NOTIFICATION_EVENT:
+        b96c48e com.calisthenicsanatomy.app/expo.modules.notifications.service.NotificationsService filter 2e924af
+          Action: "android.intent.action.QUICKBOOT_POWERON"
+          Action: "com.htc.intent.action.QUICKBOOT_POWERON"
+          Action: "expo.modules.notifications.NOTIFICATION_EVENT"
+          Action: "android.intent.action.BOOT_COMPLETED"
+          Action: "android.intent.action.MY_PACKAGE_REPLACED"
+          Action: "android.intent.action.REBOOT"
+          mPriority=-1, mOrder=0, mHasStaticPartialTypes=false, mHasDynamicPartialTypes=false
+      android.intent.action.DEVICE_STORAGE_OK:
+        15ad766 com.calisthenicsanatomy.app/androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy filter 32faa7
+          Action: "android.intent.action.DEVICE_STORAGE_LOW"
+          Action: "android.intent.action.DEVICE_STORAGE_OK"
+      androidx.profileinstaller.action.INSTALL_PROFILE:
+        eb730ec com.calisthenicsanatomy.app/androidx.profileinstaller.ProfileInstallReceiver filter 76fecb5
+          Action: "androidx.profileinstaller.action.INSTALL_PROFILE"
+      com.google.android.c2dm.intent.RECEIVE:
+        4cc20bc com.calisthenicsanatomy.app/com.google.firebase.iid.FirebaseInstanceIdReceiver filter a4b6845
+          Action: "com.google.android.c2dm.intent.RECEIVE"
+      android.intent.action.BATTERY_LOW:
+        8988ca8 com.calisthenicsanatomy.app/androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy filter 5bf43c1
+          Action: "android.intent.action.BATTERY_OKAY"
+          Action: "android.intent.action.BATTERY_LOW"
+      android.intent.action.TIMEZONE_CHANGED:
+        ead03f2 com.calisthenicsanatomy.app/androidx.work.impl.background.systemalarm.RescheduleReceiver filter 60a9a43
+          Action: "android.intent.action.TIMEZONE_CHANGED"
+          Action: "android.intent.action.TIME_SET"
+          Action: "android.intent.action.BOOT_COMPLETED"
+      android.intent.action.TIME_SET:
+        ead03f2 com.calisthenicsanatomy.app/androidx.work.impl.background.systemalarm.RescheduleReceiver filter 60a9a43
+          Action: "android.intent.action.TIMEZONE_CHANGED"
+          Action: "android.intent.action.TIME_SET"
+          Action: "android.intent.action.BOOT_COMPLETED"
+      androidx.profileinstaller.action.SKIP_FILE:
+        eb730ec com.calisthenicsanatomy.app/androidx.profileinstaller.ProfileInstallReceiver filter dc51f4a
+          Action: "androidx.profileinstaller.action.SKIP_FILE"
+      androidx.profileinstaller.action.BENCHMARK_OPERATION:
+        eb730ec com.calisthenicsanatomy.app/androidx.profileinstaller.ProfileInstallReceiver filter f5c6fd8
+          Action: "androidx.profileinstaller.action.BENCHMARK_OPERATION"
+      android.intent.action.BOOT_COMPLETED:
+        b96c48e com.calisthenicsanatomy.app/expo.modules.notifications.service.NotificationsService filter 2e924af
+          Action: "android.intent.action.QUICKBOOT_POWERON"
+          Action: "com.htc.intent.action.QUICKBOOT_POWERON"
+          Action: "expo.modules.notifications.NOTIFICATION_EVENT"
+          Action: "android.intent.action.BOOT_COMPLETED"
+          Action: "android.intent.action.MY_PACKAGE_REPLACED"
+          Action: "android.intent.action.REBOOT"
+          mPriority=-1, mOrder=0, mHasStaticPartialTypes=false, mHasDynamicPartialTypes=false
+        ead03f2 com.calisthenicsanatomy.app/androidx.work.impl.background.systemalarm.RescheduleReceiver filter 60a9a43
+          Action: "android.intent.action.TIMEZONE_CHANGED"
+          Action: "android.intent.action.TIME_SET"
+          Action: "android.intent.action.BOOT_COMPLETED"
+      android.intent.action.ACTION_POWER_CONNECTED:
+        63e9b9a com.calisthenicsanatomy.app/androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy filter f2d5ccb
+          Action: "android.intent.action.ACTION_POWER_DISCONNECTED"
+          Action: "android.intent.action.ACTION_POWER_CONNECTED"
+      androidx.work.diagnostics.REQUEST_DIAGNOSTICS:
+        8836d3e com.calisthenicsanatomy.app/androidx.work.impl.diagnostics.DiagnosticsReceiver filter 732979f
+          Action: "androidx.work.diagnostics.REQUEST_DIAGNOSTICS"
+      android.intent.action.MY_PACKAGE_REPLACED:
+        b96c48e com.calisthenicsanatomy.app/expo.modules.notifications.service.NotificationsService filter 2e924af
+          Action: "android.intent.action.QUICKBOOT_POWERON"
+          Action: "com.htc.intent.action.QUICKBOOT_POWERON"
+          Action: "expo.modules.notifications.NOTIFICATION_EVENT"
+          Action: "android.intent.action.BOOT_COMPLETED"
+          Action: "android.intent.action.MY_PACKAGE_REPLACED"
+          Action: "android.intent.action.REBOOT"
+          mPriority=-1, mOrder=0, mHasStaticPartialTypes=false, mHasDynamicPartialTypes=false
+      androidx.work.impl.background.systemalarm.UpdateProxies:
+        5648c0 com.calisthenicsanatomy.app/androidx.work.impl.background.systemalarm.ConstraintProxyUpdateReceiver filter 367a9f9
+          Action: "androidx.work.impl.background.systemalarm.UpdateProxies"
+      android.intent.action.REBOOT:
+        b96c48e com.calisthenicsanatomy.app/expo.modules.notifications.service.NotificationsService filter 2e924af
+          Action: "android.intent.action.QUICKBOOT_POWERON"
+          Action: "com.htc.intent.action.QUICKBOOT_POWERON"
+          Action: "expo.modules.notifications.NOTIFICATION_EVENT"
+          Action: "android.intent.action.BOOT_COMPLETED"
+          Action: "android.intent.action.MY_PACKAGE_REPLACED"
+          Action: "android.intent.action.REBOOT"
+          mPriority=-1, mOrder=0, mHasStaticPartialTypes=false, mHasDynamicPartialTypes=false
+
+Service Resolver Table:
+  Non-Data Actions:
+      com.google.firebase.MESSAGING_EVENT:
+        d7f9f31 com.calisthenicsanatomy.app/expo.modules.notifications.service.ExpoFirebaseMessagingService filter 2bde616
+          Action: "com.google.firebase.MESSAGING_EVENT"
+          mPriority=-1, mOrder=0, mHasStaticPartialTypes=false, mHasDynamicPartialTypes=false
+        1f9db97 com.calisthenicsanatomy.app/com.google.firebase.messaging.FirebaseMessagingService filter 614b184
+          Action: "com.google.firebase.MESSAGING_EVENT"
+          mPriority=-500, mOrder=0, mHasStaticPartialTypes=false, mHasDynamicPartialTypes=false
+
+Domain verification status:
+
+Permissions:
+  Permission [com.calisthenicsanatomy.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION] (a0638b8):
+    sourcePackage=com.calisthenicsanatomy.app
+    uid=10210 gids=[] type=0 prot=signature
+    perm=PermissionInfo{84e3b55 com.calisthenicsanatomy.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION}
+    flags=0x0
+
+Registered ContentProviders:
+  com.calisthenicsanatomy.app/androidx.startup.InitializationProvider:
+    Provider{821596a com.calisthenicsanatomy.app/androidx.startup.InitializationProvider}
+  com.calisthenicsanatomy.app/expo.modules.filesystem.FileSystemFileProvider:
+    Provider{16d8e5b com.calisthenicsanatomy.app/expo.modules.filesystem.FileSystemFileProvider}
+  com.calisthenicsanatomy.app/com.google.firebase.provider.FirebaseInitProvider:
+    Provider{26786f8 com.calisthenicsanatomy.app/com.google.firebase.provider.FirebaseInitProvider}
+
+ContentProvider Authorities:
+  [com.calisthenicsanatomy.app.FileSystemFileProvider]:
+    Provider{16d8e5b com.calisthenicsanatomy.app/expo.modules.filesystem.FileSystemFileProvider}
+      applicationInfo=ApplicationInfo{3e6691 com.calisthenicsanatomy.app}
+  [com.calisthenicsanatomy.app.firebaseinitprovider]:
+    Provider{26786f8 com.calisthenicsanatomy.app/com.google.firebase.provider.FirebaseInitProvider}
+      applicationInfo=ApplicationInfo{2f809f6 com.calisthenicsanatomy.app}
+  [com.calisthenicsanatomy.app.androidx-startup]:
+    Provider{821596a com.calisthenicsanatomy.app/androidx.startup.InitializationProvider}
+      applicationInfo=ApplicationInfo{e961f7 com.calisthenicsanatomy.app}
+
+Key Set Manager:
+  [com.calisthenicsanatomy.app]
+      Signing KeySets: 60
+
+Packages:
+  Package [com.calisthenicsanatomy.app] (6594637):
+    appId=10210
+    pkg=Package{50a1aa4 com.calisthenicsanatomy.app}
+    codePath=/data/app/~~YCQ51V7QwI0hJVyaEa-BvA==/com.calisthenicsanatomy.app-5VUFkr8r2mpsSEyvWGCdcg==
+    resourcePath=/data/app/~~YCQ51V7QwI0hJVyaEa-BvA==/com.calisthenicsanatomy.app-5VUFkr8r2mpsSEyvWGCdcg==
+    legacyNativeLibraryDir=/data/app/~~YCQ51V7QwI0hJVyaEa-BvA==/com.calisthenicsanatomy.app-5VUFkr8r2mpsSEyvWGCdcg==/lib
+    extractNativeLibs=false
+    primaryCpuAbi=x86_64
+    secondaryCpuAbi=null
+    cpuAbiOverride=null
+    versionCode=1 minSdk=24 targetSdk=36
+    minExtensionVersions=[]
+    versionName=1.0.0
+    hiddenApiEnforcementPolicy=2
+    usesNonSdkApi=false
+    splits=[base]
+    apkSigningVersion=2
+    flags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP ]
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PARTIALLY_DIRECT_BOOT_AWARE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    forceQueryable=false
+    queriesIntents=[Intent { act=android.intent.action.VIEW cat=[android.intent.category.BROWSABLE] dat=https:/... }, Intent { act=android.intent.action.OPEN_DOCUMENT_TREE }]
+    scannedAsStoppedSystemApp=false
+    supportsScreens=[small, medium, large, xlarge, resizeable, anyDensity]
+    usesOptionalLibraries:
+      androidx.window.extensions
+      androidx.window.sidecar
+    usesLibraryFiles:
+      /system_ext/framework/androidx.window.extensions.jar
+      /system_ext/framework/androidx.window.sidecar.jar
+    timeStamp=2027-01-02 13:32:14
+    lastUpdateTime=2027-01-02 13:32:14
+    installerPackageName=null
+    installerPackageUid=-1
+    initiatingPackageName=com.android.shell
+    originatingPackageName=null
+    packageSource=1
+    appMetadataFilePath=null
+    appMetadataSource=0
+    signatures=PackageSignatures{843800d version:2, signatures:[51ed3f60], past signatures:[]}
+    installPermissionsFixed=false
+    pkgFlags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP ]
+    privatePkgFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PARTIALLY_DIRECT_BOOT_AWARE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    apexModuleName=null
+    declared permissions:
+      com.calisthenicsanatomy.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: prot=signature
+    requested permissions:
+      com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE
+      com.sonyericsson.home.permission.BROADCAST_BADGE
+      android.permission.POST_NOTIFICATIONS
+      com.google.android.c2dm.permission.RECEIVE
+      android.permission.SYSTEM_ALERT_WINDOW
+      com.oppo.launcher.permission.WRITE_SETTINGS
+      me.everything.badger.permission.BADGE_COUNT_READ
+      com.anddoes.launcher.permission.UPDATE_COUNT
+      com.sec.android.provider.badge.permission.READ
+      android.permission.FOREGROUND_SERVICE
+      me.everything.badger.permission.BADGE_COUNT_WRITE
+      com.huawei.android.launcher.permission.WRITE_SETTINGS
+      android.permission.RECEIVE_BOOT_COMPLETED
+      android.permission.BLUETOOTH_CONNECT
+      android.permission.INTERNET
+      android.permission.READ_APP_BADGE
+      com.majeur.launcher.permission.UPDATE_BADGE
+      android.permission.ACCESS_NETWORK_STATE
+      com.oppo.launcher.permission.READ_SETTINGS
+      com.sonymobile.home.permission.PROVIDER_INSERT_BADGE
+      com.huawei.android.launcher.permission.READ_SETTINGS
+      com.sec.android.provider.badge.permission.WRITE
+      android.permission.VIBRATE
+      com.huawei.android.launcher.permission.CHANGE_BADGE
+      com.htc.launcher.permission.UPDATE_SHORTCUT
+      com.calisthenicsanatomy.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+      com.htc.launcher.permission.READ_SETTINGS
+      android.permission.WAKE_LOCK
+      android.permission.BLUETOOTH_SCAN
+    install permissions:
+      com.google.android.c2dm.permission.RECEIVE: granted=true
+      android.permission.FOREGROUND_SERVICE: granted=true
+      android.permission.RECEIVE_BOOT_COMPLETED: granted=true
+      android.permission.INTERNET: granted=true
+      android.permission.ACCESS_NETWORK_STATE: granted=true
+      android.permission.VIBRATE: granted=true
+      com.calisthenicsanatomy.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: granted=true
+      android.permission.WAKE_LOCK: granted=true
+    User 0: ceDataInode=353336 deDataInode=57889 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+      installReason=0
+      dataDir=/data/user/0/com.calisthenicsanatomy.app
+      firstInstallTime=2027-01-02 13:32:14
+      uninstallReason=0
+      overlay paths:
+        /product/overlay/EmulationPixel6/EmulationPixel6Overlay.apk
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+      legacy overlay paths:
+        /product/overlay/EmulationPixel6/EmulationPixel6Overlay.apk
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+      gids=[3003]
+      runtime permissions:
+        android.permission.POST_NOTIFICATIONS: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.BLUETOOTH_CONNECT: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.BLUETOOTH_SCAN: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+      enabledComponents:
+        androidx.work.impl.background.systemjob.SystemJobService
+
+Queries:
+  system apps queryable: false
+  queries via forceQueryable:
+  queries via package name:
+  queries via component:
+    com.google.android.as:
+      com.calisthenicsanatomy.app
+    com.google.android.apps.messaging:
+      com.calisthenicsanatomy.app
+    com.google.android.settings.intelligence:
+      com.calisthenicsanatomy.app
+    com.calisthenicsanatomy.app:
+      com.google.android.documentsui
+      com.android.chrome
+      com.google.android.apps.docs
+  queryable via interaction:
+    User 0:
+      [com.android.server.telecom,com.android.keychain,com.android.localtransport,com.android.dynsystem,com.android.emulator.multidisplay,android,com.android.location.fused,com.android.inputdevices,com.android.DeviceAsWebcam,com.android.providers.settings,com.android.settings]:
+        com.calisthenicsanatomy.app
+      [com.google.android.gms,com.google.android.gsf]:
+        com.calisthenicsanatomy.app
+      com.google.android.inputmethod.latin:
+        com.calisthenicsanatomy.app
+  queryable via uses-library:
+
+Dexopt state:
+  [com.calisthenicsanatomy.app]
+    path: /data/app/~~YCQ51V7QwI0hJVyaEa-BvA==/com.calisthenicsanatomy.app-5VUFkr8r2mpsSEyvWGCdcg==/base.apk
+      x86_64: [status=verify] [reason=install] [primary-abi]
+        [location is /data/app/~~YCQ51V7QwI0hJVyaEa-BvA==/com.calisthenicsanatomy.app-5VUFkr8r2mpsSEyvWGCdcg==/oat/x86_64/base.odex]
+
+Compiler stats:
+  [com.calisthenicsanatomy.app]
+     base.apk - 4080
