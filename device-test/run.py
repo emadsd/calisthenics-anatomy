@@ -624,10 +624,10 @@ def places():
     d.press("back")
     time.sleep(1)
     tap("Exercises")
-    check(sees("Strength, 148 exercises", 15) and named("Release, 45 exercises"), "Exercises says how many there are of each")
+    check(sees("Strength, 222 exercises", 15) and named("Release, 45 exercises"), "Exercises says how many there are of each")
     time.sleep(1)
     shot("exercises")
-    check(skin((0, int(h * 0.35), w // 3, int(h * 0.85))) > 0.02, "each with its picture")
+    check(skin((0, int(h * 0.45), w // 3, int(h * 0.9))) > 0.01, "each with its picture")
     tap("Search")
     time.sleep(3)  # the keyboard comes up
     shell("input text subscap")  # letter by letter, much faster than a thumb

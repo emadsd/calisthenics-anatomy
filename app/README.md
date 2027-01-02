@@ -12,7 +12,7 @@ body — any plan plays set by set, with cues and a Done button **on your watch*
 **Progress** graphs what it adds up to, and the 3D body map can be swapped for the Z-Anatomy atlas.
 Expo · TypeScript · Expo Router · NativeWind v4 · three.js on expo-gl · react-native-svg · Zustand (offline-first).
 
-![Exercises that train mobility and strength at once, the first of them in 3D with the next one a tap away, the Turkish get-up, a superset in the player, the 3D body and a muscle, on Android 16](docs/preview.webp)
+![Exercises with bands and a barbell at once, the back squat, the landmine press and the dumbbell press each with a band, a session with the bar's weight, and a muscle's drills for the equipment at hand, on Android 16](docs/preview.webp)
 
 ## What's new in 1.7 — with a band, dumbbells, a barbell
 
